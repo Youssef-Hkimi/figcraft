@@ -84,6 +84,7 @@ StudCraft
 | `crates/studcraft-core` (L2) | `REGISTRY` (feature list, empty), `studcraft.toml` settings (`is_shown`, `set_hidden`, `reload`), `search_roots`, `init()`; `roblox.rs`: devices, insets, limits, `check` |
 | `crates/studcraft-skills` (L2) | Loads `skills/*/SKILL.md` and `rules/*.md` (frontmatter list; full text on request), `init()` |
 | `crates/studcraft-export` (L2) | Frame → Roblox instance tree → Luau or plugin JSON; `check.rs` device checks |
+| `crates/studcraft-bridge` (L6) | The bridge to the engine for both ways: `Bridge` opens a file (path or bytes), view (resize, pan, zoom), `render` → `Frame` (whole, or a shift + uncovered strips on a pan, or patches after an edit; straight-alpha sRGB RGBA), `pointer`, `key` (FigCraft's keymap), `overlay` (selection, handles, hover, marquee, guides, size), `layers`, `run` |
 | `studio-plugin/` | Roblox Studio import plugin (`StudCraftImport.server.luau`) and the shop example |
 | `skills/`, `rules/`, `studcraft.toml` | Example skill and rule; settings (no file = plain FigCraft) |
 | `apps/studcraft/` (step 1, planned) | Tauri app: `src-tauri/` (Rust side), `ui/` (React + shadcn, the bridge file) |
@@ -106,8 +107,8 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 ## STUDCRAFT changes in FigCraft files
 | File | Change |
 |---|---|
-| `Cargo.toml` | workspace deps `studcraft-core`, `-skills`, `-export` |
-| `xtask/src/layers.rs` | `STUDCRAFT` layer table, one `layer.extend` line, skills/export → core allowed |
+| `Cargo.toml` | workspace deps `studcraft-core`, `-skills`, `-export`, `-bridge` |
+| `xtask/src/layers.rs` | `STUDCRAFT` layer table (bridge at L6), one `layer.extend` line, skills/export → core allowed |
 | `crates/engine/Cargo.toml`, `src/lib.rs`, `src/cmd.rs` | deps; `mod studcraft;`; `list.extend(crate::studcraft::specs())` |
 | `crates/engine/src/studcraft.rs` | new, StudCraft-owned: the command adapter |
 | `crates/mcp/src/lib.rs`, `resources.rs`, `server.rs`, `studcraft.rs` | skills and rules as MCP resources; one line in the instructions |
@@ -129,3 +130,4 @@ interface). Stop at the gate and wait for the owner's choice. Don't start step 2
   `TextWrapped`); egui reskin; Roblox mode. Phase 5 unfinished.
 - 2026-12-04: build plan v2 adopted. Tagged `egui-attempt`; removed the egui reskin, `studcraft-ui`,
   `studcraft-sections`, the app rebrand and placeholder icon; FigCraft's app back to original.
+- 2026-12-04: step 1 task 1: `studcraft-bridge`; tests on ridgeline: a pan's strips rebuild the same picture as a whole render, a pointer drag moves a layer, a corner radius redraws only patches, Delete goes through FigCraft's keymap.

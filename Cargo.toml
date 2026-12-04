@@ -41,6 +41,7 @@ figcraft-agent = { path = "crates/agent" }
 studcraft-core = { path = "crates/studcraft-core" }
 studcraft-skills = { path = "crates/studcraft-skills" }
 studcraft-export = { path = "crates/studcraft-export" }
+studcraft-bridge = { path = "crates/studcraft-bridge" }
 
 # Keep every craft-libs crate on one rev.
 # Which paths stored in a document may be followed (craft-libs).

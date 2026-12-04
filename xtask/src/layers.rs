@@ -29,7 +29,7 @@ const TABLE: &[(&str, u8)] = &[
 ];
 
 /// STUDCRAFT: StudCraft's own crates (full names), below the engine that registers their commands.
-const STUDCRAFT: &[(&str, u8)] = &[("studcraft-core", 2), ("studcraft-skills", 2), ("studcraft-export", 2)];
+const STUDCRAFT: &[(&str, u8)] = &[("studcraft-core", 2), ("studcraft-skills", 2), ("studcraft-export", 2), ("studcraft-bridge", 6)];
 
 /// Networking crates: only L6 (`collab-net`) may use them.
 const NETWORK: &[&str] = &["tungstenite", "tokio", "tokio-tungstenite", "mio", "socket2"];
