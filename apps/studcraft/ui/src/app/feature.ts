@@ -24,6 +24,8 @@ export interface Feature {
   canvasPanel?: { side: "left" | "right"; order: number; element: ComponentType }
   /** Buttons in the top bar, right side (every page). */
   topBar?: { order: number; element: ComponentType }
+  /** A section at the end of the Design panel (the selection's, while it shows its sections). */
+  designSection?: { order: number; element: ComponentType }
   /** A block in the sidebar below the page entries. */
   sidebar?: { order: number; element: ComponentType }
   /** Mounted once for the app's whole life: dialogs, shortcuts, the engine's requests. */

@@ -84,6 +84,8 @@ pub struct Design {
     pub grids: Option<grids::Grids>,
     pub export: Option<export::Export>,
     pub position: Option<Position>,
+    /// The Prototype tab shows (greyed: prototyping isn't in StudCraft yet); StudCraft can hide it.
+    pub prototype: bool,
 }
 
 /// Calls `$f` of the module a `<module>.<key>` names.
@@ -132,7 +134,7 @@ impl Bridge {
         let doc: &Document = &doc;
         let sel: Vec<NodeId> = ds.selection.iter().copied().filter(|i| doc.node(*i).is_some()).collect();
         let scale_tool = self.session.tool.tool == figcraft_engine::ToolId::Scale;
-        let mut d = Design { ids: sel.iter().map(|i| i.0.to_string()).collect(), ..Design::default() };
+        let mut d = Design { ids: sel.iter().map(|i| i.0.to_string()).collect(), prototype: self.shown("proto"), ..Design::default() };
         if sel.is_empty() {
             if scale_tool {
                 d.scale = scale::section(self, doc, &sel);
@@ -171,6 +173,16 @@ impl Bridge {
             d.grids = grids::section(self, doc, &sel);
         }
         d.export = export::section(self, doc, &sel);
+        // What StudCraft hides (`studcraft.toml`) isn't offered: effect types, blend modes.
+        let s = self.settings();
+        if let Some(fx) = &mut d.effects {
+            fx.types.retain(|[t, _]| s.is_enabled(&format!("effect.{t}")));
+        }
+        if let Some(a) = &mut d.appearance
+            && !s.is_enabled("layer.blend")
+        {
+            a.blends.clear();
+        }
         d
     }
 

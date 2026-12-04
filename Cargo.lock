@@ -7082,6 +7082,8 @@ dependencies = [
  "image",
  "serde",
  "serde_json",
+ "studcraft-core",
+ "studcraft-export",
  "web-time",
 ]
 

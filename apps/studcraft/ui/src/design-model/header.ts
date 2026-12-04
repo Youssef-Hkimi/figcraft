@@ -17,6 +17,8 @@ export interface Preset {
   height: number
   /** "402×874". */
   size: string
+  /** A Roblox device's id: the preset makes that device's screen. */
+  device: string | null
 }
 
 /** A row of the boolean menu: `on` null when no layer uses an operation (no row is checked). */

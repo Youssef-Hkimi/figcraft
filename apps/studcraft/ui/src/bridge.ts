@@ -57,6 +57,10 @@ export type Input =
   | { t: "preedit"; text: string; cursor: number | null }
   /** The IME's composition committed. */
   | { t: "commit"; text: string }
+  /** StudCraft's View mode on or off. */
+  | { t: "view"; on: boolean }
+  /** Roblox mode's device tab. */
+  | { t: "device"; id: DeviceId }
 
 export type Pt = [number, number]
 export type Quad = [Pt, Pt, Pt, Pt]
@@ -290,6 +294,136 @@ export interface Tick {
   again: boolean
   /** The toolbar, when it changed. */
   toolbar: Toolbar | null
+  /** StudCraft's View mode is on: the person's edits are refused. */
+  view: boolean
+  /** Roblox mode's device tabs, when they changed (`null` also out of Roblox mode). */
+  devices: DeviceTabs | null
+  /** The chosen device drawn over the screen the selection is in. */
+  marks: DeviceMarks | null
+}
+
+export type DeviceId = "pc" | "phone" | "console"
+
+/** A Roblox screen: a top-level frame. */
+export interface ScreenRef {
+  id: string
+  name: string
+}
+
+/** A device tab's dot: nothing selected in a screen, all passed, or problems. */
+export type TabDot = "none" | "pass" | "fail"
+
+export interface DeviceTabs {
+  device: DeviceId
+  screen: ScreenRef | null
+  tabs: { id: DeviceId; name: string; dot: TabDot; problems: number }[]
+}
+
+/** `[x, y, w, h]` in canvas pixels. */
+export type Box = [number, number, number, number]
+
+export interface DeviceMarks {
+  device: DeviceId
+  label: string
+  screen: Box
+  safe: Box
+  covered: Box[]
+  controls: { label: string; rect: Box }[]
+  problems: { rect: Box; fail: boolean }[]
+}
+
+/** One problem of a screen on one device (`studcraft-core`'s checks). */
+export interface Finding {
+  device: DeviceId
+  rule: "tapSize" | "textSize" | "textMax" | "safeArea" | "tvEdge" | "controls"
+  severity: "fail" | "warn"
+  node: number
+  name: string
+  message: string
+  fix: string
+}
+
+/** The Roblox section: the selection's screen checked on every device, and the export's notes. */
+export interface RobloxReport {
+  screen: ScreenRef
+  device: DeviceId
+  devices: { id: DeviceId; name: string; passed: boolean; findings: Finding[] }[]
+  warnings: string[]
+}
+
+/** StudCraft's Studio plugin in Roblox Studio's plugins folder. */
+export interface StudioPlugin {
+  folder: string | null
+  installed: boolean
+  current: boolean
+}
+
+/** What the window knows about agents. */
+export interface AgentsStatus {
+  on: boolean
+  port: number | null
+  problem: string | null
+  folder: string | null
+  connected: number
+  agent: string | null
+  /** Seconds since 1970. */
+  lastSeen: number | null
+  lastAction: string | null
+  /** What an agent starts: this program and `mcp`. */
+  command: string[]
+}
+
+/** Claude Code or Codex, and whether StudCraft is set up in it. */
+export interface AgentApp {
+  id: "claude" | "codex"
+  name: string
+  installed: boolean
+  setUp: boolean
+  command: string
+}
+
+/** A skill or rule (Markdown in `skills/` and `rules/`). */
+export interface SkillItem {
+  name: string
+  description: string
+  kind: "skill" | "rule"
+  applies_to: string[]
+  version: number
+  enabled: boolean
+  example: boolean
+  file: string
+}
+
+/** A screen or component of the open file. */
+export interface Card {
+  id: string
+  name: string
+  kind: "screen" | "component"
+  page: string
+  page_id: string
+  width: number
+  height: number
+  /** Larger is newer. */
+  order: number
+  dot: TabDot | null
+}
+
+export interface StyleCard {
+  id: string
+  name: string
+  description: string
+  kind: "paint" | "text" | "effect" | "grid"
+  swatches: string[]
+  font: { family: string; style: string; size: number } | null
+  summary: string
+}
+
+export interface VariableCard {
+  id: string
+  name: string
+  collection: string
+  kind: "color" | "number" | "string" | "boolean"
+  value: string
 }
 
 /** A tool as the toolbar shows it; `keys`: its shortcut as FigCraft writes it ("" when none). */
@@ -498,6 +632,37 @@ export interface Engine {
   contextMenuRun(id: string, at: [number, number]): Promise<void>
   /** The menu's Select layer: the picked layer becomes the selection. */
   contextMenuSelect(id: string): Promise<void>
+  /** The Roblox section for the selection's screen (`null`: none, or Roblox mode off). */
+  robloxReport(): Promise<RobloxReport | null>
+  /** Save screen `id` as the Studio plugin's file (the system's Save dialog); where, or `null`. */
+  studioSave(id: string): Promise<string | null>
+  /** Copy screen `id`'s Luau script. */
+  studioCopyLuau(id: string): Promise<void>
+  studioPlugin(): Promise<StudioPlugin>
+  /** Copy StudCraft's plugin into Roblox Studio's plugins folder. */
+  studioInstallPlugin(): Promise<StudioPlugin>
+  agentsStatus(): Promise<AgentsStatus>
+  /** "Let agents use StudCraft" on or off. */
+  agentsSet(on: boolean): Promise<AgentsStatus>
+  agentApps(): Promise<AgentApp[]>
+  agentSetup(id: AgentApp["id"]): Promise<AgentApp>
+  agentRemove(id: AgentApp["id"]): Promise<AgentApp>
+  /** An agent's whole way in, tested; what it found. */
+  agentsTest(): Promise<string>
+  openFolder(which: "agents" | "skills"): Promise<void>
+  skills(): Promise<{ root: string | null; items: SkillItem[]; warnings: string[] }>
+  reloadSkills(): Promise<{ loaded: number; warnings: string[] }>
+  /** What an agent reads first (`studcraft.agent.instructions`). */
+  instructions(): Promise<{ text: string; skills: string[]; rules: string[] }>
+  gallery(): Promise<Card[]>
+  /** A picture of layer `id`, `width` pixels wide (a PNG data URL). */
+  thumbnail(id: string, width: number): Promise<string>
+  /** Show layer `id` on the canvas (its page, selected, zoomed to). */
+  reveal(id: string): Promise<void>
+  styles(): Promise<{ styles: StyleCard[]; variables: VariableCard[] }>
+  styleDescription(): Promise<string>
+  /** Save the style description (the system's Save dialog); where, or `null`. */
+  styleSave(): Promise<string | null>
 }
 
 /** One Actions palette row: `hint` is its shortcut. */
@@ -565,6 +730,8 @@ export interface Design {
   grids: Grids | null
   export: Export | null
   position: Position | null
+  /** The Prototype tab shows (greyed); StudCraft can hide it (`studcraft.toml`). */
+  prototype: boolean
 }
 export type { Page, Header, SectionNode, Scale, Points, Layout, Shape, Appearance, Modes, Typography, Paints, Stroke, Effects, SelectionColors, Grids, Export }
 
@@ -654,5 +821,26 @@ export function connect(): Engine {
     contextMenu: (open) => invoke<ContextMenu>("context_menu", { open }),
     contextMenuRun: (id, at) => invoke("context_menu_run", { id, at }),
     contextMenuSelect: (id) => invoke("context_menu_select", { id }),
+    robloxReport: () => invoke<RobloxReport | null>("roblox_report"),
+    studioSave: (id) => invoke<string | null>("studio_save", { id }),
+    studioCopyLuau: (id) => invoke("studio_copy_luau", { id }),
+    studioPlugin: () => invoke<StudioPlugin>("studio_plugin"),
+    studioInstallPlugin: () => invoke<StudioPlugin>("studio_install_plugin"),
+    agentsStatus: () => invoke<AgentsStatus>("agents_status"),
+    agentsSet: (on) => invoke<AgentsStatus>("agents_set", { on }),
+    agentApps: () => invoke<AgentApp[]>("agent_apps"),
+    agentSetup: (id) => invoke<AgentApp>("agent_setup", { id }),
+    agentRemove: (id) => invoke<AgentApp>("agent_remove", { id }),
+    agentsTest: () => invoke<string>("agents_test"),
+    openFolder: (which) => invoke("open_folder", { which }),
+    skills: () => invoke("run", { id: "studcraft.skills.list", params: { include_disabled: true } }),
+    reloadSkills: () => invoke("run", { id: "studcraft.skills.reload", params: {} }),
+    instructions: () => invoke("run", { id: "studcraft.agent.instructions", params: {} }),
+    gallery: () => invoke<Card[]>("gallery"),
+    thumbnail: (id, width) => invoke<string>("thumbnail", { id, width }),
+    reveal: (id) => invoke("reveal", { id }),
+    styles: () => invoke("styles"),
+    styleDescription: () => invoke<string>("style_description"),
+    styleSave: () => invoke<string | null>("style_save"),
   }
 }

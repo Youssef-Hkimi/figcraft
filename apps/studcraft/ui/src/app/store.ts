@@ -6,7 +6,7 @@
 import { useSyncExternalStore } from "react"
 import { toast } from "sonner"
 
-import { connect, type Engine, type FileState, type Toolbar, type UiRequest } from "@/bridge"
+import { connect, type DeviceMarks, type DeviceTabs, type Engine, type FileState, type Toolbar, type UiRequest } from "@/bridge"
 import { Loop } from "@/app/loop"
 
 export interface AppState {
@@ -24,6 +24,12 @@ export interface AppState {
   files: number
   /** The canvas toolbar as the engine last described it. */
   toolbar: Toolbar | null
+  /** StudCraft's View mode is on. */
+  view: boolean
+  /** Roblox mode's device tabs (`null` out of Roblox mode). */
+  devices: DeviceTabs | null
+  /** The chosen device over the selection's screen. */
+  marks: DeviceMarks | null
 }
 
 type UiHandler = (data: Record<string, unknown>) => void
@@ -41,6 +47,9 @@ let state: AppState = {
   accent: "#00875f",
   files: 0,
   toolbar: null,
+  view: false,
+  devices: null,
+  marks: null,
 }
 const subscribers = new Set<() => void>()
 const handlers = new Map<string, UiHandler>()
@@ -82,6 +91,9 @@ export function start() {
         patch.file = t.file
       }
       if (t.toolbar) patch.toolbar = t.toolbar
+      if (t.view !== state.view) patch.view = t.view
+      if (t.devices) patch.devices = t.devices
+      if (JSON.stringify(t.marks) !== JSON.stringify(state.marks)) patch.marks = t.marks
       set(patch)
       for (const r of t.ui) answer(r)
     })

@@ -18,6 +18,8 @@ figcraft-text = { workspace = true }
 figcraft-layout = { workspace = true }
 figcraft-pathops = { workspace = true }
 figcraft-format = { workspace = true }
+studcraft-core = { workspace = true }
+studcraft-export = { workspace = true }
 image = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

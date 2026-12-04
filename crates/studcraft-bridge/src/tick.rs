@@ -65,6 +65,10 @@ pub enum Input {
     },
     /// The IME's composition committed.
     Commit { text: String },
+    /// StudCraft's View mode on or off (`view_mode.rs`).
+    View { on: bool },
+    /// Roblox mode's device tab (`roblox/`): `pc`, `phone` or `console`.
+    Device { id: String },
 }
 
 /// What a tick tells the interface besides the pixels.
@@ -95,6 +99,12 @@ pub struct Reply {
     pub again: bool,
     /// The toolbar, when it changed since the last tick.
     pub toolbar: Option<Toolbar>,
+    /// StudCraft's View mode is on: the person's edits are refused.
+    pub view: bool,
+    /// Roblox mode's device tabs, when they changed since the last tick.
+    pub devices: Option<crate::Tabs>,
+    /// The chosen device drawn over the screen the selection is in.
+    pub marks: Option<crate::Marks>,
 }
 
 impl Bridge {
@@ -118,7 +128,12 @@ impl Bridge {
                     self.zoom_at(*f, *x, *y);
                     Ok(())
                 }
-                Input::Pointer { kind, x, y, keys } => self.pointer(kind, *x, *y, *keys),
+                // In View mode a press selects; that its drag can't move anything goes unsaid (the
+                // toolbar says View mode).
+                Input::Pointer { kind, x, y, keys } => match self.pointer(kind, *x, *y, *keys) {
+                    Err(e) if self.view_mode() && e.contains(figcraft_engine::live::STUDCRAFT_VIEW) => Ok(()),
+                    out => out,
+                },
                 // A character's key that reached the canvas before the typing box took the keyboard
                 // (typing has just started) is typed, as FigCraft types it.
                 Input::Key { key, keys, .. }
@@ -140,6 +155,7 @@ impl Bridge {
                 Input::Reset => {
                     self.reset_image();
                     self.resend_toolbar();
+                    self.resend_device_tabs();
                     Ok(())
                 }
                 Input::Tool { tool, group } => self.choose_tool(tool, group.as_deref()),
@@ -148,6 +164,8 @@ impl Bridge {
                 Input::Text { text } => self.type_text(text),
                 Input::Preedit { text, cursor } => self.preedit(text, *cursor),
                 Input::Commit { text } => self.commit_text(text),
+                Input::View { on } => self.set_view(*on),
+                Input::Device { id } => self.set_device(id),
             };
             if let Err(e) = out {
                 reply.errors.push(e);
@@ -163,6 +181,9 @@ impl Bridge {
         reply.selection = self.selection();
         reply.file = self.file();
         reply.toolbar = self.toolbar_changed();
+        reply.view = self.view_mode();
+        reply.devices = self.device_tabs_changed();
+        reply.marks = self.device_marks();
         reply.ui = self.take_ui_requests();
         reply.ms = t0.elapsed().as_secs_f64() * 1000.0;
         reply

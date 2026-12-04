@@ -5542,6 +5542,8 @@ name = "studcraft-app"
 version = "0.1.0"
 dependencies = [
  "arboard",
+ "chrono",
+ "craft-control",
  "figcraft-engine",
  "figcraft-mcp",
  "figcraft-text",
@@ -5572,6 +5574,8 @@ dependencies = [
  "image",
  "serde",
  "serde_json",
+ "studcraft-core",
+ "studcraft-export",
  "web-time",
 ]
 

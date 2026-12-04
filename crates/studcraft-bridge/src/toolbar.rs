@@ -194,6 +194,7 @@ impl Bridge {
         }
         let label = match why {
             figcraft_engine::live::PUBLISHING => "Publishing…",
+            figcraft_engine::live::STUDCRAFT_VIEW => "View mode",
             _ if comment => "Can comment",
             _ => "View only",
         };

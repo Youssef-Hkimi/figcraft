@@ -17,6 +17,7 @@ pub fn specs() -> Vec<CommandSpec> {
         crate::spec!("studcraft.skills.list", "List skills and rules", skills::LIST_PARAMS, false, skills_list),
         crate::spec!("studcraft.skills.get", "Get a skill or rule", skills::GET_PARAMS, false, skills_get),
         crate::spec!("studcraft.skills.reload", "Reload skills and rules", skills::RELOAD_PARAMS, false, skills_reload),
+        crate::spec!("studcraft.agent.instructions", "Instructions for agents", skills::INSTRUCTIONS_PARAMS, false, agent_instructions),
         crate::spec!("studcraft.export.roblox", "Export frame to Roblox", export::ROBLOX_PARAMS, false, export_roblox),
         crate::spec!("studcraft.roblox.devices", "List Roblox devices", core::DEVICES_PARAMS, false, roblox_devices),
         crate::spec!("studcraft.roblox.check", "Check frame on Roblox devices", check::CHECK_PARAMS, false, roblox_check),
@@ -37,6 +38,10 @@ fn skills_get(_: &mut Session, p: &Value) -> Result<Value> {
 
 fn skills_reload(_: &mut Session, p: &Value) -> Result<Value> {
     skills::reload(p).map_err(|e| crate::bad("studcraft.skills.reload", e))
+}
+
+fn agent_instructions(_: &mut Session, p: &Value) -> Result<Value> {
+    skills::instructions(p).map_err(|e| crate::bad("studcraft.agent.instructions", e))
 }
 
 fn export_roblox(s: &mut Session, p: &Value) -> Result<Value> {

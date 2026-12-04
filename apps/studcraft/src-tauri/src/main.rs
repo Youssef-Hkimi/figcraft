@@ -8,10 +8,14 @@
 // No console window behind the app in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod agents;
 mod clipboard;
+mod connect;
 mod control;
 mod fonts;
+mod library;
 mod prefs;
+mod studio;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -26,10 +30,10 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 
 /// The engine: one open document, shared by the commands below and the control channel.
 #[derive(Default)]
-struct Engine(Arc<Mutex<Bridge>>);
+pub(crate) struct Engine(Arc<Mutex<Bridge>>);
 
 impl Engine {
-    fn lock(&self) -> Result<MutexGuard<'_, Bridge>, String> {
+    pub(crate) fn lock(&self) -> Result<MutexGuard<'_, Bridge>, String> {
         self.0.lock().map_err(|_| "the engine stopped after an error; restart the app".to_owned())
     }
 }
@@ -39,6 +43,10 @@ impl Engine {
 struct Closing(AtomicBool);
 
 fn main() {
+    // `studcraft-app mcp`: an agent's MCP server, reaching the open window (`agents.rs`).
+    if std::env::args_os().nth(1).is_some_and(|a| a == "mcp") {
+        std::process::exit(agents::serve_mcp());
+    }
     studcraft_core::init();
     studcraft_skills::init();
     fonts::scan_installed();
@@ -46,7 +54,6 @@ fn main() {
     if let Ok(mut b) = engine.lock() {
         b.set_clipboard(Box::new(clipboard::System));
     }
-    control::start(engine.0.clone());
     let built = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(engine)
@@ -58,6 +65,9 @@ fn main() {
             if let Ok(mut b) = engine.lock() {
                 prefs::load(&handle, &mut b, &kept);
             }
+            let agents = agents::Agents::new(engine.0.clone(), handle.path().document_dir().ok());
+            agents.start();
+            app.manage(agents);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -68,8 +78,13 @@ fn main() {
                 if unsaved && !app.state::<Closing>().0.load(Ordering::SeqCst) {
                     api.prevent_close();
                     let _ = window.emit("close-requested", ());
-                } else if let Ok(mut b) = app.state::<Engine>().lock() {
-                    prefs::keep(app, &mut b, &app.state::<prefs::Kept>());
+                } else {
+                    if let Ok(mut b) = app.state::<Engine>().lock() {
+                        prefs::keep(app, &mut b, &app.state::<prefs::Kept>());
+                    }
+                    if let Some(agents) = app.try_state::<Arc<agents::Agents>>() {
+                        agents.quit();
+                    }
                 }
             }
         })
@@ -100,7 +115,25 @@ fn main() {
             export_dialog,
             field,
             startup,
-            save_report
+            save_report,
+            agents_status,
+            agents_set,
+            studio::roblox_report,
+            studio::studio_save,
+            studio::studio_copy_luau,
+            studio::studio_plugin,
+            studio::studio_install_plugin,
+            library::gallery,
+            library::thumbnail,
+            library::reveal,
+            library::styles,
+            library::style_description,
+            library::style_save,
+            connect::agent_apps,
+            connect::agent_setup,
+            connect::agent_remove,
+            connect::agents_test,
+            connect::open_folder
         ])
         .run(tauri::generate_context!());
     if let Err(e) = built {
@@ -156,7 +189,7 @@ fn open_bytes(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::
     with(&app, &engine, &kept, |b| b.open_bytes(&name, &bytes))
 }
 
-fn path_of(p: FilePath) -> Option<String> {
+pub(crate) fn path_of(p: FilePath) -> Option<String> {
     p.into_path().ok().map(|p| p.to_string_lossy().into_owned())
 }
 
@@ -396,4 +429,16 @@ fn save_report(name: String, text: String) -> Result<(), String> {
     }
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     std::fs::write(dir.join(name), text).map_err(|e| e.to_string())
+}
+
+/// What the Connections page and Home show about agents.
+#[tauri::command]
+fn agents_status(agents: State<'_, Arc<agents::Agents>>) -> agents::Status {
+    agents.status()
+}
+
+/// Turn "Let agents use StudCraft" on or off.
+#[tauri::command(async)]
+fn agents_set(agents: State<'_, Arc<agents::Agents>>, on: bool) -> agents::Status {
+    agents.set(on)
 }

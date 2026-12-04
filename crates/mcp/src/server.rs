@@ -70,6 +70,8 @@ pub struct Server {
     /// The client's name from `initialize` (`clientInfo.title`, else `.name`; empty until then):
     /// every command runs as this AI agent, so its comments are signed with it, not the user's name.
     agent: String,
+    /// STUDCRAFT: the app an agent is told it works in, `(id, title)` (see [`Server::named`]).
+    product: Option<(&'static str, &'static str)>,
 }
 
 /// The backend as the MCP client's AI agent: `engine.execute` carries its name (`agent`).
@@ -134,13 +136,21 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 
 impl Server {
     pub fn new(backend: Box<dyn Backend>) -> Self {
-        Self { backend, initialized: false, roots: None, agent: String::new() }
+        Self { backend, initialized: false, roots: None, agent: String::new(), product: None }
     }
 
     /// Confine the files every request reads and writes to `roots` (see
     /// [`figcraft_engine::file_access`]).
     pub fn with_roots(mut self, roots: Option<Roots>) -> Self {
         self.roots = roots.map(Arc::new);
+        self
+    }
+
+    /// STUDCRAFT: present the server as another app built on FigCraft's engine: `id` and `title`
+    /// in `initialize`'s server info, and `title` for FigCraft in the fixed texts an agent reads
+    /// (the instructions and the tool, resource and prompt descriptions).
+    pub fn named(mut self, id: &'static str, title: &'static str) -> Self {
+        self.product = Some((id, title));
         self
     }
 
@@ -238,9 +248,23 @@ impl Server {
             |p| Err((INTERNAL_ERROR, format!("internal error in `{method}`: {} (please report this bug)", panic_message(p.as_ref())))),
         );
         Some(match r {
-            Ok(r) => response(id, r),
+            Ok(r) => response(id, self.renamed(method, r)), // STUDCRAFT: the app's own name
             Err((code, m)) => error(id, code, m),
         })
+    }
+
+    /// STUDCRAFT: a fixed text's reply with the app's name for FigCraft's (see [`Server::named`]).
+    fn renamed(&self, method: &str, mut v: Value) -> Value {
+        let Some((id, title)) = self.product else { return v };
+        if !matches!(method, "initialize" | "tools/list" | "resources/list" | "resources/templates/list" | "prompts/list" | "prompts/get") {
+            return v;
+        }
+        if let Some(info) = v.get_mut("serverInfo").and_then(Value::as_object_mut) {
+            info.insert("name".into(), json!(id));
+            info.insert("title".into(), json!(title));
+        }
+        let text = serde_json::to_string(&v).unwrap_or_default().replace("FigCraft", title);
+        serde_json::from_str(&text).unwrap_or(v)
     }
 
     /// What `initialize` says about the automation roots.

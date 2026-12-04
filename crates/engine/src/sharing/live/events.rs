@@ -542,6 +542,10 @@ impl Session {
     /// comment on it: see [`live_comment_edit`](Self::live_comment_edit)) in its session, or it is
     /// on its way to a server.
     pub fn live_read_only(&self, uid: u64) -> Option<&'static str> {
+        // STUDCRAFT: View mode refuses edits as a view-only file does.
+        if self.studcraft_view {
+            return Some(crate::live::STUDCRAFT_VIEW);
+        }
         let live = self.live.doc(uid)?;
         match &live.client {
             Some(c) => limited_by(c.access()),

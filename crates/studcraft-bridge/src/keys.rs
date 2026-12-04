@@ -133,6 +133,12 @@ impl Bridge {
             self.note(why);
             return Ok(None);
         }
+        // A feature StudCraft hides (`studcraft.toml`): said, not run.
+        if !self.shown(id) {
+            let label = MENU.iter().find(|m| m.id == id).map_or(id, |m| m.label.trim_end_matches(['…', '.']));
+            self.note(&format!("{label} is turned off in StudCraft"));
+            return Ok(None);
+        }
         // A key for the interface's own part (Actions, a panel, a dialog): the interface does it,
         // or says it isn't in StudCraft yet.
         if find_command(id).is_none() {

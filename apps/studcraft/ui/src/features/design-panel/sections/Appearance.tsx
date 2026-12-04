@@ -289,12 +289,14 @@ export function Appearance({ d }: { d: Design }) {
               <Variable className="size-3.5" strokeWidth={1.5} />
             </button>
           </Tip>
-          <IconButton
-            icon={Blend}
-            tip="Blend mode"
-            on={blendOpen}
-            onClick={() => setBlendOpen(!blendOpen)}
-          />
+          {a.blends.length > 0 && (
+            <IconButton
+              icon={Blend}
+              tip="Blend mode"
+              on={blendOpen}
+              onClick={() => setBlendOpen(!blendOpen)}
+            />
+          )}
         </>
       }
     >
@@ -456,7 +458,7 @@ export function Appearance({ d }: { d: Design }) {
           )}
         </>
       )}
-      {(blendOpen || a.blendSet) && (
+      {(blendOpen || a.blendSet) && a.blends.length > 0 && (
         <BlendRow ids={ids} blend={a.blend} blends={a.blends} />
       )}
     </Section>

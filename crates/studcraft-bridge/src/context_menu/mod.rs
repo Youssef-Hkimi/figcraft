@@ -282,6 +282,8 @@ impl Bridge {
                 id => item(id, label),
             });
         }
+        // What StudCraft hides (`studcraft.toml`) isn't offered.
+        let items = crate::hiding::visible_entries(&self.settings(), items);
         ContextMenu { at, select_layer, items }
     }
 

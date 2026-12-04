@@ -1,4 +1,4 @@
-// Gallery (empty for now).
+// Gallery: the open file's screens and components.
 
 import { Images } from "lucide-react"
 

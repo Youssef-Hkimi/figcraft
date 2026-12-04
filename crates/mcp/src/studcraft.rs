@@ -16,7 +16,7 @@ const RULE_PREFIX: &str = "studcraft://rule/";
 
 /// A line for the server's instructions.
 pub const INSTRUCTIONS: &str = " StudCraft (Roblox GUI): before designing, read studcraft://skills and each skill or rule that \
-applies to `gui` (studcraft://skill/{name}, studcraft://rule/{name}); studcraft.home.instructions has the build, check and export loop.";
+applies to `gui` (studcraft://skill/{name}, studcraft://rule/{name}); the studcraft.agent.instructions command has the build, check and export loop.";
 
 /// The list resource.
 pub fn resources() -> Vec<Value> {
@@ -56,6 +56,41 @@ pub fn read(b: &mut dyn Backend, uri: &str) -> Option<Result<Value, ReadError>> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A server named for StudCraft tells an agent it is StudCraft, never FigCraft, in what it says
+    /// about itself and its tools; FigCraft's own server keeps its name.
+    #[test]
+    fn a_named_server_says_its_own_name() {
+        let ask = |s: &mut crate::Server, method: &str| {
+            let out = s.handle(json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": {}})).unwrap_or_default();
+            serde_json::to_string(&out).unwrap_or_default()
+        };
+        let mut named = crate::Server::headless().named("studcraft", "StudCraft");
+        let mut plain = crate::Server::headless();
+        for method in ["initialize", "tools/list", "prompts/list"] {
+            let (n, p) = (ask(&mut named, method), ask(&mut plain, method));
+            assert!(p.contains("FigCraft"), "{method}: FigCraft's own server says FigCraft");
+            assert!(!n.contains("FigCraft") && n.contains("StudCraft"), "{method}: {n:.300}");
+        }
+    }
+
+    /// Every `studcraft.*` command the agent-facing text names (the server's instructions line and
+    /// `studcraft.agent.instructions`) is one the engine has.
+    #[test]
+    fn agent_instructions_name_only_commands_that_exist() {
+        let mut b = crate::headless::Headless::new();
+        let out = b.call("engine.execute", json!({"command": "studcraft.agent.instructions"})).expect("instructions");
+        let text = format!("{INSTRUCTIONS} {}", out["text"].as_str().unwrap_or_default());
+        let named: Vec<&str> = text
+            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '.' || c == '_'))
+            .map(|w| w.trim_end_matches('.'))
+            .filter(|w| w.starts_with("studcraft."))
+            .collect();
+        assert!(named.len() >= 4, "{named:?}");
+        for id in named {
+            assert!(figcraft_engine::find_command(id).is_some(), "`{id}` is named but there is no such command");
+        }
+    }
 
     /// Test programs find the repository's `skills/` and `rules/` from `target/` upwards.
     #[test]

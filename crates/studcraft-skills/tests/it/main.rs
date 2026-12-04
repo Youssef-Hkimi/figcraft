@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use studcraft_skills::commands::{get_in, list_in};
+use studcraft_skills::commands::{get_in, instructions_in, list_in};
 use studcraft_skills::{Kind, Library};
 
 fn repo_root() -> PathBuf {
@@ -78,6 +78,52 @@ fn list_filters_and_hides_disabled_entries() {
     assert!(names(&list_in(&lib, &json!({"include_disabled": true})).unwrap()).contains(&"old".into()));
     assert_eq!(names(&list_in(&lib, &json!({"kind": "rule"})).unwrap()), ["sizes"]);
     assert_eq!(names(&list_in(&lib, &json!({"applies_to": "shop"})).unwrap()), ["shop"]);
+}
+
+#[test]
+fn agent_instructions_name_the_gui_skills_and_rules_that_are_on() {
+    let root = scratch("instructions");
+    write(
+        root.join("skills/shop/SKILL.md"),
+        &front(
+            "shop",
+            "skill",
+            "applies_to: [gui]
+",
+        ),
+    );
+    write(
+        root.join("skills/old/SKILL.md"),
+        &front(
+            "old",
+            "skill",
+            "applies_to: [gui]
+enabled: false
+",
+        ),
+    );
+    write(
+        root.join("skills/sound/SKILL.md"),
+        &front(
+            "sound",
+            "skill",
+            "applies_to: [audio]
+",
+        ),
+    );
+    write(
+        root.join("rules/sizes.md"),
+        &front(
+            "sizes",
+            "rule",
+            "applies_to: [gui]
+",
+        ),
+    );
+    let out = instructions_in(&Library::load(&root), &json!({})).unwrap();
+    assert_eq!(out["skills"], json!(["shop"]), "only skills that are on and for gui");
+    assert_eq!(out["rules"], json!(["sizes"]));
+    assert!(instructions_in(&Library::default(), &json!({"x": 1})).is_err());
 }
 
 #[test]

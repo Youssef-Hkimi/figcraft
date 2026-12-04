@@ -36,6 +36,7 @@ impl Session {
             save_gates: Vec::new(),
             agent: None,
             agent_presence: None,
+            studcraft_view: false, // STUDCRAFT: View mode starts off
         }
     }
 

@@ -1,4 +1,4 @@
-// Connections (empty for now).
+// Connections: agents in StudCraft, set up in Claude Code or Codex, and what they know.
 
 import { Plug } from "lucide-react"
 

@@ -11,8 +11,27 @@ import { gallery } from "./gallery"
 import { home } from "./home"
 import { layers } from "./layers"
 import { measureRuns } from "./measure"
+import { roblox } from "./roblox"
+import { sendToStudio } from "./send-to-studio"
 import { style } from "./style"
 import { textEdit } from "./text-edit"
 import { toolbar } from "./toolbar"
+import { viewMode } from "./view-mode"
 
-export const registry: Feature[] = [home, canvas, gallery, style, connections, file, layers, designPanel, toolbar, contextMenu, textEdit, measureRuns]
+export const registry: Feature[] = [
+  home,
+  canvas,
+  gallery,
+  style,
+  connections,
+  file,
+  viewMode,
+  sendToStudio,
+  layers,
+  designPanel,
+  roblox,
+  toolbar,
+  contextMenu,
+  textEdit,
+  measureRuns,
+]

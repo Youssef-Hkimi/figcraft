@@ -12,15 +12,19 @@ mod context_menu;
 mod control;
 mod design;
 mod file;
+mod hiding;
 mod keys;
 mod labels;
 mod layers;
+mod library;
 mod overlay;
 mod pixels;
+mod roblox;
 mod size;
 mod text_edit;
 mod tick;
 mod toolbar;
+mod view_mode;
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -44,8 +48,11 @@ pub use design::{
 pub use file::FileState;
 pub use labels::Label;
 pub use layers::{Click, Drop, LayerRow, Rows};
+pub use library::{Card, Font, StyleCard, Styles, VariableCard};
 pub use overlay::{Dot, Line, Outline, Overlay, Readout};
 pub use pixels::{Held, exposed, origin_px};
+pub use roblox::{DeviceReport, Marks, Problem, Report, Screen, StudioExport, Tab, TabDot, Tabs, Zone};
+pub use studcraft_core::Settings;
 pub use text_edit::TextOverlay;
 pub use tick::{Input, Reply, pack, to_text};
 pub use toolbar::{EditTool, Tool, ToolGroup, Toolbar};
@@ -150,6 +157,10 @@ pub struct Bridge {
     text_copy: Option<figcraft_engine::textedit::RichText>,
     /// The document with the IME's composition in it, while one is typed (`text_edit`).
     composed: Option<text_edit::Composed>,
+    /// The settings a test set (`None`: the app's `studcraft.toml`; see `hiding.rs`).
+    settings: Option<studcraft_core::Settings>,
+    /// Roblox mode's device tabs and their checks (`roblox/`).
+    roblox: roblox::State,
 }
 
 impl Default for Bridge {
@@ -186,6 +197,8 @@ impl Bridge {
             last_copy_generation: 0,
             text_copy: None,
             composed: None,
+            settings: None,
+            roblox: roblox::State::default(),
         }
     }
 

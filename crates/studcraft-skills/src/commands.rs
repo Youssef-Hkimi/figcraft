@@ -11,6 +11,11 @@ pub const LIST_PARAMS: &str = "{kind? (skill|rule), applies_to?, include_disable
 pub const GET_PARAMS: &str = "{name, kind? (skill|rule), reference?}  one skill or rule with its full text and the names of its reference files; with `reference` (a file name from `references`), that file's text instead → {name, kind, ..., text, references}";
 /// Params doc of `studcraft.skills.reload`.
 pub const RELOAD_PARAMS: &str = "{}  read the skills/ and rules/ folders again (after adding or changing a file) → {loaded, warnings}";
+/// Params doc of `studcraft.agent.instructions`.
+pub const INSTRUCTIONS_PARAMS: &str = "{}  how to work in StudCraft (read it first): the build, check and export loop, and the skills and rules for Roblox GUI → {text (Markdown), skills: [name], rules: [name]}";
+
+/// What an agent reads first: the build, check and export loop.
+pub const INSTRUCTIONS: &str = include_str!("instructions.md");
 
 pub fn list(params: &Value) -> Result<Value, String> {
     with_library(|lib| list_in(lib, params))
@@ -24,6 +29,19 @@ pub fn reload(params: &Value) -> Result<Value, String> {
     no_params(params)?;
     crate::init();
     with_library(|lib| Ok(json!({ "loaded": lib.entries.len(), "warnings": lib.warnings })))
+}
+
+pub fn instructions(params: &Value) -> Result<Value, String> {
+    with_library(|lib| instructions_in(lib, params))
+}
+
+/// [`INSTRUCTIONS`] with the names of the skills and rules on for `gui`.
+pub fn instructions_in(lib: &Library, params: &Value) -> Result<Value, String> {
+    no_params(params)?;
+    let names = |k: Kind| -> Vec<&str> {
+        lib.entries.iter().filter(|e| e.enabled && e.kind == k && e.applies_to.iter().any(|a| a == "gui")).map(|e| e.name.as_str()).collect()
+    };
+    Ok(json!({ "text": INSTRUCTIONS, "skills": names(Kind::Skill), "rules": names(Kind::Rule) }))
 }
 
 pub fn list_in(lib: &Library, params: &Value) -> Result<Value, String> {

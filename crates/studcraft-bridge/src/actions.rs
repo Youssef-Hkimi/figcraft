@@ -160,6 +160,11 @@ impl Bridge {
                 out
             }
         };
+        // What StudCraft hides (`studcraft.toml`) isn't offered.
+        let s = self.settings();
+        for sec in &mut out {
+            sec.rows.retain(|r| r.key.strip_prefix("command:").is_none_or(|id| s.is_enabled(id)));
+        }
         out.retain(|s| !s.rows.is_empty());
         out
     }

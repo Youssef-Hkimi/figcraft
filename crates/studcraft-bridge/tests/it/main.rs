@@ -44,3 +44,6 @@ mod context_menu;
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod text_edit;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod studcraft;

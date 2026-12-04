@@ -185,6 +185,9 @@ pub struct Session {
     pub agent: Option<String>,
     /// Where an attached AI agent last worked ([`Session::agent_presence_at`]): display only.
     pub agent_presence: Option<agent::AgentPresence>,
+    /// STUDCRAFT: StudCraft's View mode: edits are refused as in a file shared to view only
+    /// ([`Session::live_read_only`]); the app lifts it while an agent's request runs.
+    pub studcraft_view: bool,
 }
 
 impl Default for Session {

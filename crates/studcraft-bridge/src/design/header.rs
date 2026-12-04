@@ -43,19 +43,35 @@ pub struct Preset {
     pub height: f64,
     /// "402×874".
     pub size: String,
+    /// A Roblox device's id: the preset makes that device's screen (`studcraft.roblox.frame`).
+    pub device: Option<&'static str>,
 }
 
-fn presets() -> Vec<Preset> {
-    FRAME_PRESETS
-        .iter()
-        .map(|(category, name, w, h)| Preset {
-            category,
-            name,
-            width: *w,
-            height: *h,
-            size: format!("{}×{}", crate::size::fmt(*w), crate::size::fmt(*h)),
-        })
-        .collect()
+fn size(w: f64, h: f64) -> String {
+    format!("{}×{}", crate::size::fmt(w), crate::size::fmt(h))
+}
+
+/// The presets: in Roblox mode Roblox's devices first; FigCraft's sizes unless StudCraft hides them
+/// (`frame.figcraftPresets`).
+fn presets(s: &studcraft_core::Settings) -> Vec<Preset> {
+    let devices = if s.roblox { studcraft_core::roblox::DEVICES } else { &[] };
+    let roblox = devices.iter().map(|d| Preset {
+        category: "Roblox",
+        name: d.name,
+        width: d.width,
+        height: d.height,
+        size: size(d.width, d.height),
+        device: Some(d.id),
+    });
+    let figcraft = FRAME_PRESETS.iter().filter(|_| s.is_enabled("frame.figcraftPresets")).map(|(category, name, w, h)| Preset {
+        category,
+        name,
+        width: *w,
+        height: *h,
+        size: size(*w, *h),
+        device: None,
+    });
+    roblox.chain(figcraft).collect()
 }
 
 /// A row of the boolean menu: its operation's icon, whether it is the one in use (`None`: no layer
@@ -184,7 +200,7 @@ fn not_yet(doc: &Document, sel: &[NodeId]) -> Vec<&'static str> {
 
 /// The section for the selection, or `None` when FigCraft shows none.
 // FigCraft: panels/right.rs header
-pub(crate) fn section(_b: &Bridge, doc: &Document, sel: &[NodeId]) -> Option<Header> {
+pub(crate) fn section(b: &Bridge, doc: &Document, sel: &[NodeId]) -> Option<Header> {
     let first = sel.first().and_then(|i| doc.node(*i))?;
     let named = named_component(doc, sel);
     let frame = sel.len() == 1 && matches!(first.kind, NodeKind::Frame);
@@ -224,7 +240,7 @@ pub(crate) fn section(_b: &Bridge, doc: &Document, sel: &[NodeId]) -> Option<Hea
         } else {
             None
         },
-        presets: if frame { presets() } else { Vec::new() },
+        presets: if frame { presets(&b.settings()) } else { Vec::new() },
         frame,
         fit: cmd("object.resizeToFit", "Fit to contents"),
         status: (frame && figcraft_engine::devinspect::has_status(doc, first.id)).then(|| section_node::status(doc, sel)),
@@ -269,14 +285,14 @@ fn can_frame(doc: &Document, selection: &[NodeId]) -> bool {
 }
 
 /// `frameTool`: the Frame tool's panel. `fromSelection`: wrap the selection in a frame, then the
-/// Move tool (the Frame tool stays when framing failed). `preset` `{name}`: a frame of that preset
+/// Move tool (the Frame tool stays when framing failed). `preset` `{name, device?}`: a frame of that preset (a Roblox device's screen)
 /// next to the page's frames, the Move tool, and the view on it.
 // FigCraft: panels/frame_presets.rs panel
 pub(crate) fn act(b: &mut Bridge, name: &str, params: &Value) -> Result<Value, String> {
     match name {
         "frameTool" => {
             let can = b.session.ds().is_ok_and(|ds| can_frame(&ds.doc, &ds.selection));
-            serde_json::to_value(FrameTool { can_frame: can, presets: presets() }).map_err(|e| e.to_string())
+            serde_json::to_value(FrameTool { can_frame: can, presets: presets(&b.settings()) }).map_err(|e| e.to_string())
         }
         "fromSelection" => {
             let out = b.run("object.frameSelection", &json!({}))?;
@@ -284,8 +300,14 @@ pub(crate) fn act(b: &mut Bridge, name: &str, params: &Value) -> Result<Value, S
             Ok(out)
         }
         "preset" => {
-            let preset = params.get("name").and_then(Value::as_str).ok_or("header: preset needs a name")?;
-            let out = b.run("frame.create", &json!({"preset": preset}))?;
+            let out = match params.get("device").and_then(Value::as_str) {
+                // A Roblox device's screen, beside the page's frames.
+                Some(device) => b.run("studcraft.roblox.frame", &json!({"device": device}))?,
+                None => {
+                    let preset = params.get("name").and_then(Value::as_str).ok_or("header: preset needs a name")?;
+                    b.run("frame.create", &json!({"preset": preset}))?
+                }
+            };
             b.run("tool.set", &json!({"tool": "move"}))?;
             // Show the new frame.
             b.run("view.zoomSelection", &json!({}))?;

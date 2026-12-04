@@ -1,4 +1,4 @@
-// Style (empty for now).
+// Style: the open file's styles and variables, and its style description.
 
 import { Palette } from "lucide-react"
 

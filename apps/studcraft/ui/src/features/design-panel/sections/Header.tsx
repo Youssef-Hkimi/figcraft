@@ -464,7 +464,7 @@ export function FrameToolPanel() {
                   key={p.name}
                   type="button"
                   aria-label={`${p.name}, ${p.size}`}
-                  onClick={() => void act("header", "preset", { name: p.name })}
+                  onClick={() => void act("header", "preset", { name: p.name, device: p.device })}
                   className="mx-2 flex h-7 w-[calc(100%-16px)] items-center rounded-[5px] pr-2 pl-6 text-[11px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {p.name}

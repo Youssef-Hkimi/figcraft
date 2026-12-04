@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import type { Design } from "@/bridge"
+import { slot } from "@/app/features"
 import { getState, loop, useApp } from "@/app/store"
 import { run, Tip } from "./fields"
 import { Appearance } from "./sections/Appearance"
@@ -103,6 +104,8 @@ export function DesignPanel() {
   const d = useDesign()
   // FigCraft's `right_panel`: with the Frame tool on, the Design tab lists the frame presets.
   const frameTool = useApp((s) => s.toolbar?.bar === "main" && s.toolbar.tool === "frame")
+  // StudCraft's View mode: the fields are read only (the engine refuses edits too); Export works.
+  const view = useApp((s) => s.view)
   return (
     <aside
       className="flex w-80 shrink-0 flex-col border-l bg-background"
@@ -116,16 +119,18 @@ export function DesignPanel() {
         >
           Design
         </span>
-        <Tip tip="Prototyping is not in StudCraft yet">
-          <span
-            role="tab"
-            aria-selected={false}
-            aria-disabled
-            className="rounded-[5px] px-2 py-1 text-[11px] font-semibold text-muted-foreground/50"
-          >
-            Prototype
-          </span>
-        </Tip>
+        {d?.prototype && (
+          <Tip tip="Prototyping is not in StudCraft yet">
+            <span
+              role="tab"
+              aria-selected={false}
+              aria-disabled
+              className="rounded-[5px] px-2 py-1 text-[11px] font-semibold text-muted-foreground/50"
+            >
+              Prototype
+            </span>
+          </Tip>
+        )}
         <ZoomMenu />
       </div>
       <ScrollArea className="min-h-0 flex-1">
@@ -134,6 +139,12 @@ export function DesignPanel() {
         ) : (
           d && (
             <>
+              {view && (
+                <p className="border-b px-4 py-2 text-xs text-muted-foreground">
+                  View mode: switch to Edit in the top bar to change things.
+                </p>
+              )}
+              <fieldset disabled={view} className="contents">
               <Page d={d} />
               <Header d={d} />
               <SectionNode d={d} />
@@ -152,7 +163,11 @@ export function DesignPanel() {
               <Effects d={d} />
               <SelectionColors d={d} />
               <Grids d={d} />
+              </fieldset>
               <Export d={d} />
+              {slot("designSection").map(({ id, element: Part }) => (
+                <Part key={id} />
+              ))}
             </>
           )
         )}

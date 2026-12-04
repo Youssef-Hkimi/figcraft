@@ -547,6 +547,8 @@ pub const NO_TEAM_LIBRARIES: &str = "team libraries on a server need the desktop
 
 /// Why an edit of a server file you joined with a view link is refused.
 pub const VIEW_ONLY: &str = "View only: the link you joined with lets you see this file, not change it";
+/// STUDCRAFT: why an edit is refused in StudCraft's View mode.
+pub const STUDCRAFT_VIEW: &str = "View mode: switch to Edit to change things";
 /// Why an edit other than to comment threads of a server file you joined with a comment link is
 /// refused.
 pub const COMMENT_ONLY: &str = "Can comment: the link you joined with lets you see this file and comment on it, not change it";

@@ -1,4 +1,4 @@
-// Home: start or open a file; the open, recent and example files.
+// Home: start or open a file; the open, recent and example files; agents; the newest screens.
 
 import { House } from "lucide-react"
 
