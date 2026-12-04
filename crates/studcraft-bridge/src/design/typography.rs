@@ -3,8 +3,9 @@
 //! (`fields.rs`: the font and paragraph rows and the Type settings popover; `spacing.rs`: line
 //! height and letter spacing; `picker.rs`: the font picker; `axes.rs`: variable font axes).
 //!
-//! The section edits whole text layers: FigCraft's `target_styles` with no text range (typing on
-//! the canvas comes later). What the fonts themselves offer (families, styles, OpenType features,
+//! While a text is typed in with characters selected, the section shows those characters' values
+//! and sends character changes to them (FigCraft's `selected_range`, `commit_text`,
+//! `text_style_params`); otherwise it edits whole text layers. What the fonts themselves offer (families, styles, OpenType features,
 //! variation axes, previews) comes from FigCraft's font set (`figcraft_text`) through [`act`].
 
 mod fonts;
@@ -41,27 +42,84 @@ pub struct Typography {
     pub path: Option<rows::PathRow>,
     /// With one text and one path selected: the selection, for "Put text on path".
     pub put_on_path: Option<Vec<String>>,
+    /// A text is being typed in: character changes go to its selected characters, and nothing
+    /// offers to follow a variable (a selected range just takes a value).
+    pub editing: bool,
+}
+
+/// The characters selected in the text being typed in: `(text, start, end)` (FigCraft's
+/// `textedit::selected_range`).
+pub(crate) type Range = Option<(NodeId, usize, usize)>;
+
+fn range(b: &Bridge) -> Range {
+    figcraft_engine::textedit::selected_range(&b.session)
+}
+
+/// `text.style` params for `props` on the selected characters of the text being typed in, else on
+/// the whole of every layer in `ids` (FigCraft's `text_style_params`).
+fn style_params(ids: &Value, range: Range, mut props: Value) -> Value {
+    match range {
+        Some((id, a, z)) if a != z => {
+            props["id"] = serde_json::json!(id);
+            props["start"] = serde_json::json!(a);
+            props["end"] = serde_json::json!(z);
+        }
+        _ => props["ids"] = ids.clone(),
+    }
+    props
+}
+
+/// Character props set on the selected characters while typing, else on the whole layers
+/// (FigCraft's `commit_text`; paragraph spacing always goes to the whole layer).
+pub(crate) fn commit(b: &mut Bridge, ids: &Value, props: Value) -> Result<Value, String> {
+    match range(b) {
+        r @ Some((_, a, z)) if a != z && props.get("paragraphSpacing").is_none() => b.run("text.style", &style_params(ids, r, props)),
+        _ => b.run("node.set", &serde_json::json!({ "ids": ids, "props": props })),
+    }
+}
+
+/// The command a number field of the section runs while characters are selected in the text
+/// being typed in, for the fields FigCraft sends to them (size, line height, letter spacing, the
+/// decoration's thickness and offset); `None` for the rest (they stay whole-layer).
+// FigCraft: panels/typography/fields.rs `font_rows` (`apply_style`), spacing.rs `commit_spacing`
+pub(crate) fn range_command(doc: &Document, range: (NodeId, usize, usize), key: &str, ids: &Value, v: f64) -> Option<(String, Value)> {
+    let one = |k: &str, v: Value| {
+        let mut m = serde_json::Map::new();
+        m.insert(k.to_string(), v);
+        Value::Object(m)
+    };
+    let props = match key {
+        "fontSize" => one(key, serde_json::json!(v.clamp(1.0, 5000.0))),
+        "lineHeight" | "letterSpacing" => spacing::scrubbed(doc, &ids_in(ids), Some(range), key, v).unwrap_or_else(|| one(key, serde_json::json!(v))),
+        "textDecorationThickness" if v <= 0.0 => one(key, serde_json::json!("auto")),
+        "textDecorationThickness" | "textDecorationOffset" => one(key, serde_json::json!(v.clamp(-1000.0, 1000.0))),
+        _ => return None,
+    };
+    Some(("text.style".into(), style_params(ids, Some(range), props)))
 }
 
 /// The section for the selection, or `None` when FigCraft shows none.
 // FigCraft: panels/typography.rs `typography`
-pub(crate) fn section(_b: &Bridge, doc: &Document, sel: &[NodeId]) -> Option<Typography> {
+pub(crate) fn section(b: &Bridge, doc: &Document, sel: &[NodeId]) -> Option<Typography> {
     let ids = text_ids(doc, sel);
     if ids.is_empty() {
         return None;
     }
-    let styles = target_styles(doc, &ids);
+    // While editing a range, character values are its own.
+    let range = range(b);
+    let styles = target_styles(doc, &ids, range);
     let link = rows::text_link(&styles);
     Some(Typography {
         ids: ids.iter().map(|i| i.0.to_string()).collect(),
         text_variable: bound_name(doc, &ids, "characters"),
-        text_style: rows::style_chip(doc, &ids, link.as_ref()),
+        text_style: rows::style_chip(doc, &ids, range, link.as_ref()),
         // A text style's chip stands for the font rows (they show again when the chars differ).
         font: (!matches!(link, Some(Some(_)))).then(|| rows::font_rows(doc, &ids, &styles)),
         paragraph: rows::paragraph(doc, &ids),
-        settings: settings::settings(doc, &ids, &styles),
+        settings: settings::settings(doc, &ids, &styles, range),
         path: rows::path_row(doc, &ids),
         put_on_path: rows::put_on_path(doc, sel, &ids),
+        editing: range.is_some(),
     })
 }
 
@@ -69,7 +127,7 @@ pub(crate) fn section(_b: &Bridge, doc: &Document, sel: &[NodeId]) -> Option<Typ
 /// a mixed selection.
 pub(crate) fn shown(doc: &Document, n: &Node, key: &str) -> Option<f64> {
     let t = n.kind.text()?;
-    let styles = target_styles(doc, &[n.id]);
+    let styles = target_styles(doc, &[n.id], None);
     match key {
         "fontSize" => uniform(&styles, |s| s.font_size),
         "lineHeight" => uniform(&styles, |s| s.line_height).and_then(spacing::line_height_number),
@@ -98,7 +156,7 @@ pub(crate) fn command(doc: &Document, key: &str, ids: &Value, v: f64) -> Option<
         "lineHeight" | "letterSpacing" => {
             let mut props = serde_json::Map::new();
             props.insert(key.to_string(), serde_json::json!(v));
-            set(spacing::scrubbed(doc, &ids_in(ids), key, v).unwrap_or(Value::Object(props)))
+            set(spacing::scrubbed(doc, &ids_in(ids), None, key, v).unwrap_or(Value::Object(props)))
         }
         "paragraphSpacing" | "listSpacing" | "paragraphIndent" => {
             let mut props = serde_json::Map::new();
@@ -126,6 +184,14 @@ pub(crate) fn act(b: &mut Bridge, name: &str, params: &Value) -> Result<Value, S
         "previews" => Ok(fonts::previews(params)),
         "styles" => Ok(fonts::styles(params)),
         "pick" => fonts::pick(b, params),
+        // A character change from a menu, a segment or a switch: to the selected characters
+        // while typing, else to the whole layers (FigCraft's `apply_style`); its live preview.
+        "style" => commit(b, params.get("ids").unwrap_or(&Value::Null), params.get("props").cloned().unwrap_or_else(|| serde_json::json!({}))),
+        "preview" => {
+            let props = params.get("props").cloned().unwrap_or_else(|| serde_json::json!({}));
+            let style = style_params(params.get("ids").unwrap_or(&Value::Null), range(b), props);
+            b.run("text.preview", &serde_json::json!({ "command": "text.style", "params": style }))
+        }
         // Type settings ▸ Details and Variable (FigCraft: panels/typography/axes.rs).
         "face" => Ok(fonts::face(b, params)),
         "axis" => fonts::axis(b, params),
@@ -163,15 +229,19 @@ fn uniform<T: PartialEq + Clone>(styles: &[TextStyle], f: impl Fn(&TextStyle) ->
     if it.all(|s| f(s) == first) { Some(first) } else { None }
 }
 
-/// The character styles the panel shows: every span of every text layer in `ids` (no text range
-/// while text isn't edited on the canvas).
-// FigCraft: panels/typography.rs `target_styles` (range None)
-fn target_styles(doc: &Document, ids: &[NodeId]) -> Vec<TextStyle> {
+/// The character styles the panel shows: the selected characters' in the text being typed in
+/// (`range`), every span of every other text layer in `ids`.
+// FigCraft: panels/typography.rs `target_styles`
+fn target_styles(doc: &Document, ids: &[NodeId], range: Range) -> Vec<TextStyle> {
     let mut out: Vec<TextStyle> = Vec::new();
     for id in ids {
         let Some(t) = doc.node(*id).and_then(|n| n.kind.text()) else { continue };
-        for (_, _, st) in t.spans() {
-            if !out.contains(st) {
+        for (s, e, st) in t.spans() {
+            let inside = match range {
+                Some((rid, a, z)) if rid == *id && a < z => s < z && e > a,
+                _ => true,
+            };
+            if inside && !out.contains(st) {
                 out.push(st.clone());
             }
         }

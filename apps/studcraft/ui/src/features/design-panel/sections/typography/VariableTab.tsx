@@ -9,7 +9,8 @@ import { Slider } from "@base-ui/react/slider"
 import { ChevronDown, Check as CheckIcon } from "lucide-react"
 
 import type { AxisRow, VariableFace } from "@/design-model/typography"
-import { act, fmt, run, setProps, Tip } from "../../fields"
+import { act, fmt, run, Tip } from "../../fields"
+import { previewStyle, setStyle } from "./style"
 import { TypedField } from "./controls"
 
 export function VariableTab({ ids, v }: { ids: string[]; v: VariableFace }) {
@@ -71,12 +72,12 @@ function Instances({ ids, v }: { ids: string[]; v: VariableFace }) {
                 aria-selected={label === name}
                 onPointerEnter={() => {
                   previewing.current = true
-                  void run("text.preview", { command: "text.style", params: { ids, ...props } })
+                  void previewStyle(ids, props)
                 }}
                 onClick={() => {
                   previewing.current = false
                   setOpen(false)
-                  void setProps(ids, props)
+                  void setStyle(ids, props)
                 }}
                 className="flex h-6 w-full items-center gap-1.5 rounded-[4px] px-1 text-left text-xs outline-none hover:bg-accent focus-visible:bg-accent"
               >

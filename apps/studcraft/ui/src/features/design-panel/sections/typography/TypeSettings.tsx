@@ -12,6 +12,7 @@ import { Ellipsis } from "lucide-react"
 import type { FaceInfo, TypeSettings as S, Typography } from "@/design-model/typography"
 import { cn } from "@/lib/utils"
 import { act, fmt, NumberField, run, setProps, Tip } from "../../fields"
+import { setStyle } from "./style"
 import { Caption, Check, FieldRow, Seg, TypedField } from "./controls"
 import { VariableTab } from "./VariableTab"
 
@@ -117,10 +118,10 @@ function Basics({ ids, s }: { ids: string[]; s: S }) {
   return (
     <div>
       <Caption>Decoration</Caption>
-      <Seg label="Decoration" items={[...DECORATIONS]} active={s.decoration} onPick={(v) => set({ textDecoration: v })} />
+      <Seg label="Decoration" items={[...DECORATIONS]} active={s.decoration} onPick={(v) => void setStyle(ids, { textDecoration: v })} />
       {s.look && <DecorationDetails ids={ids} look={s.look} />}
       <Caption>Letter case</Caption>
-      <Seg label="Letter case" items={[...CASES]} active={s.case} onPick={(v) => set({ textCase: v })} />
+      <Seg label="Letter case" items={[...CASES]} active={s.case} onPick={(v) => void setStyle(ids, { textCase: v })} />
       <Caption>List style</Caption>
       <Seg
         label="List style"
@@ -231,7 +232,7 @@ function DecorationDetails({ ids, look }: { ids: string[]; look: NonNullable<S["
           { value: "wavy", tip: "Wavy", sample: "Wavy" },
         ]}
         active={look.style}
-        onPick={(v) => void setProps(ids, { textDecorationStyle: v })}
+        onPick={(v) => void setStyle(ids, { textDecorationStyle: v })}
       />
       <div className="h-1" />
       {all.map(([key, label, l]) => (
@@ -247,7 +248,7 @@ function DecorationDetails({ ids, look }: { ids: string[]; look: NonNullable<S["
               <button
                 type="button"
                 aria-label={`${label}: Auto`}
-                onClick={() => void setProps(ids, { [key]: "auto" })}
+                onClick={() => void setStyle(ids, { [key]: "auto" })}
                 className="shrink-0 rounded-[4px] px-1 text-[11px] text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Auto
@@ -256,7 +257,7 @@ function DecorationDetails({ ids, look }: { ids: string[]; look: NonNullable<S["
           )}
         </FieldRow>
       ))}
-      {look.skipInk !== null && <Check on={look.skipInk} label="Skip ink" onToggle={() => void setProps(ids, { textDecorationSkipInk: !look.skipInk })} />}
+      {look.skipInk !== null && <Check on={look.skipInk} label="Skip ink" onToggle={() => void setStyle(ids, { textDecorationSkipInk: !look.skipInk })} />}
       <FieldRow label="Colour">
         <TypedField
           value={look.color || null}
@@ -284,7 +285,7 @@ function Details({ ids, s, face }: { ids: string[]; s: S; face: FaceInfo | null 
           { value: "subscript", tip: "Subscript", sample: "X₂" },
         ]}
         active={s.position}
-        onPick={(v) => void setProps(ids, { textPosition: v })}
+        onPick={(v) => void setStyle(ids, { textPosition: v })}
       />
       <div className="h-1" />
       <div role="group" aria-label="OpenType features" className="max-h-80 overflow-y-auto">

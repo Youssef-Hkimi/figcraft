@@ -5,6 +5,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The text caret's blink: half a second on, half off (FigCraft's). */
+@theme {
+    --animate-text-caret: text-caret 1s step-end infinite;
+    @keyframes text-caret {
+        0% { opacity: 1; }
+        50% { opacity: 0; }
+    }
+}
+
 @theme inline {
     --color-component: var(--component);
     --color-canvas-accent: var(--canvas-accent);

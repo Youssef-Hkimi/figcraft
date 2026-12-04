@@ -32,6 +32,16 @@ fn keymap_name(key: &str) -> String {
     }
 }
 
+/// The key a key press names, as egui names it: a digit key's own digit when the layout gives a
+/// symbol there (Shift+8 is `*` on a US keyboard, a bare digit key `&` on a French one), as egui
+/// falls back to the key's place for a symbol it has no key for (`code`: the browser's `Digit8`).
+pub(crate) fn physical(key: &str, code: Option<&str>) -> String {
+    match code.and_then(|c| c.strip_prefix("Digit")) {
+        Some(d) if d.len() == 1 && key.chars().count() == 1 => d.to_string(),
+        _ => key.to_string(),
+    }
+}
+
 /// The browser's key name as FigCraft's tools read it (egui's names: "A", "Escape", "ArrowLeft").
 fn tool_name(key: &str) -> String {
     let mut c = key.chars();
@@ -47,6 +57,10 @@ impl Bridge {
     /// FigCraft's canvas takes it. `repeat`: the key is held and the system repeats it (only undo,
     /// redo, zoom and the arrows go on). Returns the id of the command a binding ran, if one did.
     pub fn key(&mut self, key: &str, keys: Keys, repeat: bool) -> Result<Option<String>, String> {
+        // Typing in a text: every key is the editor's (`text_edit`).
+        if self.editing_text() {
+            return self.text_key(key, &keymap_name(key), keys);
+        }
         let cmd = keys.ctrl || keys.meta;
         let none = !keys.shift && !keys.alt && !cmd;
         // Vector edit mode and the shape builder have their own keys (tools, nudging points,
@@ -141,20 +155,31 @@ impl Bridge {
         Ok(Some(id.into()))
     }
 
-    /// Enter on the selection (FigCraft's `enter_text`): shapes are edited as vectors (several at
-    /// once when they can be). A text layer would start typing, which comes with step 7: said so.
+    /// Enter on the selection (FigCraft's `enter_text`): a board object types in its text, a text
+    /// layer starts typing, shapes are edited as vectors (several at once when they can be).
     fn enter_selection(&mut self) -> Result<bool, String> {
         let sel = self.session.selection();
-        let Ok(doc) = self.session.doc() else { return Ok(false) };
         if sel.len() > 1 {
+            let Ok(doc) = self.session.doc() else { return Ok(false) };
             let Some(ids) = figcraft_engine::vectoredit::enter_targets(doc, &sel) else { return Ok(false) };
             self.run("vector.edit.begin", &json!({ "ids": ids }))?;
             return Ok(true);
         }
-        let Some(n) = sel.first().and_then(|id| doc.node(*id)) else { return Ok(false) };
+        let Some(first) = sel.first().copied() else { return Ok(false) };
+        // A board object (a sticky, a shape with text, a label): type in its text.
+        match figcraft_engine::board::edit_text(&mut self.session, first) {
+            Ok(true) => return Ok(true),
+            Ok(false) => {}
+            Err(e) => {
+                self.note(&e.to_string());
+                return Ok(true);
+            }
+        }
+        let Ok(doc) = self.session.doc() else { return Ok(false) };
+        let Some(n) = doc.node(first) else { return Ok(false) };
         let (id, text, shape) = (n.id, matches!(n.kind, figcraft_doc::NodeKind::Text(_)), n.kind.is_shape());
         if text {
-            self.note("Typing text comes with step 7");
+            figcraft_engine::textedit::begin(&mut self.session, id, None, false).map_err(|e| e.to_string())?;
             return Ok(true);
         }
         if shape {

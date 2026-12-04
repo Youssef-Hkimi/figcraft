@@ -4,7 +4,7 @@
 use figcraft_doc::{Document, NodeId, TextAlignH, TextAlignV, TextAutoResize, TextStyle};
 use serde::Serialize;
 
-use super::{bound_name, spacing, target_styles, uniform};
+use super::{Range, bound_name, spacing, target_styles, uniform};
 use crate::design::common;
 
 /// The text style chip: the style's name (a click picks another), local changes and detach.
@@ -80,13 +80,13 @@ pub(super) fn text_link(styles: &[TextStyle]) -> Option<Option<String>> {
 }
 
 // FigCraft: widgets/style_picker.rs `chip` (text)
-pub(super) fn style_chip(doc: &Document, ids: &[NodeId], link: Option<&Option<String>>) -> Option<StyleChip> {
+pub(super) fn style_chip(doc: &Document, ids: &[NodeId], range: Range, link: Option<&Option<String>>) -> Option<StyleChip> {
     match link {
         Some(Some(id)) => {
             // Each layer's chars against the style as that layer's modes show it.
             let mut all = std::collections::BTreeSet::new();
             for i in ids {
-                let own = target_styles(doc, std::slice::from_ref(i));
+                let own = target_styles(doc, std::slice::from_ref(i), range);
                 all.extend(figcraft_engine::style_vars::text_style_changes(doc, *i, &own));
             }
             let name = doc.style(id).map_or_else(|| "Missing style".to_string(), |st| st.name.clone());

@@ -40,7 +40,7 @@ fn a_group_shows_the_tool_last_picked_from_its_flyout() {
     let g = group(&mut b, "shape");
     assert!(!g.active && g.shown.id == "ellipse", "remembered once another tool is on");
     // A tool picked by its key shows while it is on, but isn't remembered.
-    b.tick(&[Input::Key { key: "l".into(), keys: NONE, repeat: false }]);
+    b.tick(&[Input::Key { key: "l".into(), code: None, keys: NONE, repeat: false }]);
     assert_eq!(group(&mut b, "shape").shown.id, "line");
     b.choose_tool("move", None).unwrap();
     assert_eq!(group(&mut b, "shape").shown.id, "ellipse");
@@ -78,19 +78,19 @@ fn vector_edit_and_the_shape_builder_swap_the_pill() {
 #[test]
 fn a_tool_studcraft_cant_finish_yet_is_refused_with_the_reason() {
     let mut b = blank();
-    let t = group(&mut b, "text");
+    let t = group(&mut b, "comment");
     assert!(t.shown.off.is_some(), "greyed with why");
-    b.choose_tool("text", Some("text")).unwrap();
-    assert!(!group(&mut b, "text").active, "not picked");
-    let reply = b.tick(&[Input::Key { key: "t".into(), keys: NONE, repeat: false }]);
-    assert!(!group(&mut b, "text").active, "its key doesn't pick it either");
+    b.choose_tool("comment", Some("comment")).unwrap();
+    assert!(!group(&mut b, "comment").active, "not picked");
+    let reply = b.tick(&[Input::Key { key: "c".into(), code: None, keys: NONE, repeat: false }]);
+    assert!(!group(&mut b, "comment").active, "its key doesn't pick it either");
     assert!(reply.ui.iter().any(|r| r.kind == "note"), "and says why");
 }
 
 #[test]
 fn ctrl_k_asks_the_interface_for_the_actions_palette() {
     let mut b = blank();
-    let reply = b.tick(&[Input::Key { key: "k".into(), keys: Keys { ctrl: true, ..NONE }, repeat: false }]);
+    let reply = b.tick(&[Input::Key { key: "k".into(), code: None, keys: Keys { ctrl: true, ..NONE }, repeat: false }]);
     assert!(reply.ui.iter().any(|r| r.kind == "palette.actions"), "{:?}", reply.ui);
 }
 

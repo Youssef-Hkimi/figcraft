@@ -92,6 +92,8 @@ pub struct Overlay {
     pub brush: Option<Circle>,
     /// Vector edit mode: the lasso being drawn (closed back to its start, dashed).
     pub lasso: Vec<Pt>,
+    /// The text being typed in: its outline, selected characters, caret and composition.
+    pub text: Option<crate::TextOverlay>,
 }
 
 /// One of the two paints the tools' previews use: white, or the overlay's accent green.
@@ -281,7 +283,7 @@ fn round([x, y]: Pt) -> Pt {
 }
 
 /// Page point `[x, y]` on screen, rounded (the previews can send many points).
-fn at(v: &ViewState, [x, y]: [f64; 2]) -> Pt {
+pub(crate) fn at(v: &ViewState, [x, y]: [f64; 2]) -> Pt {
     round(screen(v, Point::new(x, y)))
 }
 
@@ -307,7 +309,7 @@ fn quad_svg(q: [Pt; 4]) -> String {
 }
 
 /// A layer's box on screen, turned with it (FigCraft's `node_quad`).
-fn node_quad(doc: &Document, v: &ViewState, id: NodeId) -> Option<[Pt; 4]> {
+pub(crate) fn node_quad(doc: &Document, v: &ViewState, id: NodeId) -> Option<[Pt; 4]> {
     let n = doc.node(id)?;
     let w = doc.world_transform(id);
     let corners = [Point::new(0.0, 0.0), Point::new(n.width, 0.0), Point::new(n.width, n.height), Point::new(0.0, n.height)];
@@ -358,7 +360,9 @@ fn purple(doc: &Document, id: NodeId) -> bool {
 impl Bridge {
     /// What to draw on top of the picture.
     pub fn overlay(&mut self) -> Overlay {
-        build(&self.session, &mut self.outlines)
+        let mut o = build(&self.session, &mut self.outlines);
+        o.text = self.text_overlay();
+        o
     }
 }
 

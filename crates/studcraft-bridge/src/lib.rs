@@ -18,6 +18,7 @@ mod layers;
 mod overlay;
 mod pixels;
 mod size;
+mod text_edit;
 mod tick;
 mod toolbar;
 
@@ -45,6 +46,7 @@ pub use labels::Label;
 pub use layers::{Click, Drop, LayerRow, Rows};
 pub use overlay::{Dot, Line, Outline, Overlay, Readout};
 pub use pixels::{Held, exposed, origin_px};
+pub use text_edit::TextOverlay;
 pub use tick::{Input, Reply, pack, to_text};
 pub use toolbar::{EditTool, Tool, ToolGroup, Toolbar};
 
@@ -143,6 +145,11 @@ pub struct Bridge {
     /// takes our copied layers only while the clipboard still holds it (FigCraft's `last_copy`).
     last_copy: Option<String>,
     last_copy_generation: u64,
+    /// The formatting of the characters (or whole text layers) last copied: a paste of the same
+    /// characters into a text keeps it (FigCraft's `text_copy`).
+    text_copy: Option<figcraft_engine::textedit::RichText>,
+    /// The document with the IME's composition in it, while one is typed (`text_edit`).
+    composed: Option<text_edit::Composed>,
 }
 
 impl Default for Bridge {
@@ -177,6 +184,8 @@ impl Bridge {
             clipboard: Box::new(MemoryClipboard::default()),
             last_copy: None,
             last_copy_generation: 0,
+            text_copy: None,
+            composed: None,
         }
     }
 
@@ -331,8 +340,11 @@ impl Bridge {
     /// when the picture is the same.
     pub fn render(&mut self) -> Option<Frame> {
         let t0 = Instant::now();
+        // While the IME composes, the picture shows the composition at the caret (FigCraft's
+        // `canvas_document`).
+        let composed = self.composed().map(|c| c.doc.clone());
         let ds = self.session.ds().ok()?;
-        let doc: Arc<Document> = ds.doc.clone();
+        let doc: Arc<Document> = composed.unwrap_or_else(|| ds.doc.clone());
         let page = ds.page;
         let profile = doc.color_profile;
         let origin = ds.view.origin();
@@ -393,8 +405,11 @@ impl Bridge {
             // A third quick click means what a double does (edit, enter, open), except while text
             // or a vector is edited, where a triple has its own meaning (FigCraft's `input.rs`).
             "triple" => {
-                let editing = self.session.ds().is_ok_and(|d| d.vector_edit.is_some() || d.text_edit.is_some());
-                if editing {
+                // Typing: the line under the pointer is selected.
+                if self.editing_text() {
+                    return self.triple_click_line(x, y);
+                }
+                if self.session.ds().is_ok_and(|d| d.vector_edit.is_some()) {
                     return Ok(());
                 }
                 PointerKind::DoubleClick

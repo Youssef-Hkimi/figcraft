@@ -38,7 +38,8 @@ export type Input =
   | { t: "pan"; dx: number; dy: number }
   | { t: "zoom"; f: number; x: number; y: number }
   | { t: "pointer"; kind: PointerKind; x: number; y: number; keys: Keys }
-  | { t: "key"; key: string; keys: Keys; repeat?: boolean }
+  /** `code`: where the key is (the browser's `Digit8`): a digit key's symbol counts as the digit. */
+  | { t: "key"; key: string; code?: string; keys: Keys; repeat?: boolean }
   /** The modifier keys changed with the pointer still (Shift, Alt count at once). */
   | { t: "mods"; keys: Keys }
   /** The frame name labels as drawn: a press on one is on its frame. */
@@ -50,6 +51,12 @@ export type Input =
   | { t: "mode"; mode: "draw" | "design" }
   /** Fit the content in the view, after the inputs before it. */
   | { t: "fit" }
+  /** Text typed into the text being edited. */
+  | { t: "text"; text: string }
+  /** The IME's composition so far, and its cursor in it (characters). */
+  | { t: "preedit"; text: string; cursor: number | null }
+  /** The IME's composition committed. */
+  | { t: "commit"; text: string }
 
 export type Pt = [number, number]
 export type Quad = [Pt, Pt, Pt, Pt]
@@ -191,6 +198,26 @@ export interface Overlay {
   brush: { at: Pt; r: number } | null
   /** The lasso (closed back to its start). */
   lasso: Pt[]
+  /** The text being typed in. */
+  text: TextOverlay | null
+}
+
+/** The text being typed in, as FigCraft draws it instead of the selection's box. */
+export interface TextOverlay {
+  /** The layer's box (1 px in the accent). */
+  outline: Quad | null
+  /** The selected characters, one quad per line (the accent at 30%). */
+  selection: Quad[]
+  /** The caret's top and bottom. */
+  caret: [Pt, Pt]
+  /** The colour the next character gets (else black or white against what's behind). */
+  caret_color: string
+  /** Characters are selected: the caret doesn't blink. */
+  steady: boolean
+  /** An IME composition's underline, one segment per line. */
+  underline: [Pt, Pt][]
+  /** The layer's name. */
+  name: string
 }
 
 /** A top-level frame's or section's name label: text from `corner` along `angle` (radians). */

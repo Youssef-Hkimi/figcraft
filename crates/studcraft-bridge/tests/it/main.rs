@@ -41,3 +41,6 @@ mod design_text;
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod context_menu;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod text_edit;

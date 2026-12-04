@@ -9,7 +9,7 @@ use figcraft_doc::{
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::{ids_in, shown_doc, uniform};
+use super::{Range, ids_in, shown_doc, uniform};
 use crate::Bridge;
 use crate::design::common;
 
@@ -96,7 +96,7 @@ pub struct Feature {
 }
 
 // FigCraft: panels/typography/fields.rs `type_settings` (Basics, and Details ▸ Position and features)
-pub(super) fn settings(doc: &Document, ids: &[NodeId], styles: &[TextStyle]) -> Settings {
+pub(super) fn settings(doc: &Document, ids: &[NodeId], styles: &[TextStyle], range: Range) -> Settings {
     let text = |f: &dyn Fn(&TextData) -> bool| ids.iter().all(|i| doc.node(*i).and_then(|n| n.kind.text()).is_some_and(f));
     let decoration = uniform(styles, |s| s.decoration);
     let truncating = common(doc, ids, |n| n.kind.text().map(TextData::truncates)).flatten();
@@ -107,7 +107,14 @@ pub(super) fn settings(doc: &Document, ids: &[NodeId], styles: &[TextStyle]) -> 
             _ => None,
         },
         case: uniform(styles, |s| s.case),
-        list: common(doc, ids, |n| n.kind.text().and_then(|t| t.common_para_list(0, t.char_count()).map(|p| p.list))).flatten(),
+        // While typing: the selected paragraphs' list.
+        list: common(doc, ids, |n| {
+            n.kind.text().and_then(|t| {
+                let (a, z) = range.filter(|r| r.0 == n.id).map_or((0, t.char_count()), |(_, a, z)| (a, z));
+                t.common_para_list(a, z).map(|p| p.list)
+            })
+        })
+        .flatten(),
         list_spacing: common(doc, ids, |n| n.kind.text().map(|t| t.list_spacing.to_bits())).flatten().map(f64::from_bits),
         indent: common(doc, ids, |n| n.kind.text().map(|t| t.paragraph_indent.to_bits())).flatten().map(f64::from_bits),
         indent_off: common(doc, ids, |n| n.kind.text().map(|t| t.align_h != TextAlignH::Center && t.align_h != TextAlignH::Justified)).flatten()
@@ -121,9 +128,11 @@ pub(super) fn settings(doc: &Document, ids: &[NodeId], styles: &[TextStyle]) -> 
         direction: common(doc, ids, |n| n.kind.text().and_then(direction)).flatten(),
         truncating,
         max_lines: if truncating == Some(true) { common(doc, ids, |n| n.kind.text().map(|t| t.max_lines)).flatten() } else { None },
+        // The selected characters' while typing, else the whole layers'.
         position: common(doc, ids, |n| {
             let t = n.kind.text()?;
-            let mut at = t.spans().into_iter().map(|(_, _, st)| t.position_of(st));
+            let sel = range.filter(|r| r.0 == n.id && r.1 < r.2);
+            let mut at = t.spans().into_iter().filter(|(s, e, _)| sel.is_none_or(|(_, a, z)| *s < z && *e > a)).map(|(_, _, st)| t.position_of(st));
             let first = at.next()?;
             at.all(|p| p == first).then_some(first)
         })
@@ -181,7 +190,7 @@ pub(super) fn decoration_color(b: &mut Bridge, params: &Value) -> Result<Value, 
     } else {
         return Err(format!("{s} isn't a colour"));
     };
-    b.run("node.set", &json!({ "ids": ids, "props": { "textDecorationColor": v } }))
+    super::commit(b, &ids, json!({ "textDecorationColor": v }))
 }
 
 /// A feature toggled: `{ids, tag}`. Back to the font's default clears the override.

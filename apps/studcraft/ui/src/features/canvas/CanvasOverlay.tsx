@@ -9,6 +9,7 @@
 import type { BezHandle, FrameLabel, Hatch, Knot, Line, Overlay, Pt, Quad, Tone, VectorLayer, WidthMark } from "@/bridge"
 import { type Box, placeLabels } from "./place"
 import { fitText, textWidth } from "./text"
+import { TextMarks } from "@/features/text-edit"
 
 const pts = (q: Pt[]) => q.map(([x, y]) => `${x},${y}`).join(" ")
 
@@ -332,6 +333,7 @@ export function CanvasOverlay({ o }: { o: Overlay | null }) {
           ))}
         </g>
       )}
+      {o.text && <TextMarks t={o.text} />}
       <Guides guides={o.guides} box={o.measure_box} avoid={size} />
       {o.marquee && <rect {...rectOf(o.marquee)} strokeWidth={1} className="fill-canvas-accent/10 stroke-canvas-accent" />}
       {/* The pencil's stroke is drawn in the document colour it will have, not a theme colour. */}

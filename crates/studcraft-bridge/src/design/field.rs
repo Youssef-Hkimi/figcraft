@@ -130,15 +130,27 @@ impl FieldEdit {
     }
 
     /// The command setting the field to `shown` (as the field shows it) on `ids`: its section's
-    /// own (`<module>.<key>`), or `node.set` with the key as the property.
-    fn command(&self, doc: Option<&Document>, ids: &Value, shown: f64) -> (String, Value) {
+    /// own (`<module>.<key>`), or `node.set` with the key as the property. While characters are
+    /// selected in the text being typed in (`range`), Typography's character fields set them.
+    fn command(&self, doc: Option<&Document>, range: super::typography::Range, ids: &Value, shown: f64) -> (String, Value) {
         let v = self.clamp(shown) / self.scale;
+        if let Some(c) = self.on_range(doc, range, ids, v) {
+            return c;
+        }
         if let Some(c) = doc.and_then(|d| super::command(d, &self.key, ids, v)) {
             return c;
         }
         let mut props = serde_json::Map::new();
         props.insert(self.key.clone(), json!(v));
         ("node.set".into(), json!({ "ids": ids, "props": Value::Object(props) }))
+    }
+
+    /// Typography's command for the selected characters (`range`), when this field is one that
+    /// sets them.
+    fn on_range(&self, doc: Option<&Document>, range: super::typography::Range, ids: &Value, v: f64) -> Option<(String, Value)> {
+        let key = self.key.strip_prefix("typography.")?;
+        let r = range.filter(|(_, a, z)| a < z)?;
+        super::typography::range_command(doc?, r, key, ids, v)
     }
 }
 
@@ -148,12 +160,22 @@ impl Bridge {
         if e.ids.is_empty() {
             return Ok(());
         }
+        // Characters selected in the text being typed in, when this field sets them: the typing
+        // already makes one undo step, so a drag applies each value as it goes (FigCraft).
+        let range = figcraft_engine::textedit::selected_range(&self.session);
+        let on_range = e.on_range(self.session.doc().ok(), range, &json!(e.ids), 0.0).is_some();
         match &e.how {
             How::Typed { text } => match field_math::parse(text, e.percent) {
                 None => Ok(()),
                 Some(Typed::Value(v)) => self.set_all(e, v),
                 Some(Typed::Rel(rel)) => match e.value {
                     Some(cur) => rel.apply(cur).map_or(Ok(()), |v| self.set_all(e, v)),
+                    // Mixed selected characters have no value of their own to work from: `+10`
+                    // is 10 typed, `*2` does nothing (FigCraft's plain number field while typing).
+                    None if on_range => match rel {
+                        Rel::Add(v) => self.set_all(e, v),
+                        _ => Ok(()),
+                    },
                     None => self.set_each(e, rel),
                 },
             },
@@ -161,6 +183,7 @@ impl Bridge {
                 let step = if *big { e.step * 10.0 } else { e.step };
                 match e.value {
                     Some(cur) => self.set_all(e, field_math::stepped(cur, *steps, step)),
+                    None if on_range => Ok(()),
                     None => self.set_each(e, Rel::Add(steps * step)),
                 }
             }
@@ -173,7 +196,13 @@ impl Bridge {
                 scrub.amount += scrub_amount(*dx, e.step, *shift, *alt) * scrub_speed(*rise);
                 let quantum = if *alt { e.step * 0.1 } else { e.step };
                 let v = scrubbed(scrub.from, scrub.amount, quantum);
-                let (cmd, params) = e.command(self.session.doc().ok(), &json!(e.ids), v);
+                let (cmd, params) = e.command(self.session.doc().ok(), range, &json!(e.ids), v);
+                if on_range {
+                    if *done {
+                        self.scrub = None;
+                    }
+                    return self.run(&cmd, &params).map(|_| ());
+                }
                 let _ = self.session.begin_interaction("Edit");
                 let out = self.session.execute(&cmd, &params).map(|_| ()).map_err(|x| x.to_string());
                 if *done {
@@ -186,7 +215,8 @@ impl Bridge {
     }
 
     fn set_all(&mut self, e: &FieldEdit, shown: f64) -> Result<(), String> {
-        let (cmd, params) = e.command(self.session.doc().ok(), &json!(e.ids), shown);
+        let range = figcraft_engine::textedit::selected_range(&self.session);
+        let (cmd, params) = e.command(self.session.doc().ok(), range, &json!(e.ids), shown);
         self.run(&cmd, &params).map(|_| ())
     }
 
@@ -218,7 +248,7 @@ impl Bridge {
         }
         let mut out = Ok(());
         for (id, v) in values {
-            let (cmd, params) = e.command(Some(&doc), &json!([id.0]), v);
+            let (cmd, params) = e.command(Some(&doc), None, &json!([id.0]), v);
             if let Err(x) = self.session.execute(&cmd, &params) {
                 out = Err(x.to_string());
             }

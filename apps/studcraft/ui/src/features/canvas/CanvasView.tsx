@@ -10,6 +10,7 @@ import { CursorGlyph, cursorCss, glyphOf } from "./cursor"
 import { drawFrame } from "./draw"
 import type { Loop } from "@/app/loop"
 import { openContextMenu, setCanvasBox } from "@/features/context-menu"
+import { TextInput } from "@/features/text-edit"
 
 const keysOf = (e: { shiftKey: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean }): Keys => ({
   shift: e.shiftKey,
@@ -99,6 +100,21 @@ export function CanvasView({ loop, background, accent }: Props) {
       window.removeEventListener("blur", clear)
     }
   }, [loop])
+
+  // A field that lets the keyboard go (Enter, Escape) leaves it with nothing: the canvas takes it
+  // back, as keys no field holds are the canvas's in FigCraft (and, while a text is typed in, the
+  // typing box's).
+  useEffect(() => {
+    const out = (e: FocusEvent) => {
+      if (e.relatedTarget !== null) return
+      requestAnimationFrame(() => {
+        const a = document.activeElement
+        if (a === null || a === document.body) box.current?.focus({ preventScroll: true })
+      })
+    }
+    document.addEventListener("focusout", out)
+    return () => document.removeEventListener("focusout", out)
+  }, [])
 
   // The viewport's size, in logical pixels, and the screen's pixel ratio. A new canvas holds no
   // picture yet: the next one comes whole.
@@ -227,7 +243,7 @@ export function CanvasView({ loop, background, accent }: Props) {
           return
         }
         if (MODIFIERS.has(e.key)) return
-        loop.push({ t: "key", key: e.key, keys: keysOf(e), repeat: e.repeat })
+        loop.push({ t: "key", key: e.key, code: e.code, keys: keysOf(e), repeat: e.repeat })
       }}
       onKeyUp={(e) => {
         e.stopPropagation()
@@ -236,6 +252,8 @@ export function CanvasView({ loop, background, accent }: Props) {
     >
       <canvas ref={canvas} className="absolute top-0 left-0" />
       <CanvasOverlay o={overlay} />
+      {/* While a text is typed in, the keyboard is the typing box's. */}
+      <TextInput loop={loop} text={overlay?.text ?? null} canvas={box} />
       <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
         <g ref={glyphAt}>{glyph && <CursorGlyph glyph={glyph} />}</g>
       </svg>

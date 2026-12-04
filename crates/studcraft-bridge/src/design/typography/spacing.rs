@@ -5,7 +5,7 @@
 use figcraft_doc::{Document, LetterSpacing, LineHeight, NodeId, trim_num};
 use serde_json::{Value, json};
 
-use super::{ids_in, shown_doc, target_styles, uniform};
+use super::{Range, ids_in, range, shown_doc, target_styles, uniform};
 use crate::Bridge;
 use crate::design::field_math::eval;
 
@@ -95,8 +95,8 @@ pub(super) fn parse_letter_spacing(s: &str, cur: Option<LetterSpacing>) -> Optio
 }
 
 /// The value `text` typed into `field` ("lineHeight" or "letterSpacing") gives the styles shown.
-fn parse(field: &str, text: &str, doc: &Document, ids: &[NodeId]) -> Option<Value> {
-    let styles = target_styles(doc, ids);
+fn parse(field: &str, text: &str, doc: &Document, ids: &[NodeId], range: Range) -> Option<Value> {
+    let styles = target_styles(doc, ids, range);
     match field {
         "lineHeight" => parse_line_height(text, uniform(&styles, |s| s.line_height)),
         "letterSpacing" => parse_letter_spacing(text, uniform(&styles, |s| s.letter_spacing)),
@@ -106,8 +106,8 @@ fn parse(field: &str, text: &str, doc: &Document, ids: &[NodeId]) -> Option<Valu
 
 /// The props a drag of `field`'s icon to `v` sets: the number in the unit the layers have.
 // FigCraft: panels/typography/spacing.rs `SpacingEdit::text` then `parse_*`
-pub(super) fn scrubbed(doc: &Document, ids: &[NodeId], field: &str, v: f64) -> Option<Value> {
-    let value = parse(field, &trim_num(v), doc, ids)?;
+pub(super) fn scrubbed(doc: &Document, ids: &[NodeId], range: Range, field: &str, v: f64) -> Option<Value> {
+    let value = parse(field, &trim_num(v), doc, ids, range)?;
     let mut props = serde_json::Map::new();
     props.insert(field.to_string(), value);
     Some(Value::Object(props))
@@ -120,12 +120,12 @@ pub(super) fn act(b: &mut Bridge, params: &Value) -> Result<Value, String> {
     let text = params.get("text").and_then(Value::as_str).unwrap_or_default();
     let ids = params.get("ids").cloned().unwrap_or(Value::Null);
     let Some(doc) = shown_doc(b) else { return Ok(Value::Null) };
-    let Some(props) = parse(field, text, &doc, &ids_in(&ids)).map(|v| {
+    let Some(props) = parse(field, text, &doc, &ids_in(&ids), range(b)).map(|v| {
         let mut m = serde_json::Map::new();
         m.insert(field.to_string(), v);
         Value::Object(m)
     }) else {
         return Ok(Value::Null);
     };
-    b.run("node.set", &json!({ "ids": ids, "props": props }))
+    super::commit(b, &ids, props)
 }

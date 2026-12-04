@@ -30,6 +30,9 @@ pub enum Input {
     },
     Key {
         key: String,
+        /// Where the key is on the keyboard (the browser's `code`: `KeyA`, `Digit8`).
+        #[serde(default)]
+        code: Option<String>,
         #[serde(default)]
         keys: Keys,
         /// The key is held and the system repeats it.
@@ -52,6 +55,16 @@ pub enum Input {
     Mode { mode: String },
     /// Fit the content in the view (`view.zoomFit`), after the inputs before it (a new canvas's size).
     Fit,
+    /// Text typed into the text being edited.
+    Text { text: String },
+    /// The IME's composition so far and its cursor in it (chars).
+    Preedit {
+        text: String,
+        #[serde(default)]
+        cursor: Option<usize>,
+    },
+    /// The IME's composition committed.
+    Commit { text: String },
 }
 
 /// What a tick tells the interface besides the pixels.
@@ -106,7 +119,19 @@ impl Bridge {
                     Ok(())
                 }
                 Input::Pointer { kind, x, y, keys } => self.pointer(kind, *x, *y, *keys),
-                Input::Key { key, keys, repeat } => self.key(key, *keys, *repeat).map(|ran| reply.ran.extend(ran)),
+                // A character's key that reached the canvas before the typing box took the keyboard
+                // (typing has just started) is typed, as FigCraft types it.
+                Input::Key { key, keys, .. }
+                    if self.editing_text()
+                        && !(keys.ctrl || keys.alt || keys.meta)
+                        && key.chars().count() == 1
+                        && !key.chars().any(char::is_control) =>
+                {
+                    self.type_text(key)
+                }
+                Input::Key { key, code, keys, repeat } => {
+                    self.key(&crate::keys::physical(key, code.as_deref()), *keys, *repeat).map(|ran| reply.ran.extend(ran))
+                }
                 Input::Mods { keys } => self.modifiers(*keys),
                 Input::Labels { boxes } => {
                     self.set_labels(boxes);
@@ -120,6 +145,9 @@ impl Bridge {
                 Input::Tool { tool, group } => self.choose_tool(tool, group.as_deref()),
                 Input::Mode { mode } => self.set_mode(mode),
                 Input::Fit => self.run("view.zoomFit", &serde_json::json!({})).map(|_| ()),
+                Input::Text { text } => self.type_text(text),
+                Input::Preedit { text, cursor } => self.preedit(text, *cursor),
+                Input::Commit { text } => self.commit_text(text),
             };
             if let Err(e) = out {
                 reply.errors.push(e);

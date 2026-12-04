@@ -34,6 +34,7 @@ import type { Design } from "@/bridge"
 import type { FontRows, StyleChip, Typography as T } from "@/design-model/typography"
 import { cn } from "@/lib/utils"
 import { act, IconButton, NumberField, Row, run, Section, setProps, Tip } from "../fields"
+import { previewStyle, setStyle } from "./typography/style"
 import { BoundChip, Greyed, LetterSpacingGlyph, LineHeightGlyph, ParagraphSpacingGlyph, Seg, SpacingField } from "./typography/controls"
 import { FontPicker } from "./typography/FontPicker"
 import { TypeSettings } from "./typography/TypeSettings"
@@ -144,7 +145,7 @@ function StyleMenu({ ids, f }: { ids: string[]; f: FontRows }) {
     if (style === previewing.current) return
     const was = previewing.current
     previewing.current = style
-    if (style) void run("text.preview", { command: "text.style", params: { ids, fontStyle: style } })
+    if (style) void previewStyle(ids, { fontStyle: style })
     else if (was) void run("text.endPreview")
   }
   return (
@@ -190,7 +191,7 @@ function StyleMenu({ ids, f }: { ids: string[]; f: FontRows }) {
               onFocus={() => preview(s)}
               onClick={() => {
                 previewing.current = null
-                void setProps(ids, { fontStyle: s })
+                void setStyle(ids, { fontStyle: s })
               }}
             >
               {s}
@@ -222,7 +223,7 @@ function SizeMenu({ ids, size }: { ids: string[]; size: number | null }) {
       </Tip>
       <DropdownMenuContent align="end" className="max-h-90 w-24">
         {SIZES.map((v) => (
-          <DropdownMenuItem key={v} className="text-xs" onClick={() => void setProps(ids, { fontSize: v })}>
+          <DropdownMenuItem key={v} className="text-xs" onClick={() => void setStyle(ids, { fontSize: v })}>
             {v}
             {size === v && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
           </DropdownMenuItem>

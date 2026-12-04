@@ -69,6 +69,8 @@ pub(crate) fn not_in_studcraft(id: &str) -> Option<&'static str> {
         "view.rulers" => "Rulers are not in StudCraft yet",
         "view.pixelGrid" => "The pixel grid is not in StudCraft yet",
         "agent.ask" | "agent.quick" => "The agent chat is not in StudCraft yet",
+        // FigCraft asks for the address in a box of its own first.
+        "text.link" => "Adding a link to text is not in StudCraft yet",
         _ => return None,
     })
 }

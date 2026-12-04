@@ -13,7 +13,7 @@ use figcraft_text::{Axis, Face};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::{ids_in, shown_doc, target_styles, uniform};
+use super::{ids_in, range, shown_doc, target_styles, uniform};
 use crate::Bridge;
 use crate::design::field_math::{eval, stepped};
 
@@ -157,7 +157,7 @@ pub(super) fn pick(b: &mut Bridge, params: &Value) -> Result<Value, String> {
         return Ok(Value::Null);
     }
     let ids = params.get("ids").cloned().unwrap_or(Value::Null);
-    b.run("node.set", &json!({ "ids": ids, "props": { "fontFamily": family } }))?;
+    super::commit(b, &ids, json!({ "fontFamily": family }))?;
     let mut recent = strings(params.get("recent"));
     recent.retain(|f| !f.eq_ignore_ascii_case(&family));
     recent.insert(0, family.clone());
@@ -209,7 +209,7 @@ struct AxisRow {
 // FigCraft: panels/typography/fields.rs `type_settings` (Details), axes.rs `variable_axes`
 pub(super) fn face(b: &Bridge, params: &Value) -> Value {
     let Some(doc) = shown_doc(b) else { return Value::Null };
-    let styles = target_styles(&doc, &ids_in(params.get("ids").unwrap_or(&Value::Null)));
+    let styles = target_styles(&doc, &ids_in(params.get("ids").unwrap_or(&Value::Null)), range(b));
     // Which features the font has (the shown style's face).
     let face = uniform(&styles, |s| (s.font_family.clone(), s.font_style.clone())).and_then(|(f, s)| figcraft_text::find_face(&f, &s));
     let info = FaceInfo {
@@ -292,7 +292,7 @@ pub(super) fn axis(b: &mut Bridge, params: &Value) -> Result<Value, String> {
     let ids = params.get("ids").cloned().unwrap_or(Value::Null);
     let tag = params.get("tag").and_then(Value::as_str).unwrap_or_default().to_string();
     let Some(doc) = shown_doc(b) else { return Ok(Value::Null) };
-    let styles = target_styles(&doc, &ids_in(&ids));
+    let styles = target_styles(&doc, &ids_in(&ids), range(b));
     let Some((face, per_style)) = variable_face(&styles) else { return Ok(Value::Null) };
     let Some((i, a)) = face.axes.iter().enumerate().find(|(_, a)| a.tag == tag) else { return Ok(Value::Null) };
     let shown = common_value(&per_style, i).map(|v| round_axis(a, v));

@@ -13,6 +13,7 @@ import { Check, ChevronDown } from "lucide-react"
 import type { FontPreview, PickRow } from "@/design-model/typography"
 import { cn } from "@/lib/utils"
 import { act, run } from "../../fields"
+import { previewStyle } from "./style"
 import { Greyed } from "./controls"
 
 const ROW = 26
@@ -105,7 +106,7 @@ export function FontPicker({ ids, family }: { ids: string[]; family: string | nu
   const preview = (f: string | null) => {
     if (f === previewing.current) return
     previewing.current = f
-    if (f) void run("text.preview", { command: "text.style", params: { ids, fontFamily: f } })
+    if (f) void previewStyle(ids, { fontFamily: f })
     else void run("text.endPreview")
   }
 

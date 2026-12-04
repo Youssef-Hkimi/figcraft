@@ -148,6 +148,8 @@ impl Bridge {
             .and_then(|d| d.vector_edit.as_ref())
             .is_some_and(|ve| ve.parts().iter().any(|p| !p.vertices.is_empty() || !p.segments.is_empty()));
         let mirror = if partial { None } else { self.session.doc().ok().and_then(|d| text_layers_text(d, &ids).or_else(|| svg_text(d, &ids))) };
+        // Whole text layers' formatting, for a paste of their text into a text being typed in.
+        let rich = if partial { None } else { self.session.doc().ok().and_then(|d| figcraft_engine::textedit::layers_rich_text(d, &ids)) };
         let ran = self.run(id, &json!({}));
         // STUDCRAFT: a copy that copied nothing (it failed, or nothing was selected) leaves the
         // system clipboard as it was; FigCraft's put its marker there.
@@ -157,6 +159,7 @@ impl Bridge {
             self.clipboard.set_text(&text);
             self.last_copy = Some(text);
             self.last_copy_generation = self.session.clipboard.layers_generation;
+            self.text_copy = rich;
         }
         ran.map(|_| ())
     }

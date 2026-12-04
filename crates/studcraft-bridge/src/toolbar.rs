@@ -124,7 +124,6 @@ pub(crate) fn pretty(keys: &str) -> String {
 /// or finish (typing into a text, a comment's thread).
 pub(crate) fn not_yet(t: ToolId) -> Option<&'static str> {
     match t {
-        ToolId::Text | ToolId::TextOnPath => Some("Typing text comes with step 7"),
         ToolId::Comment | ToolId::Annotation => Some("Comments are not in StudCraft yet"),
         _ => None,
     }

@@ -83,7 +83,7 @@ export class Loop {
     const isMove = input.t === "pointer" && (input.kind === "move" || input.kind === "hover")
     if (isMove && last?.t === "pointer" && last.kind === input.kind) {
       this.pending[this.pending.length - 1] = input
-    } else if ((input.t === "labels" && last?.t === "labels") || (input.t === "mods" && last?.t === "mods")) {
+    } else if ((input.t === "labels" && last?.t === "labels") || (input.t === "mods" && last?.t === "mods") || (input.t === "preedit" && last?.t === "preedit")) {
       this.pending[this.pending.length - 1] = input
     } else if (input.t === "pan" && last?.t === "pan") {
       this.pending[this.pending.length - 1] = { t: "pan", dx: last.dx + input.dx, dy: last.dy + input.dy }
