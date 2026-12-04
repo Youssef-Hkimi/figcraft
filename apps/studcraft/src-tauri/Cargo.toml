@@ -13,6 +13,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+# The system's Open and Save dialogs, shown from the Rust side (paths stay here).
+tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 studcraft-bridge = { path = "../../../crates/studcraft-bridge" }

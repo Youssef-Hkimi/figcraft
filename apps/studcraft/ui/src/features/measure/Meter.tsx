@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react"
 
-import type { Loop, Stats } from "@/features/canvas/loop"
+import type { Loop, Stats } from "@/app/loop"
 
 const f1 = (v: number) => v.toFixed(1)
 

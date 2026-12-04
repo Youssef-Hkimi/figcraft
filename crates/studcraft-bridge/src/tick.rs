@@ -7,7 +7,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{Bridge, Frame, Keys, Overlay};
+use crate::{Bridge, FileState, Frame, Keys, Overlay};
+use figcraft_engine::UiRequest;
 
 /// One input event, in the order it happened.
 #[derive(Clone, Debug, Deserialize)]
@@ -34,6 +35,8 @@ pub enum Input {
     },
     /// The interface lost its image: send the next one whole.
     Reset,
+    /// Fit the content in the view (`view.zoomFit`), after the inputs before it (a new canvas's size).
+    Fit,
 }
 
 /// What a tick tells the interface besides the pixels.
@@ -49,6 +52,11 @@ pub struct Reply {
     pub background: String,
     pub accent: &'static str,
     pub selection: Vec<String>,
+    /// The active file (`None` when none is open).
+    pub file: Option<FileState>,
+    /// The engine asks the interface for a dialog (`dialog.saveAs`, `dialog.unsaved`,
+    /// `dialog.open`) or another of its parts (`layers.rename`).
+    pub ui: Vec<UiRequest>,
     /// Commands the keys ran.
     pub ran: Vec<String>,
     pub errors: Vec<String>,
@@ -61,6 +69,8 @@ impl Bridge {
     pub fn tick(&mut self, inputs: &[Input]) -> Reply {
         let t0 = web_time::Instant::now();
         let mut reply = Reply::default();
+        // A file opened or closed elsewhere (an agent) takes the canvas's size first.
+        self.follow_document();
         for input in inputs {
             let out = match input {
                 Input::Resize { w, h, dpr } => {
@@ -81,6 +91,7 @@ impl Bridge {
                     self.reset_image();
                     Ok(())
                 }
+                Input::Fit => self.run("view.zoomFit", &serde_json::json!({})).map(|_| ()),
             };
             if let Err(e) = out {
                 reply.errors.push(e);
@@ -93,6 +104,8 @@ impl Bridge {
         reply.background = self.background();
         reply.accent = self.accent();
         reply.selection = self.selection();
+        reply.file = self.file();
+        reply.ui = self.take_ui_requests();
         reply.ms = t0.elapsed().as_secs_f64() * 1000.0;
         reply
     }

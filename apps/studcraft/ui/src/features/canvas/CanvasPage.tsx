@@ -1,0 +1,69 @@
+// The Canvas page (prototype v4's frame): the features' panels on the left (layers) and right
+// (design panel), FigCraft's canvas between them. With no file open, a way to start one.
+
+import { useEffect } from "react"
+import { FolderOpen, Frame, Plus } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { slot } from "@/app/features"
+import { newFile, openFile } from "@/app/files"
+import { canvasVisible, loop, takeFit, useApp } from "@/app/store"
+import { CanvasView } from "./CanvasView"
+
+function NoFile() {
+  return (
+    <div className="absolute inset-0 grid place-items-center bg-muted/30 p-6">
+      <Empty className="max-w-md rounded-3xl border bg-background shadow-sm">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Frame />
+          </EmptyMedia>
+          <EmptyTitle>No file open</EmptyTitle>
+          <EmptyDescription>Start a new design file or open one from your computer.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent className="flex-row flex-wrap justify-center">
+          <Button onClick={() => void newFile()}>
+            <Plus data-icon="inline-start" />
+            New file
+          </Button>
+          <Button variant="outline" onClick={() => void openFile()}>
+            <FolderOpen data-icon="inline-start" />
+            Open…
+          </Button>
+        </EmptyContent>
+      </Empty>
+    </div>
+  )
+}
+
+export function CanvasPage() {
+  const uid = useApp((s) => s.file?.uid ?? null)
+  const background = useApp((s) => s.background)
+  const accent = useApp((s) => s.accent)
+
+  useEffect(() => {
+    canvasVisible(true)
+    return () => canvasVisible(false)
+  }, [])
+
+  // A file opened while the canvas was off screen fits the real canvas once it is here.
+  useEffect(() => {
+    if (uid !== null && takeFit(uid)) {
+      loop.push({ t: "fit" })
+      loop.kick()
+    }
+  }, [uid])
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      {slot("canvasPanel", "left").map(({ id, element: Panel }) => (
+        <Panel key={id} />
+      ))}
+      <div className="relative min-w-0 flex-1">{uid === null ? <NoFile /> : <CanvasView loop={loop} background={background} accent={accent} />}</div>
+      {slot("canvasPanel", "right").map(({ id, element: Panel }) => (
+        <Panel key={id} />
+      ))}
+    </div>
+  )
+}

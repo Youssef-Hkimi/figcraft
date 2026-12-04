@@ -3,22 +3,25 @@
 //!
 //! FigCraft's engine runs here, in the app's Rust side (step 1 chose this, `docs/step-1-report.md`),
 //! and each screen refresh (`tick`) sends back only the parts of the picture that changed, as raw
-//! bytes.
+//! bytes. Open and Save dialogs are the system's, shown from here, so file paths stay on this side.
 
 // No console window behind the app in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod control;
 mod fonts;
+mod prefs;
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Serialize;
-use serde_json::Value;
-use studcraft_bridge::{Bridge, Layer};
-use tauri::State;
+use serde_json::{Value, json};
+use studcraft_bridge::{Bridge, Click, Drop, Layer, Rows};
 use tauri::ipc::Response;
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
+use tauri_plugin_dialog::{DialogExt, FilePath};
 
 /// The engine: one open document, shared by the commands below and the control channel.
 #[derive(Default)]
@@ -30,6 +33,10 @@ impl Engine {
     }
 }
 
+/// The interface answered the unsaved-changes question: the window may close.
+#[derive(Default)]
+struct Closing(AtomicBool);
+
 fn main() {
     studcraft_core::init();
     studcraft_skills::init();
@@ -37,13 +44,64 @@ fn main() {
     let engine = Engine::default();
     control::start(engine.0.clone());
     let built = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(engine)
-        .invoke_handler(tauri::generate_handler![ping, examples, open_path, open_bytes, tick, layers, run, startup, save_report])
+        .manage(prefs::Kept::default())
+        .manage(Closing::default())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let (engine, kept) = (handle.state::<Engine>(), handle.state::<prefs::Kept>());
+            if let Ok(mut b) = engine.lock() {
+                prefs::load(&handle, &mut b, &kept);
+            }
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Unsaved changes: the interface asks Save / Don't save / Cancel, then calls `quit`.
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let app = window.app_handle();
+                let unsaved = app.state::<Engine>().lock().map(|b| b.any_unsaved()).unwrap_or(false);
+                if unsaved && !app.state::<Closing>().0.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                    let _ = window.emit("close-requested", ());
+                } else if let Ok(mut b) = app.state::<Engine>().lock() {
+                    prefs::keep(app, &mut b, &app.state::<prefs::Kept>());
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            ping,
+            examples,
+            open_path,
+            open_bytes,
+            open_dialog,
+            save,
+            save_as_dialog,
+            quit,
+            tick,
+            layers,
+            layer_rows,
+            layer_click,
+            layer_open,
+            layer_key,
+            layer_drop,
+            run,
+            startup,
+            save_report
+        ])
         .run(tauri::generate_context!());
     if let Err(e) = built {
         eprintln!("StudCraft Beta could not start: {e}");
         std::process::exit(1);
     }
+}
+
+/// Run `f` on the engine, then keep the preferences if it changed them (recent files).
+fn with<T>(app: &AppHandle, engine: &Engine, kept: &prefs::Kept, f: impl FnOnce(&mut Bridge) -> Result<T, String>) -> Result<T, String> {
+    let mut b = engine.lock()?;
+    let out = f(&mut b);
+    prefs::keep(app, &mut b, kept);
+    out
 }
 
 /// The interface checks it reached the Rust side.
@@ -58,7 +116,7 @@ struct Example {
     path: String,
 }
 
-/// The step 1 test files that exist on this computer: FigCraft's heaviest example and the shop.
+/// Example files that exist on this computer: FigCraft's heaviest example and the shop.
 #[tauri::command]
 fn examples() -> Vec<Example> {
     let app = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -76,13 +134,89 @@ fn examples() -> Vec<Example> {
 }
 
 #[tauri::command(async)]
-fn open_path(engine: State<'_, Engine>, path: String) -> Result<Value, String> {
-    engine.lock()?.open_path(&path)
+fn open_path(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, path: String) -> Result<Value, String> {
+    with(&app, &engine, &kept, |b| b.open_path(&path))
 }
 
 #[tauri::command(async)]
-fn open_bytes(engine: State<'_, Engine>, name: String, bytes: Vec<u8>) -> Result<Value, String> {
-    engine.lock()?.open_bytes(&name, &bytes)
+fn open_bytes(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, name: String, bytes: Vec<u8>) -> Result<Value, String> {
+    with(&app, &engine, &kept, |b| b.open_bytes(&name, &bytes))
+}
+
+fn path_of(p: FilePath) -> Option<String> {
+    p.into_path().ok().map(|p| p.to_string_lossy().into_owned())
+}
+
+/// The system's Open dialog, then `file.open` on the chosen file. `None`: nothing was chosen.
+#[tauri::command(async)]
+fn open_dialog(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>) -> Result<Option<Value>, String> {
+    // The engine stays free while the dialog is open (an agent may be working).
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Open")
+        .add_filter("Design files", &["figcraft", "fig", "json", "penpot", "sketch", "xd", "svg"])
+        .add_filter("All files", &["*"])
+        .blocking_pick_file()
+        .and_then(path_of);
+    let Some(path) = picked else { return Ok(None) };
+    with(&app, &engine, &kept, |b| b.open_path(&path)).map(Some)
+}
+
+/// What a save did: `saved` false when the Save as dialog was cancelled.
+#[derive(Serialize)]
+struct Saved {
+    saved: bool,
+    result: Value,
+}
+
+/// Save (`file.save`): where the file was saved before, or through the Save as dialog when it has
+/// no place yet (the engine asks for it, as in FigCraft).
+#[tauri::command(async)]
+fn save(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>) -> Result<Saved, String> {
+    let asks = with(&app, &engine, &kept, |b| match b.run("file.save", &json!({})) {
+        Ok(result) => Ok(Some(result)),
+        // No place yet: answer the engine's Save as request here, with the system dialog.
+        Err(e) => {
+            if b.take_ui_request("dialog.saveAs") {
+                Ok(None)
+            } else {
+                Err(e)
+            }
+        }
+    })?;
+    match asks {
+        Some(result) => Ok(Saved { saved: true, result }),
+        None => save_as_dialog(app.clone(), engine, kept),
+    }
+}
+
+/// Save as (`file.saveAs`) to a place chosen in the system's Save dialog.
+#[tauri::command(async)]
+fn save_as_dialog(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>) -> Result<Saved, String> {
+    let name = engine.lock()?.save_name();
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Save as")
+        .set_file_name(name)
+        .add_filter("StudCraft design", &["figcraft"])
+        .blocking_save_file()
+        .and_then(path_of);
+    let Some(path) = picked else { return Ok(Saved { saved: false, result: Value::Null }) };
+    let result = with(&app, &engine, &kept, |b| b.run("file.saveAs", &json!({ "path": path })))?;
+    Ok(Saved { saved: true, result })
+}
+
+/// Close the window after the interface dealt with unsaved changes.
+#[tauri::command]
+fn quit(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, closing: State<'_, Closing>) -> Result<(), String> {
+    with(&app, &engine, &kept, |_| Ok(()))?;
+    closing.0.store(true, Ordering::SeqCst);
+    if let Some(w) = app.get_webview_window("main") {
+        w.close().map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 /// One screen refresh: apply the input since the last one, send back the changed pixels.
@@ -96,10 +230,36 @@ fn layers(engine: State<'_, Engine>, depth: usize) -> Result<Vec<Layer>, String>
     Ok(engine.lock()?.layers(depth))
 }
 
+/// The layers panel's rows (FigCraft's rules, `studcraft_bridge::layers`).
+#[tauri::command(async)]
+fn layer_rows(engine: State<'_, Engine>, filter: String) -> Result<Rows, String> {
+    Ok(engine.lock()?.layer_rows(&filter))
+}
+
+#[tauri::command(async)]
+fn layer_click(engine: State<'_, Engine>, click: Click) -> Result<(), String> {
+    engine.lock()?.layer_click(&click)
+}
+
+#[tauri::command(async)]
+fn layer_open(engine: State<'_, Engine>, id: String, open: bool, deep: bool) -> Result<(), String> {
+    engine.lock()?.layer_open(&id, open, deep)
+}
+
+#[tauri::command(async)]
+fn layer_key(engine: State<'_, Engine>, key: String, shift: bool, filter: String) -> Result<bool, String> {
+    engine.lock()?.layer_key(&key, shift, &filter)
+}
+
+#[tauri::command(async)]
+fn layer_drop(engine: State<'_, Engine>, drop: Drop) -> Result<Value, String> {
+    engine.lock()?.layer_drop(&drop)
+}
+
 /// Any FigCraft engine command by id (the same ids as menus, shortcuts and MCP).
 #[tauri::command(async)]
-fn run(engine: State<'_, Engine>, id: String, params: Value) -> Result<Value, String> {
-    engine.lock()?.run(&id, &params)
+fn run(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, id: String, params: Value) -> Result<Value, String> {
+    with(&app, &engine, &kept, |b| b.run(&id, &params))
 }
 
 /// Started to measure step 1 by itself: `STUDCRAFT_MEASURE` names the folder for the results.
@@ -108,11 +268,11 @@ fn measure_dir() -> Option<PathBuf> {
 }
 
 /// How the app starts, for scripted test runs: `STUDCRAFT_MEASURE` (measure by itself) and
-/// `STUDCRAFT_FILE` (part of an example's name).
+/// `STUDCRAFT_FILE` (part of an example's name, opened at start).
 #[tauri::command]
 fn startup() -> Value {
     let var = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
-    serde_json::json!({
+    json!({
         "measure": measure_dir().is_some(),
         "file": var("STUDCRAFT_FILE"),
     })

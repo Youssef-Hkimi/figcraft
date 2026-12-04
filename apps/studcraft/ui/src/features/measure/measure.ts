@@ -2,7 +2,7 @@
 // with scripted input, one input per screen refresh, and record what the loop saw.
 
 import type { Engine } from "@/bridge"
-import type { Loop } from "@/features/canvas/loop"
+import type { Loop } from "@/app/loop"
 
 const frame = () => new Promise<number>((r) => requestAnimationFrame(r))
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))

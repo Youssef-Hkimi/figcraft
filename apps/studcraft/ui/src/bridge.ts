@@ -1,8 +1,10 @@
 // The one place the interface talks to FigCraft's engine. Panels call this file, never the engine.
 // The engine runs in the app's Rust side (Tauri commands in src-tauri/src/main.rs, wrapping
-// `studcraft_bridge::Bridge`); each screen refresh brings back only the changed parts of the picture.
+// `studcraft_bridge::Bridge`); each screen refresh brings back only the changed parts of the picture,
+// the active file's state and the engine's requests for dialogs.
 
 import { invoke } from "@tauri-apps/api/core"
+import { listen } from "@tauri-apps/api/event"
 
 export interface Keys {
   shift: boolean
@@ -21,6 +23,8 @@ export type Input =
   | { t: "pointer"; kind: PointerKind; x: number; y: number; keys: Keys }
   | { t: "key"; key: string; keys: Keys }
   | { t: "reset" }
+  /** Fit the content in the view, after the inputs before it. */
+  | { t: "fit" }
 
 type Quad = [[number, number], [number, number], [number, number], [number, number]]
 
@@ -72,6 +76,28 @@ export interface Frame {
   rgba: Uint8ClampedArray<ArrayBuffer>
 }
 
+/** The active file (FigCraft's document). */
+export interface FileState {
+  uid: number
+  name: string
+  /** Unsaved changes. */
+  unsaved: boolean
+  /** Saved to disk before: Save writes there without asking. */
+  saved: boolean
+  /** Its place among the open files, and how many are open. */
+  index: number
+  count: number
+  /** The page shown (its id). */
+  page: string
+}
+
+/** The engine asks the interface for something: `dialog.saveAs`, `dialog.unsaved {index}`,
+ * `dialog.open`, `layers.rename {ids}`… (FigCraft's app answers the same requests). */
+export interface UiRequest {
+  kind: string
+  data: Record<string, unknown>
+}
+
 export interface Tick {
   frame: Frame | null
   overlay: Overlay
@@ -81,6 +107,8 @@ export interface Tick {
   background: string
   accent: string
   selection: string[]
+  file: FileState | null
+  ui: UiRequest[]
   ran: string[]
   errors: string[]
   /** Time spent in the engine for this tick, ms. */
@@ -95,6 +123,89 @@ export interface Layer {
   selected: boolean
   visible: boolean
   locked: boolean
+}
+
+/** A layers panel row, listed by FigCraft's rules (studcraft-bridge `layers.rs`). */
+export interface LayerRow {
+  id: string
+  name: string
+  /** FigCraft's icon for the layer: frame, layoutV, layoutH, layoutGrid, group, section, rectangle,
+   * image, ellipse, polygon, star, line, arrow, vector, text, union, subtract, intersect, exclude,
+   * component, componentSet, instance, slice, video, slot, page. */
+  icon: string
+  depth: number
+  has_kids: boolean
+  open: boolean
+  selected: boolean
+  /** The selected layer whose highlight this row shares (itself or an ancestor). */
+  root: string | null
+  root_component: boolean
+  visible: boolean
+  locked: boolean
+  /** Hidden on the canvas because of an ancestor. */
+  dimmed: boolean
+  locked_above: boolean
+  component: boolean
+  slot: boolean
+  /** A top-level frame or section (its name is bold). */
+  top: boolean
+  /** Layers can be dropped into it. */
+  container: boolean
+}
+
+export interface LayerRows {
+  rows: LayerRow[]
+  /** The canvas selected a layer: scroll its row into view. */
+  reveal: string | null
+}
+
+export interface LayerClick {
+  id: string
+  shift?: boolean
+  /** Ctrl: add or remove the row. */
+  toggle?: boolean
+  filter?: string
+}
+
+/** Rows dropped above (-1), into (0) or below (1) `target`. */
+export interface LayerDrop {
+  ids: string[]
+  target: string
+  zone: -1 | 0 | 1
+  filter?: string
+}
+
+/** An open file (`doc.list`). */
+export interface OpenFile {
+  index: number
+  id: number
+  name: string
+  path: string | null
+  dirty: boolean
+  active: boolean
+}
+
+/** A recently opened or saved file (`file.openRecent`). */
+export interface RecentFile {
+  path: string
+  name: string
+  exists: boolean
+}
+
+/** A page of the open file (`page.list`). */
+export interface PageEntry {
+  /** The engine sends ids as numbers here; pass them back as they are. */
+  id: string | number
+  name: string
+  current: boolean
+  children: number
+  divider: boolean
+}
+
+export interface Saved {
+  /** False when the Save dialog was cancelled. */
+  saved: boolean
+  result: unknown
 }
 
 export interface Opened {
@@ -114,8 +225,26 @@ export interface Example {
 export interface Engine {
   /** Open an example (read from disk by the Rust side) or a picked file's bytes. */
   open(file: Example | { name: string; bytes: Uint8Array }): Promise<Opened>
+  /** The system's Open dialog, then `file.open`; `null` when nothing was chosen. */
+  openDialog(): Promise<Opened | null>
+  /** `file.save`; a file with no place yet goes through the system's Save dialog. */
+  save(): Promise<Saved>
+  /** `file.saveAs` to a place chosen in the system's Save dialog. */
+  saveAs(): Promise<Saved>
+  /** Close the window (after unsaved changes were dealt with). */
+  quit(): Promise<void>
   tick(inputs: Input[]): Promise<Tick>
   layers(depth: number): Promise<Layer[]>
+  layerRows(filter: string): Promise<LayerRows>
+  layerClick(click: LayerClick): Promise<void>
+  layerOpen(id: string, open: boolean, deep: boolean): Promise<void>
+  /** Arrow keys in the layers panel; whether the key was used. */
+  layerKey(key: string, shift: boolean, filter: string): Promise<boolean>
+  layerDrop(drop: LayerDrop): Promise<unknown>
+  openFiles(): Promise<OpenFile[]>
+  recentFiles(): Promise<RecentFile[]>
+  pages(): Promise<PageEntry[]>
+  /** Any engine command by id: the same ids as FigCraft's menus, shortcuts and MCP. */
   run(id: string, params: Record<string, unknown>): Promise<unknown>
 }
 
@@ -143,6 +272,12 @@ export function saveReport(name: string, text: string): Promise<void> {
   return invoke("save_report", { name, text })
 }
 
+/** The window's close button was pressed while files have unsaved changes. Returns the
+ * function that stops listening. */
+export async function onCloseRequested(handler: () => void): Promise<() => void> {
+  return listen("close-requested", () => handler())
+}
+
 /** A packed tick: 4 bytes JSON length (little-endian), the JSON, then the pixels. */
 function unpack(buf: ArrayBuffer): Tick {
   const n = new DataView(buf).getUint32(0, true)
@@ -166,8 +301,20 @@ export function connect(): Engine {
       "path" in file
         ? invoke<Opened>("open_path", { path: file.path })
         : invoke<Opened>("open_bytes", { name: file.name, bytes: Array.from(file.bytes) }),
+    openDialog: () => invoke<Opened | null>("open_dialog"),
+    save: () => invoke<Saved>("save"),
+    saveAs: () => invoke<Saved>("save_as_dialog"),
+    quit: () => invoke("quit"),
     tick: async (inputs) => unpack(bytesOf(await invoke<ArrayBuffer>("tick", { inputs: JSON.stringify(inputs) }))),
     layers: (depth) => invoke<Layer[]>("layers", { depth }),
+    layerRows: (filter) => invoke<LayerRows>("layer_rows", { filter }),
+    layerClick: (click) => invoke("layer_click", { click }),
+    layerOpen: (id, open, deep) => invoke("layer_open", { id, open, deep }),
+    layerKey: (key, shift, filter) => invoke<boolean>("layer_key", { key, shift, filter }),
+    layerDrop: (drop) => invoke("layer_drop", { drop }),
+    openFiles: () => invoke<OpenFile[]>("run", { id: "doc.list", params: {} }),
+    recentFiles: async () => (await invoke<{ files: RecentFile[] }>("run", { id: "file.openRecent", params: {} })).files,
+    pages: () => invoke<PageEntry[]>("run", { id: "page.list", params: {} }),
     run: (id, params) => invoke("run", { id, params }),
   }
 }

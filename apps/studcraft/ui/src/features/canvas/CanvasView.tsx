@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type { Keys, Overlay } from "@/bridge"
 import { CanvasOverlay } from "./CanvasOverlay"
 import { drawFrame } from "./draw"
-import type { Loop } from "./loop"
+import type { Loop } from "@/app/loop"
 
 const keysOf = (e: { shiftKey: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean }): Keys => ({
   shift: e.shiftKey,
@@ -83,10 +83,12 @@ export function CanvasView({ loop, background, accent }: Props) {
     [loop]
   )
 
-  // The viewport's size, in logical pixels, and the screen's pixel ratio.
+  // The viewport's size, in logical pixels, and the screen's pixel ratio. A new canvas holds no
+  // picture yet: the next one comes whole.
   useEffect(() => {
     const b = box.current
     if (!b) return
+    loop.push({ t: "reset" })
     const send = () => {
       const r = b.getBoundingClientRect()
       loop.push({ t: "resize", w: r.width, h: r.height, dpr: window.devicePixelRatio || 1 })

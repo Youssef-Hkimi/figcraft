@@ -1,0 +1,29 @@
+// What a feature can add to the app. Each feature is one folder under `src/features/` whose
+// `index.ts` exports one `Feature`; `src/features/registry.ts` lists them. Adding or removing a
+// feature is that folder and one line there.
+
+import type { ComponentType } from "react"
+import type { LucideIcon } from "lucide-react"
+
+export interface Feature {
+  /** Unique, also used to hide it later through settings. */
+  id: string
+  /** A page: its route and its sidebar entry. `file` pages sit under the open file's name, `app`
+   * pages at the sidebar's foot. */
+  page?: {
+    path: string
+    label: string
+    icon: LucideIcon
+    place: "file" | "app"
+    order: number
+    element: ComponentType
+  }
+  /** A panel beside the canvas on the Canvas page. */
+  canvasPanel?: { side: "left" | "right"; order: number; element: ComponentType }
+  /** Buttons in the top bar, right side (every page). */
+  topBar?: { order: number; element: ComponentType }
+  /** A block in the sidebar below the page entries. */
+  sidebar?: { order: number; element: ComponentType }
+  /** Mounted once for the app's whole life: dialogs, shortcuts, the engine's requests. */
+  root?: ComponentType
+}

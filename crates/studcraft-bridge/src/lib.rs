@@ -7,24 +7,29 @@
 //! pointer tools. Both hosts wrap this one type: the Tauri Rust side (way A) and WebAssembly (way B).
 
 mod control;
+mod file;
 mod labels;
+mod layers;
 mod pixels;
 mod size;
 mod tick;
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use base64::Engine as _;
 use figcraft_doc::{Document, NodeId};
 use figcraft_engine::keymap::{Context, Mods, Platform};
 use figcraft_engine::tools::{PointerEvent, PointerKind, selection_box, selection_frame};
-use figcraft_engine::{Session, find_command};
+use figcraft_engine::{Session, UiRequest, find_command};
 use figcraft_render::{Options, Retained, View, Work};
 use serde::Serialize;
 use serde_json::{Value, json};
 use web_time::Instant;
 
+pub use file::FileState;
 pub use labels::Label;
+pub use layers::{Click, Drop, LayerRow, Rows};
 pub use pixels::{Held, exposed, origin_px};
 pub use tick::{Input, Reply, pack, to_text};
 
@@ -113,6 +118,15 @@ pub struct Bridge {
     size: (f64, f64),
     dpr: f64,
     dark: bool,
+    /// The engine's requests to the interface (a Save as dialog, unsaved changes), kept until the
+    /// next tick hands them over. FigCraft's app answers them with its dialogs; so does ours.
+    ui: Vec<UiRequest>,
+    /// The documents the canvas has shown (by uid), so a document opened anywhere (a recent file,
+    /// an agent) takes the canvas's size and fits once, and a switch back keeps its view.
+    seen: BTreeSet<u64>,
+    shown: Option<u64>,
+    /// The layers panel's own state per document (open rows, range anchor), as FigCraft's panel.
+    layers: layers::Panels,
 }
 
 impl Default for Bridge {
@@ -123,7 +137,21 @@ impl Default for Bridge {
 
 impl Bridge {
     pub fn new() -> Self {
-        Self { session: Session::new(), retained: Retained::default(), held: None, size: (1200.0, 800.0), dpr: 1.0, dark: true }
+        let mut session = Session::new();
+        // The interface is dark: new files get FigCraft's dark page, as in its dark theme.
+        session.set_ui_dark(true);
+        Self {
+            session,
+            retained: Retained::default(),
+            held: None,
+            size: (1200.0, 800.0),
+            dpr: 1.0,
+            dark: true,
+            ui: Vec::new(),
+            seen: BTreeSet::new(),
+            shown: None,
+            layers: layers::Panels::default(),
+        }
     }
 
     /// The engine session (for hosts that also serve it to agents).
@@ -134,8 +162,64 @@ impl Bridge {
     /// Run any engine command; the interface's only way to change the design.
     pub fn run(&mut self, id: &str, params: &Value) -> Result<Value, String> {
         let out = self.session.execute(id, params).map_err(|e| e.to_string());
-        self.session.ui_requests.clear();
+        self.keep_ui_requests();
+        self.follow_document();
         out
+    }
+
+    /// Move the engine's UI requests to the interface's queue. The layers panel's own ones are
+    /// answered here, where its state lives.
+    fn keep_ui_requests(&mut self) {
+        for r in std::mem::take(&mut self.session.ui_requests) {
+            match r.kind.as_str() {
+                "layers.collapseAll" => self.collapse_layers(),
+                "layers.rename" => {
+                    self.open_rows_above(&r.data);
+                    self.ui.push(r);
+                }
+                _ => self.ui.push(r),
+            }
+        }
+    }
+
+    /// Remove the first waiting request of `kind` (the host answers it itself); whether there was one.
+    pub fn take_ui_request(&mut self, kind: &str) -> bool {
+        self.keep_ui_requests();
+        match self.ui.iter().position(|r| r.kind == kind) {
+            Some(i) => {
+                self.ui.remove(i);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The engine's requests since the last call (oldest first).
+    pub fn take_ui_requests(&mut self) -> Vec<UiRequest> {
+        self.keep_ui_requests();
+        std::mem::take(&mut self.ui)
+    }
+
+    /// A document the canvas hasn't shown yet (opened, made new, or by an agent) takes the
+    /// canvas's size and, when it has something to show, fits it; one shown before keeps its view.
+    fn follow_document(&mut self) {
+        let Ok(uid) = self.session.ds().map(|d| d.uid) else {
+            self.shown = None;
+            return;
+        };
+        if self.shown == Some(uid) {
+            return;
+        }
+        self.shown = Some(uid);
+        self.forget_closed_layers();
+        let (vw, vh) = self.size;
+        self.resize(vw, vh, self.dpr);
+        if self.seen.insert(uid) {
+            let _ = self.session.execute("view.zoomFit", &json!({}));
+            self.session.ui_requests.clear();
+        }
+        self.retained.clear();
+        self.held = None;
     }
 
     /// Open a file from disk (way A).
@@ -151,13 +235,8 @@ impl Bridge {
 
     fn open_with(&mut self, params: &Value) -> Result<Value, String> {
         let t0 = Instant::now();
+        // A new document takes the canvas's size and fits its content (`follow_document`).
         let out = self.run("file.open", params)?;
-        // The new document's view takes the canvas's size before it fits the content.
-        let (vw, vh) = self.size;
-        self.resize(vw, vh, self.dpr);
-        let _ = self.run("view.zoomFit", &json!({}));
-        self.retained.clear();
-        self.held = None;
         Ok(json!({ "result": out, "ms": t0.elapsed().as_secs_f64() * 1000.0, "background": self.background(), "accent": self.accent() }))
     }
 
@@ -305,7 +384,7 @@ impl Bridge {
             pressure: None,
         };
         let out = self.session.pointer(&ev).map_err(|e| e.to_string());
-        self.session.ui_requests.clear();
+        self.keep_ui_requests();
         match out {
             Err(e) if e == figcraft_engine::EngineError::NoGesture.to_string() => Ok(()),
             other => other,
@@ -321,6 +400,11 @@ impl Bridge {
         let Some(binding) = figcraft_engine::keymap::lookup(Platform::Other, Context::Canvas, &name, mods) else { return Ok(None) };
         if find_command(binding.id).is_none() {
             return Ok(None);
+        }
+        // Open needs a file chosen first: the interface shows its dialog, as FigCraft's does.
+        if binding.id == "file.open" {
+            self.ui.push(UiRequest { kind: "dialog.open".into(), data: json!({}) });
+            return Ok(Some(binding.id.to_string()));
         }
         self.run(binding.id, &json!({}))?;
         Ok(Some(binding.id.to_string()))
