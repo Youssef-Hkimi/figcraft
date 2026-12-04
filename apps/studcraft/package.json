@@ -6,6 +6,7 @@
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
+    "installer": "tauri build --config src-tauri/tauri.installer.conf.json && node tools/after-installer.mjs",
     "icons": "tauri icon icon-placeholder.svg -o src-tauri/icons"
   },
   "devDependencies": {

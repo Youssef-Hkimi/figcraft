@@ -162,9 +162,13 @@ struct Example {
     path: String,
 }
 
-/// Example files that exist on this computer: FigCraft's heaviest example and the shop.
+/// Example files: the ones the setup put in the `examples` folder beside the installed app, else
+/// (a developer's build) FigCraft's heaviest example and the shop from the checkout.
 #[tauri::command]
 fn examples() -> Vec<Example> {
+    if let Some(shipped) = shipped_examples() {
+        return shipped;
+    }
     let app = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
     let files = [
         ("Ridgeline app (FigCraft example)", app.join("../../examples/ridgeline-app.figcraft")),
@@ -177,6 +181,25 @@ fn examples() -> Vec<Example> {
             Some(Example { name: name.to_owned(), path: path.to_string_lossy().trim_start_matches(r"\\?\").to_owned() })
         })
         .collect()
+}
+
+/// The `.figcraft` files in the `examples` folder beside the app, named after the file ("shop" is
+/// "Shop (example)"); `None` without that folder.
+fn shipped_examples() -> Option<Vec<Example>> {
+    let dir = std::env::current_exe().ok()?.parent()?.join("examples");
+    let mut found: Vec<Example> = std::fs::read_dir(dir)
+        .ok()?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("figcraft")))
+        .filter_map(|p| {
+            let stem = p.file_stem()?.to_string_lossy().replace(['-', '_'], " ");
+            let mut letters = stem.chars();
+            let name = letters.next().map(|c| c.to_uppercase().chain(letters).collect::<String>())?;
+            Some(Example { name: format!("{name} (example)"), path: p.to_string_lossy().into_owned() })
+        })
+        .collect();
+    found.sort_by(|a, b| a.name.cmp(&b.name));
+    Some(found)
 }
 
 #[tauri::command(async)]
