@@ -335,12 +335,14 @@ function PaintRowView({
               {p.label}
             </span>
             {row.crop && (
-              <Tip tip="Crop image">
+              // FigCraft's crop button enters crop mode on the canvas, which StudCraft can't show
+              // yet: greyed with the reason, as the right-click menu's Crop image.
+              <Tip tip="Cropping on the canvas is not in StudCraft yet">
                 <button
                   type="button"
                   aria-label="Crop image"
-                  onClick={() => void run("image.crop", { ids, index: i })}
-                  className="grid size-5 shrink-0 place-items-center rounded-[3px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-disabled
+                  className="grid size-5 shrink-0 cursor-default place-items-center rounded-[3px] text-muted-foreground/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Crop className="size-3.5" strokeWidth={1.5} />
                 </button>

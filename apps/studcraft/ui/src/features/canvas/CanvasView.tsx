@@ -9,6 +9,7 @@ import { CanvasOverlay, labelBox } from "./CanvasOverlay"
 import { CursorGlyph, cursorCss, glyphOf } from "./cursor"
 import { drawFrame } from "./draw"
 import type { Loop } from "@/app/loop"
+import { openContextMenu, setCanvasBox } from "@/features/context-menu"
 
 const keysOf = (e: { shiftKey: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean }): Keys => ({
   shift: e.shiftKey,
@@ -45,6 +46,9 @@ export function CanvasView({ loop, background, accent }: Props) {
 
   // Draw every reply; the overlay re-renders only when it changed. The frame labels' boxes as
   // drawn go back to the engine, so a press on a label is on its frame (as in FigCraft).
+  // The right-click menu turns window points into canvas points with the canvas's box.
+  useEffect(() => setCanvasBox(() => box.current?.getBoundingClientRect() ?? null), [])
+
   const lastOverlay = useRef("")
   const lastLabels = useRef("")
   useEffect(
@@ -199,6 +203,14 @@ export function CanvasView({ loop, background, accent }: Props) {
       onDoubleClick={(e) => {
         const p = at(e)
         loop.push({ t: "pointer", kind: "double", x: p.x, y: p.y, keys: keysOf(e) })
+      }}
+      onContextMenu={(e) => {
+        // A right-click opens FigCraft's menu (Ctrl: on the nested layer). From the keyboard
+        // (Shift+F10, the Menu key) the engine's `view.contextMenu` opens it instead.
+        e.preventDefault()
+        if (e.button !== 2) return
+        const p = at(e)
+        void openContextMenu({ from: "canvas", x: p.x, y: p.y, deep: e.ctrlKey || e.metaKey }, { x: e.clientX, y: e.clientY })
       }}
       onClick={(e) => {
         // A third quick click means what a double does, unless text or a vector is being edited.

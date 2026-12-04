@@ -4,6 +4,7 @@
 import type { Feature } from "@/app/feature"
 import { canvas } from "./canvas"
 import { connections } from "./connections"
+import { contextMenu } from "./context-menu"
 import { designPanel } from "./design-panel"
 import { file } from "./file"
 import { gallery } from "./gallery"
@@ -13,4 +14,4 @@ import { measureRuns } from "./measure"
 import { style } from "./style"
 import { toolbar } from "./toolbar"
 
-export const registry: Feature[] = [home, canvas, gallery, style, connections, file, layers, designPanel, toolbar, measureRuns]
+export const registry: Feature[] = [home, canvas, gallery, style, connections, file, layers, designPanel, toolbar, contextMenu, measureRuns]

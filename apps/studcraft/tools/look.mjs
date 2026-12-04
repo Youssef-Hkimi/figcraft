@@ -8,7 +8,8 @@
 //
 // Steps: `eval <js>` (prints the result), `shot <file.png>`, `tap <text>` (clicks the element
 // whose text or aria-label is exactly <text>; `tap shift <text>`, `tap ctrl <text>`, `tap alt <text>`,
-// `tap double <text>`), `click <x> <y> [double] [shift|ctrl|alt]`, `drag <x1> <y1> <x2> <y2> [steps]`,
+// `tap double <text>`), `click <x> <y> [double] [shift|ctrl|alt]`, `rclick <x> <y> [shift|ctrl|alt]` (a
+// right-click), `drag <x1> <y1> <x2> <y2> [steps]`,
 // `wheel <x> <y> <dx> <dy> [ctrl]` (a mouse wheel; with ctrl it zooms on the canvas),
 // `key <Key> [shift|ctrl|alt]...`, `type <text>`, `wait <ms>`, `ax` (the accessibility tree as an
 // outline), `size <width> <height>` (the page's size).
@@ -143,6 +144,13 @@ for (const step of steps) {
     const { x, y } = await find(words.join(" "))
     await click(x, y, modifiers, count)
   } else if (cmd === "click") await click(Number(rest[0]), Number(rest[1]), modsOf(rest.slice(2)), rest.includes("double") ? 2 : 1)
+  else if (cmd === "rclick") {
+    const [x, y] = rest.slice(0, 2).map(Number)
+    const modifiers = modsOf(rest.slice(2))
+    await mouse("mouseMoved", x, y, modifiers)
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, modifiers, clickCount: 1, button: "right", buttons: 2 })
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, modifiers, clickCount: 1, button: "right", buttons: 0 })
+  }
   else if (cmd === "drag") {
     const [x1, y1, x2, y2, n = "12"] = rest.map(Number)
     await mouse("mouseMoved", x1, y1)

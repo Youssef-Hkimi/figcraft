@@ -38,3 +38,6 @@ mod design_paints;
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod design_text;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod context_menu;

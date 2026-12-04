@@ -8,6 +8,7 @@
 // No console window behind the app in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod clipboard;
 mod control;
 mod fonts;
 mod prefs;
@@ -16,9 +17,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use studcraft_bridge::{ActionSection, Bridge, Click, Design, Drop, FieldEdit, Layer, Rows};
+use studcraft_bridge::{ActionSection, Bridge, Click, ContextMenu, Design, Drop, FieldEdit, Layer, Rows};
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, FilePath};
@@ -42,6 +43,9 @@ fn main() {
     studcraft_skills::init();
     fonts::scan_installed();
     let engine = Engine::default();
+    if let Ok(mut b) = engine.lock() {
+        b.set_clipboard(Box::new(clipboard::System));
+    }
     control::start(engine.0.clone());
     let built = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -88,6 +92,9 @@ fn main() {
             run,
             actions,
             run_action,
+            context_menu,
+            context_menu_run,
+            context_menu_select,
             design,
             design_act,
             export_dialog,
@@ -278,6 +285,40 @@ fn actions(engine: State<'_, Engine>, query: String, tab: String) -> Result<Vec<
 #[tauri::command(async)]
 fn run_action(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, key: String) -> Result<(), String> {
     with(&app, &engine, &kept, |b| b.run_action(&key))
+}
+
+/// Where the right-click menu opens from: the canvas (the point, Ctrl for the nested layer), a
+/// layer row (the click, and the pointer from the canvas's top-left) or the keyboard (the focused
+/// row's point when the layers panel has it).
+#[derive(Deserialize)]
+#[serde(tag = "from", rename_all = "camelCase")]
+enum MenuOpen {
+    Canvas { x: f64, y: f64, deep: bool },
+    Layer { click: Click, x: f64, y: f64 },
+    Keyboard { row: Option<[f64; 2]> },
+}
+
+/// The right-click menu (FigCraft's), picking what's under the pointer first.
+#[tauri::command(async)]
+fn context_menu(engine: State<'_, Engine>, open: MenuOpen) -> Result<ContextMenu, String> {
+    let mut b = engine.lock()?;
+    match open {
+        MenuOpen::Canvas { x, y, deep } => Ok(b.context_menu_canvas(x, y, deep)),
+        MenuOpen::Layer { click, x, y } => b.context_menu_layer(&click, x, y),
+        MenuOpen::Keyboard { row } => Ok(b.context_menu_keyboard(row)),
+    }
+}
+
+/// Run the right-click menu's item `id`; Paste here pastes at `at` (from the canvas's top-left).
+#[tauri::command(async)]
+fn context_menu_run(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, id: String, at: [f64; 2]) -> Result<(), String> {
+    with(&app, &engine, &kept, |b| b.context_menu_run(&id, at))
+}
+
+/// The right-click menu's Select layer: the picked layer becomes the selection.
+#[tauri::command(async)]
+fn context_menu_select(engine: State<'_, Engine>, id: String) -> Result<(), String> {
+    engine.lock()?.context_menu_select(&id)
 }
 
 /// What the design panel shows for the selection.

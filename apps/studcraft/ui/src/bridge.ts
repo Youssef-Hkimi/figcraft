@@ -343,6 +343,35 @@ export interface LayerClick {
   filter?: string
 }
 
+/** One row of the right-click menu (studcraft-bridge `context_menu/`): `why` says why StudCraft
+ * greys an item FigCraft runs. */
+export type MenuEntry =
+  | { t: "item"; id: string; label: string; shortcut: string; enabled: boolean; why: string | null }
+  | { t: "separator" }
+  | { t: "submenu"; label: string; enabled: boolean; why: string | null; items: MenuEntry[] }
+
+/** A layer under the right-click, for the menu's Select layer list. */
+export interface SelectLayerRow {
+  id: string
+  depth: number
+  name: string
+  locked: boolean
+  checked: boolean
+}
+
+/** The right-click menu as it opens: `at` in logical pixels from the canvas's top-left. */
+export interface ContextMenu {
+  at: [number, number]
+  selectLayer: SelectLayerRow[]
+  items: MenuEntry[]
+}
+
+/** Where the right-click menu opens from (points from the canvas's top-left). */
+export type MenuOpen =
+  | { from: "canvas"; x: number; y: number; deep: boolean }
+  | { from: "layer"; click: LayerClick; x: number; y: number }
+  | { from: "keyboard"; row: [number, number] | null }
+
 /** Rows dropped above (-1), into (0) or below (1) `target`. */
 export interface LayerDrop {
   ids: string[]
@@ -436,6 +465,12 @@ export interface Engine {
    * dialog, several into a folder picked in its folder dialog; what to say after, or `null` when
    * nothing was exported (no file, or the dialog was cancelled). */
   exportDialog(params: { ids: string[] } | { page: true }): Promise<string | null>
+  /** The right-click menu (FigCraft's), picking what's under the pointer first. */
+  contextMenu(open: MenuOpen): Promise<ContextMenu>
+  /** Run a right-click menu item; Paste here pastes at `at` (from the canvas's top-left). */
+  contextMenuRun(id: string, at: [number, number]): Promise<void>
+  /** The menu's Select layer: the picked layer becomes the selection. */
+  contextMenuSelect(id: string): Promise<void>
 }
 
 /** One Actions palette row: `hint` is its shortcut. */
@@ -589,5 +624,8 @@ export function connect(): Engine {
     field: (edit) => invoke("field", { edit }),
     designAct: (section, name, params) => invoke("design_act", { section, name, params }),
     exportDialog: (params) => invoke<string | null>("export_dialog", { params }),
+    contextMenu: (open) => invoke<ContextMenu>("context_menu", { open }),
+    contextMenuRun: (id, at) => invoke("context_menu_run", { id, at }),
+    contextMenuSelect: (id) => invoke("context_menu_select", { id }),
   }
 }

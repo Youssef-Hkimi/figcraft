@@ -12,6 +12,7 @@ import type { LayerRow } from "@/bridge"
 import { Input } from "@/components/ui/input"
 import { loop, onUiRequest, useApp } from "@/app/store"
 import { cn } from "@/lib/utils"
+import { openContextMenu, toCanvas } from "@/features/context-menu"
 import { layerIcon } from "./icons"
 import { PagesSection } from "./PagesSection"
 
@@ -261,6 +262,16 @@ export function LayersPanel() {
           setDrag(null)
         }}
         onKeyDown={onKeyDown}
+        onContextMenu={(e) => {
+          // A right-click on a row opens FigCraft's menu for that row (selected alone if it
+          // wasn't). From the keyboard the engine's `view.contextMenu` opens it at the row.
+          if ((e.target as HTMLElement).closest("input")) return
+          e.preventDefault()
+          const el = (e.target as HTMLElement).closest<HTMLElement>("[data-row-id]")
+          if (e.button !== 2 || !el?.dataset.rowId) return
+          const [x, y] = toCanvas(e.clientX, e.clientY)
+          void openContextMenu({ from: "layer", click: { id: el.dataset.rowId, filter }, x, y }, { x: e.clientX, y: e.clientY }).then(refresh)
+        }}
       >
         {shownRows.map((row, i) => (
           <Row

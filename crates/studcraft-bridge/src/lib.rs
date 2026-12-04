@@ -7,6 +7,8 @@
 //! pointer tools. Both hosts wrap this one type: the Tauri Rust side (way A) and WebAssembly (way B).
 
 mod actions;
+mod clipboard;
+mod context_menu;
 mod control;
 mod design;
 mod file;
@@ -32,6 +34,8 @@ use serde_json::{Value, json};
 use web_time::Instant;
 
 pub use actions::{ActionRow, ActionSection};
+pub use clipboard::{Clipboard, MemoryClipboard};
+pub use context_menu::{ContextMenu, MenuEntry, SelectLayerRow};
 pub use design::{
     Appearance, Design, Effects, Export, FieldEdit, Grids, Header, How, Layout, Modes, Page, Paints, Points, Position, Scale, SectionNode,
     SelectionColors, Shape, Stroke, Typography,
@@ -133,6 +137,12 @@ pub struct Bridge {
     opacity_digit: Option<(u32, Instant)>,
     /// A design panel field being scrubbed (where it began, how far it moved).
     scrub: Option<design::Scrub>,
+    /// The system clipboard (the app's; one in memory until it gives it).
+    clipboard: Box<dyn Clipboard>,
+    /// What Copy last put on the system clipboard, and the engine copy it stood for: a paste
+    /// takes our copied layers only while the clipboard still holds it (FigCraft's `last_copy`).
+    last_copy: Option<String>,
+    last_copy_generation: u64,
 }
 
 impl Default for Bridge {
@@ -164,6 +174,9 @@ impl Bridge {
             toolbar: toolbar::State::default(),
             opacity_digit: None,
             scrub: None,
+            clipboard: Box::new(MemoryClipboard::default()),
+            last_copy: None,
+            last_copy_generation: 0,
         }
     }
 

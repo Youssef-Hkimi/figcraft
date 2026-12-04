@@ -36,9 +36,11 @@ pub struct ActionSection {
     pub rows: Vec<ActionRow>,
 }
 
-/// Whether StudCraft can run `id` from the palette: an engine command (not a plugin's).
+/// Whether StudCraft can run `id` from the palette: an engine command (not a plugin's) or a Copy
+/// as item (FigCraft's palette offers its interface's commands too).
 fn available(id: &str) -> bool {
-    !id.is_empty() && find_command(id).is_some() && !id.starts_with("plugins.") && !id.starts_with("plugin.")
+    let known = find_command(id).is_some() || crate::clipboard::COPY_AS.contains(&id);
+    !id.is_empty() && known && !id.starts_with("plugins.") && !id.starts_with("plugin.")
 }
 
 fn command_row(id: &str, label: &str) -> ActionRow {

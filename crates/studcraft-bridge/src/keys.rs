@@ -26,6 +26,7 @@ fn keymap_name(key: &str) -> String {
         "ArrowUp" => "Up".into(),
         "ArrowDown" => "Down".into(),
         "Escape" => "Esc".into(),
+        "ContextMenu" => "Menu".into(),
         " " => "Space".into(),
         k => k.to_string(),
     }
@@ -100,6 +101,24 @@ impl Bridge {
     /// palette: an interface part's id goes to the interface, a tool StudCraft can't finish yet is
     /// refused with the reason, Open asks for the file first; the rest run in the engine.
     pub(crate) fn invoke(&mut self, id: &str) -> Result<Option<String>, String> {
+        // The system clipboard's part of Copy, Cut, Paste and Copy as (`clipboard.rs`).
+        let clipboard = match id {
+            "edit.copy" | "edit.cut" => Some(self.copy(id)),
+            "edit.paste" => Some(self.paste(None)),
+            "edit.pasteReplace" => Some(self.paste_replace()),
+            _ if crate::clipboard::COPY_AS.contains(&id) => Some(self.copy_as(id)),
+            _ => None,
+        };
+        if let Some(done) = clipboard {
+            done?;
+            return Ok(Some(id.into()));
+        }
+        // A view StudCraft doesn't draw yet (rulers, the pixel grid, the hidden interface) or a mode
+        // it can't show (cropping): said, not toggled unseen.
+        if let Some(why) = crate::context_menu::not_in_studcraft(id) {
+            self.note(why);
+            return Ok(None);
+        }
         // A key for the interface's own part (Actions, a panel, a dialog): the interface does it,
         // or says it isn't in StudCraft yet.
         if find_command(id).is_none() {
