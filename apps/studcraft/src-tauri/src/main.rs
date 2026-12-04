@@ -186,7 +186,8 @@ fn examples() -> Vec<Example> {
 }
 
 /// The StudCraft files in the `examples` folder beside the app, named after the file ("shop" is
-/// "Shop (example)"); `None` without that folder.
+/// "Shop (example)"); `None` without that folder or without design files in it (a developer's
+/// build has Cargo's own, empty `examples` folder there).
 fn shipped_examples() -> Option<Vec<Example>> {
     let dir = std::env::current_exe().ok()?.parent()?.join("examples");
     let mut found: Vec<Example> = std::fs::read_dir(dir)
@@ -201,7 +202,8 @@ fn shipped_examples() -> Option<Vec<Example>> {
         })
         .collect();
     found.sort_by(|a, b| a.name.cmp(&b.name));
-    Some(found)
+    // An empty folder is Cargo's `target/<profile>/examples`, not a shipped one.
+    (!found.is_empty()).then_some(found)
 }
 
 #[tauri::command(async)]
