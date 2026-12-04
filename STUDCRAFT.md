@@ -65,6 +65,14 @@ Project context outside this repo: `D:\StudCraft\vault` (brief: `Briefs/Beta bri
 |---|---|---|
 | `crates/studcraft-core` | L2 | `REGISTRY` (feature list, empty in phase 1), `studcraft.toml` loading (`Settings`, `hidden`), `search_roots` |
 | `crates/studcraft-skills` | L2 | Loads `skills/*/SKILL.md` and `rules/*.md` (frontmatter only; text on request); logic of the `studcraft.skills.*` commands |
+| `crates/studcraft-export` | L2 | FigCraft frame → Roblox instance tree (`tree.rs`, `convert.rs`), printed as a Luau build script (`luau.rs`) or plugin JSON (`json.rs`); logic of `studcraft.export.roblox` |
+
+Roblox export: the root frame becomes a ScreenGui with a centred Frame (fits 92%x90% of the screen,
+keeps its aspect, never past design size); children are Scale relative to their parent; names
+ending in `Button`/`Tab` become TextButtons; auto layout → UIListLayout + UIPadding; text with a drop
+shadow → holder Frame with `Shadow` + `Text`; effects, vectors and masks are reported as warnings.
+Studio side: `studio-plugin/` (README there) builds the JSON in StarterGui; agents can run `code`
+with the Roblox Studio MCP `execute_luau` instead. Example: `studio-plugin/examples/shop/`.
 
 Skills and rules (no code change to add one): `skills/<name>/SKILL.md` (+ optional
 `references/*.md`), `rules/<name>.md`. Frontmatter: `name` (= folder/file name), `description`,
@@ -80,15 +88,16 @@ Settings file: `$STUDCRAFT_TOML`, else the first `studcraft.toml` found the same
 | `studcraft.skills.list` | `{kind?, applies_to?, include_disabled?}` | `{root, items: [frontmatter + file], warnings}` |
 | `studcraft.skills.get` | `{name, kind?, reference?}` | the entry with `text` and `references`, or one reference's `text` |
 | `studcraft.skills.reload` | `{}` | `{loaded, warnings}` |
+| `studcraft.export.roblox` | `{id?, format?: luau\|json\|both, assets?: {imageHash: assetId}, gui?}` | `{gui, objects, code?, json?, warnings}` |
 
 Try it headless: `cargo run -p figcraft-cli -- commands` lists them (see `docs/mcp.md` to call one).
 
 ## STUDCRAFT hooks in FigCraft files
 | File | Hook |
 |---|---|
-| `Cargo.toml` | `[workspace.dependencies]`: `studcraft-core`, `studcraft-skills` paths |
+| `Cargo.toml` | `[workspace.dependencies]`: `studcraft-core`, `studcraft-skills`, `studcraft-export` paths |
 | `xtask/src/layers.rs` | `STUDCRAFT` layer table + one `layer.extend` line; `same_layer_ok` skills → core |
-| `crates/engine/Cargo.toml` | depends on `studcraft-skills` |
+| `crates/engine/Cargo.toml` | depends on `studcraft-skills`, `studcraft-export` |
 | `crates/engine/src/lib.rs` | `mod studcraft;` |
 | `crates/engine/src/cmd.rs` | `list.extend(crate::studcraft::specs());` in the registry |
 | `crates/engine/src/studcraft.rs` | new file: the command adapter (StudCraft-owned) |
@@ -98,7 +107,7 @@ Try it headless: `cargo run -p figcraft-cli -- commands` lists them (see `docs/m
 | `CLAUDE.md`, `AGENTS.md` | "StudCraft" section at the top: read this file first |
 
 ## Current phase
-Phase 1 (fork, run, foundation): see `docs/plan-phase-1.md`. Do not start phase 2 without the owner.
+Phase 2 (prove the Roblox export): see `docs/plan-phase-2.md`. Do not start phase 3 without the owner.
 
 ## Progress log
 - 2026-12-04: forked at the frozen base; Rust and MSVC installed on D:; phase 1 plan; core and
@@ -107,3 +116,9 @@ Phase 1 (fork, run, foundation): see `docs/plan-phase-1.md`. Do not start phase 
   example skill and rule in the running app; `cargo xtask ci` passes (7648 tests) after pinning
   craft-fonts and one Windows test fix. Run ci with `CARGO_BUILD_JOBS=6` here: 16 jobs ran out of
   memory (Windows error 1450). nextest is not installed (ci falls back to `cargo test`).
+- 2026-12-04: phase 2: `studcraft-export` crate and `studcraft.export.roblox` (Luau + JSON),
+  `studio-plugin/` (Import GUI, GUI classes only), shop example designed through `figcraft-cli run`.
+  Built in Studio: 184 objects, 0 skipped; fits PC, Xbox, iPhone 17 Pro and Galaxy A16 landscape.
+  Lesson: Roblox `TextScaled` text needs `TextWrapped` on, or it renders tiny when built off-screen.
+  Phone close button is 34-38 px (house rule wants 44): a design-side fix, not the exporter's.
+  `cargo xtask ci` passes (7660 tests).

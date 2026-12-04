@@ -3025,6 +3025,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "studcraft-export",
  "studcraft-skills",
  "tar",
  "thiserror 2.0.21",
@@ -7072,6 +7073,16 @@ dependencies = [
  "log",
  "serde",
  "toml",
+]
+
+[[package]]
+name = "studcraft-export"
+version = "0.19.0"
+dependencies = [
+ "figcraft-color",
+ "figcraft-doc",
+ "figcraft-geom",
+ "serde_json",
 ]
 
 [[package]]

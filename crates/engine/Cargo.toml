@@ -27,6 +27,7 @@ craft-control = { workspace = true }
 figcraft-plugin = { workspace = true }
 # STUDCRAFT: the studcraft.* commands (crates/engine/src/studcraft.rs).
 studcraft-skills = { workspace = true }
+studcraft-export = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # `clock`: the local UTC offset handed to plugins (craft-i18n already enables it, wasmbind too).

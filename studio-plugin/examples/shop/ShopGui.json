@@ -1,0 +1,4662 @@
+{
+ "format": "studcraft.roblox-gui",
+ "gui": {
+  "children": [
+   {
+    "children": [
+     {
+      "children": [],
+      "class": "UIAspectRatioConstraint",
+      "name": "AspectRatio",
+      "props": {
+       "AspectRatio": 1.5571
+      }
+     },
+     {
+      "children": [],
+      "class": "UISizeConstraint",
+      "name": "DesignSize",
+      "props": {
+       "MaxSize": [
+        "Vector2",
+        900.0,
+        578.0
+       ]
+      }
+     },
+     {
+      "children": [
+       {
+        "children": [],
+        "class": "UIStroke",
+        "name": "Stroke",
+        "props": {
+         "ApplyStrokeMode": [
+          "Enum",
+          "ApplyStrokeMode",
+          "Border"
+         ],
+         "BorderStrokePosition": [
+          "Enum",
+          "BorderStrokePosition",
+          "Outer"
+         ],
+         "Color": [
+          "Color3",
+          0.0,
+          0.0,
+          0.0
+         ],
+         "LineJoinMode": [
+          "Enum",
+          "LineJoinMode",
+          "Miter"
+         ],
+         "Thickness": 5.0
+        }
+       }
+      ],
+      "class": "Frame",
+      "name": "Body",
+      "props": {
+       "BackgroundColor3": [
+        "Color3",
+        0.0,
+        0.0,
+        0.0
+       ],
+       "BackgroundTransparency": 0.62,
+       "BorderSizePixel": 0.0,
+       "Size": [
+        "UDim2",
+        1.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "ZIndex": 1.0
+      }
+     },
+     {
+      "children": [
+       {
+        "children": [],
+        "class": "Frame",
+        "name": "Lip",
+        "props": {
+         "BackgroundColor3": [
+          "Color3",
+          0.6039,
+          0.3922,
+          0.0
+         ],
+         "BorderSizePixel": 0.0,
+         "Position": [
+          "UDim2",
+          0.0,
+          0.0,
+          0.0568,
+          0.0
+         ],
+         "Size": [
+          "UDim2",
+          1.0,
+          0.0,
+          0.9432,
+          0.0
+         ],
+         "ZIndex": 1.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "UIGradient",
+          "name": "Gradient",
+          "props": {
+           "Color": [
+            "ColorSequence",
+            [
+             0.0,
+             1.0,
+             0.9137,
+             0.1569
+            ],
+            [
+             1.0,
+             0.9608,
+             0.7216,
+             0.0
+            ]
+           ],
+           "Rotation": 90.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "Main",
+        "props": {
+         "BackgroundColor3": [
+          "Color3",
+          1.0,
+          1.0,
+          1.0
+         ],
+         "BorderSizePixel": 0.0,
+         "Size": [
+          "UDim2",
+          1.0,
+          0.0,
+          0.9432,
+          0.0
+         ],
+         "ZIndex": 2.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "UIStroke",
+          "name": "Stroke",
+          "props": {
+           "ApplyStrokeMode": [
+            "Enum",
+            "ApplyStrokeMode",
+            "Border"
+           ],
+           "BorderStrokePosition": [
+            "Enum",
+            "BorderStrokePosition",
+            "Inner"
+           ],
+           "Color": [
+            "Color3",
+            1.0,
+            0.9608,
+            0.6039
+           ],
+           "LineJoinMode": [
+            "Enum",
+            "LineJoinMode",
+            "Miter"
+           ],
+           "Thickness": 2.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "Rim",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Position": [
+          "UDim2",
+          0.0017,
+          0.0,
+          0.017,
+          0.0
+         ],
+         "Size": [
+          "UDim2",
+          0.9967,
+          0.0,
+          0.9261,
+          0.0
+         ],
+         "ZIndex": 3.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "UIStroke",
+          "name": "Stroke",
+          "props": {
+           "ApplyStrokeMode": [
+            "Enum",
+            "ApplyStrokeMode",
+            "Border"
+           ],
+           "BorderStrokePosition": [
+            "Enum",
+            "BorderStrokePosition",
+            "Center"
+           ],
+           "Color": [
+            "Color3",
+            0.0,
+            0.0,
+            0.0
+           ],
+           "LineJoinMode": [
+            "Enum",
+            "LineJoinMode",
+            "Miter"
+           ],
+           "Thickness": 3.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "Outline",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Size": [
+          "UDim2",
+          1.0,
+          0.0,
+          1.0,
+          0.0
+         ],
+         "ZIndex": 4.0
+        }
+       },
+       {
+        "children": [],
+        "class": "ImageLabel",
+        "name": "Icon",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Image": "rbxassetid://84689659519755",
+         "Position": [
+          "UDim2",
+          0.0133,
+          0.0,
+          0.0909,
+          0.0
+         ],
+         "ScaleType": [
+          "Enum",
+          "ScaleType",
+          "Fit"
+         ],
+         "Size": [
+          "UDim2",
+          0.0767,
+          0.0,
+          0.7841,
+          0.0
+         ],
+         "ZIndex": 5.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UITextSizeConstraint",
+            "name": "TextSize",
+            "props": {
+             "MaxTextSize": 50.0
+            }
+           },
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Contextual"
+             ],
+             "Color": [
+              "Color3",
+              0.0,
+              0.0,
+              0.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Round"
+             ],
+             "Thickness": 2.6
+            }
+           }
+          ],
+          "class": "TextLabel",
+          "name": "Shadow",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "FontFace": [
+            "Font",
+            "FredokaOne",
+            "SemiBold",
+            "Normal"
+           ],
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.0459,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "Text": "Shop",
+           "TextColor3": [
+            "Color3",
+            0.0,
+            0.0,
+            0.0
+           ],
+           "TextScaled": true,
+           "TextWrapped": true,
+           "TextXAlignment": [
+            "Enum",
+            "TextXAlignment",
+            "Left"
+           ],
+           "TextYAlignment": [
+            "Enum",
+            "TextYAlignment",
+            "Top"
+           ],
+           "ZIndex": 1.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UITextSizeConstraint",
+            "name": "TextSize",
+            "props": {
+             "MaxTextSize": 50.0
+            }
+           },
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Contextual"
+             ],
+             "Color": [
+              "Color3",
+              0.0,
+              0.0,
+              0.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Round"
+             ],
+             "Thickness": 2.6
+            }
+           }
+          ],
+          "class": "TextLabel",
+          "name": "Text",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "FontFace": [
+            "Font",
+            "FredokaOne",
+            "SemiBold",
+            "Normal"
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "Text": "Shop",
+           "TextColor3": [
+            "Color3",
+            1.0,
+            1.0,
+            1.0
+           ],
+           "TextScaled": true,
+           "TextWrapped": true,
+           "TextXAlignment": [
+            "Enum",
+            "TextXAlignment",
+            "Left"
+           ],
+           "TextYAlignment": [
+            "Enum",
+            "TextYAlignment",
+            "Top"
+           ],
+           "ZIndex": 2.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "Title",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Position": [
+          "UDim2",
+          0.1022,
+          0.0,
+          0.125,
+          0.0
+         ],
+         "Size": [
+          "UDim2",
+          0.1233,
+          0.0,
+          0.6932,
+          0.0
+         ],
+         "ZIndex": 6.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "Frame",
+          "name": "Lip",
+          "props": {
+           "BackgroundColor3": [
+            "Color3",
+            0.4784,
+            0.0,
+            0.0
+           ],
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.0615,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9385,
+            0.0
+           ],
+           "ZIndex": 1.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIGradient",
+            "name": "Gradient",
+            "props": {
+             "Color": [
+              "ColorSequence",
+              [
+               0.0,
+               1.0,
+               0.0,
+               0.0
+              ],
+              [
+               1.0,
+               0.6745,
+               0.0,
+               0.0
+              ]
+             ],
+             "Rotation": 90.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Main",
+          "props": {
+           "BackgroundColor3": [
+            "Color3",
+            1.0,
+            1.0,
+            1.0
+           ],
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9385,
+            0.0
+           ],
+           "ZIndex": 2.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Border"
+             ],
+             "BorderStrokePosition": [
+              "Enum",
+              "BorderStrokePosition",
+              "Inner"
+             ],
+             "Color": [
+              "Color3",
+              0.9529,
+              0.9686,
+              1.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Miter"
+             ],
+             "Thickness": 2.0,
+             "Transparency": 0.749
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Rim",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0234,
+            0.0,
+            0.0231,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            0.9531,
+            0.0,
+            0.9154,
+            0.0
+           ],
+           "ZIndex": 3.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Border"
+             ],
+             "BorderStrokePosition": [
+              "Enum",
+              "BorderStrokePosition",
+              "Center"
+             ],
+             "Color": [
+              "Color3",
+              0.0,
+              0.0,
+              0.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Miter"
+             ],
+             "Thickness": 3.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Outline",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "ZIndex": 4.0
+          }
+         },
+         {
+          "children": [],
+          "class": "ImageLabel",
+          "name": "XIcon",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Image": "rbxassetid://97490880196572",
+           "Position": [
+            "UDim2",
+            0.1094,
+            0.0,
+            0.0923,
+            0.0
+           ],
+           "ScaleType": [
+            "Enum",
+            "ScaleType",
+            "Fit"
+           ],
+           "Size": [
+            "UDim2",
+            0.7813,
+            0.0,
+            0.7692,
+            0.0
+           ],
+           "ZIndex": 5.0
+          }
+         }
+        ],
+        "class": "TextButton",
+        "name": "CloseButton",
+        "props": {
+         "AutoButtonColor": false,
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Position": [
+          "UDim2",
+          0.9122,
+          0.0,
+          0.1023,
+          0.0
+         ],
+         "Size": [
+          "UDim2",
+          0.0711,
+          0.0,
+          0.7386,
+          0.0
+         ],
+         "Text": "",
+         "ZIndex": 7.0
+        }
+       }
+      ],
+      "class": "Frame",
+      "name": "Header",
+      "props": {
+       "BackgroundTransparency": 1.0,
+       "BorderSizePixel": 0.0,
+       "Size": [
+        "UDim2",
+        1.0,
+        0.0,
+        0.1522,
+        0.0
+       ],
+       "ZIndex": 2.0
+      }
+     },
+     {
+      "children": [
+       {
+        "children": [],
+        "class": "UIListLayout",
+        "name": "List",
+        "props": {
+         "FillDirection": [
+          "Enum",
+          "FillDirection",
+          "Horizontal"
+         ],
+         "HorizontalAlignment": [
+          "Enum",
+          "HorizontalAlignment",
+          "Left"
+         ],
+         "Padding": [
+          "UDim",
+          0.0187,
+          0.0
+         ],
+         "SortOrder": [
+          "Enum",
+          "SortOrder",
+          "LayoutOrder"
+         ],
+         "VerticalAlignment": [
+          "Enum",
+          "VerticalAlignment",
+          "Top"
+         ]
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "Frame",
+          "name": "Lip",
+          "props": {
+           "BackgroundColor3": [
+            "Color3",
+            0.302,
+            0.1686,
+            0.6
+           ],
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.0467,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9533,
+            0.0
+           ],
+           "ZIndex": 1.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIGradient",
+            "name": "Gradient",
+            "props": {
+             "Color": [
+              "ColorSequence",
+              [
+               0.0,
+               0.6157,
+               0.2353,
+               1.0
+              ],
+              [
+               1.0,
+               0.5647,
+               0.3843,
+               1.0
+              ]
+             ],
+             "Rotation": 90.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Main",
+          "props": {
+           "BackgroundColor3": [
+            "Color3",
+            1.0,
+            1.0,
+            1.0
+           ],
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9533,
+            0.0
+           ],
+           "ZIndex": 2.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Border"
+             ],
+             "BorderStrokePosition": [
+              "Enum",
+              "BorderStrokePosition",
+              "Inner"
+             ],
+             "Color": [
+              "Color3",
+              0.9529,
+              0.9686,
+              1.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Miter"
+             ],
+             "Thickness": 3.0,
+             "Transparency": 0.749
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Rim",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0109,
+            0.0,
+            0.01,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            0.9782,
+            0.0,
+            0.9433,
+            0.0
+           ],
+           "ZIndex": 3.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Border"
+             ],
+             "BorderStrokePosition": [
+              "Enum",
+              "BorderStrokePosition",
+              "Center"
+             ],
+             "Color": [
+              "Color3",
+              0.1686,
+              0.0,
+              0.4588
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Miter"
+             ],
+             "Thickness": 6.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Outline",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "ZIndex": 4.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIListLayout",
+            "name": "List",
+            "props": {
+             "FillDirection": [
+              "Enum",
+              "FillDirection",
+              "Horizontal"
+             ],
+             "HorizontalAlignment": [
+              "Enum",
+              "HorizontalAlignment",
+              "Center"
+             ],
+             "Padding": [
+              "UDim",
+              0.0291,
+              0.0
+             ],
+             "SortOrder": [
+              "Enum",
+              "SortOrder",
+              "LayoutOrder"
+             ],
+             "VerticalAlignment": [
+              "Enum",
+              "VerticalAlignment",
+              "Center"
+             ]
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Content",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9533,
+            0.0
+           ],
+           "ZIndex": 5.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UITextSizeConstraint",
+              "name": "TextSize",
+              "props": {
+               "MaxTextSize": 30.0
+              }
+             },
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Contextual"
+               ],
+               "Color": [
+                "Color3",
+                0.0,
+                0.0,
+                0.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Round"
+               ],
+               "Thickness": 2.1
+              }
+             }
+            ],
+            "class": "TextLabel",
+            "name": "Shadow",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "FontFace": [
+              "Font",
+              "FredokaOne",
+              "SemiBold",
+              "Normal"
+             ],
+             "Position": [
+              "UDim2",
+              0.0,
+              0.0,
+              0.0556,
+              0.0
+             ],
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              1.0,
+              0.0
+             ],
+             "Text": "500 Gems",
+             "TextColor3": [
+              "Color3",
+              0.0,
+              0.0,
+              0.0
+             ],
+             "TextScaled": true,
+             "TextWrapped": true,
+             "TextXAlignment": [
+              "Enum",
+              "TextXAlignment",
+              "Center"
+             ],
+             "TextYAlignment": [
+              "Enum",
+              "TextYAlignment",
+              "Top"
+             ],
+             "ZIndex": 1.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UITextSizeConstraint",
+              "name": "TextSize",
+              "props": {
+               "MaxTextSize": 30.0
+              }
+             },
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Contextual"
+               ],
+               "Color": [
+                "Color3",
+                0.0,
+                0.0,
+                0.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Round"
+               ],
+               "Thickness": 2.1
+              }
+             }
+            ],
+            "class": "TextLabel",
+            "name": "Text",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "FontFace": [
+              "Font",
+              "FredokaOne",
+              "SemiBold",
+              "Normal"
+             ],
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              1.0,
+              0.0
+             ],
+             "Text": "500 Gems",
+             "TextColor3": [
+              "Color3",
+              1.0,
+              1.0,
+              1.0
+             ],
+             "TextScaled": true,
+             "TextWrapped": true,
+             "TextXAlignment": [
+              "Enum",
+              "TextXAlignment",
+              "Center"
+             ],
+             "TextYAlignment": [
+              "Enum",
+              "TextYAlignment",
+              "Top"
+             ],
+             "ZIndex": 2.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Title",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.06,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.12,
+            0.0
+           ],
+           "ZIndex": 6.0
+          }
+         },
+         {
+          "children": [],
+          "class": "ImageLabel",
+          "name": "Icon",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Image": "rbxassetid://101405270044062",
+           "Position": [
+            "UDim2",
+            0.2816,
+            0.0,
+            0.2067,
+            0.0
+           ],
+           "ScaleType": [
+            "Enum",
+            "ScaleType",
+            "Fit"
+           ],
+           "Size": [
+            "UDim2",
+            0.4369,
+            0.0,
+            0.4,
+            0.0
+           ],
+           "ZIndex": 7.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "Frame",
+            "name": "Lip",
+            "props": {
+             "BackgroundColor3": [
+              "Color3",
+              0.0,
+              0.3922,
+              0.0588
+             ],
+             "BorderSizePixel": 0.0,
+             "Position": [
+              "UDim2",
+              0.0,
+              0.0,
+              0.0658,
+              0.0
+             ],
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              0.9342,
+              0.0
+             ],
+             "ZIndex": 1.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIGradient",
+              "name": "Gradient",
+              "props": {
+               "Color": [
+                "ColorSequence",
+                [
+                 0.0,
+                 0.2941,
+                 1.0,
+                 0.0
+                ],
+                [
+                 1.0,
+                 0.2471,
+                 0.7843,
+                 0.0
+                ]
+               ],
+               "Rotation": 90.0
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Main",
+            "props": {
+             "BackgroundColor3": [
+              "Color3",
+              1.0,
+              1.0,
+              1.0
+             ],
+             "BorderSizePixel": 0.0,
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              0.9342,
+              0.0
+             ],
+             "ZIndex": 2.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Border"
+               ],
+               "BorderStrokePosition": [
+                "Enum",
+                "BorderStrokePosition",
+                "Inner"
+               ],
+               "Color": [
+                "Color3",
+                0.9529,
+                0.9686,
+                1.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Miter"
+               ],
+               "Thickness": 2.0,
+               "Transparency": 0.749
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Rim",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "Position": [
+              "UDim2",
+              0.0071,
+              0.0,
+              0.0226,
+              0.0
+             ],
+             "Size": [
+              "UDim2",
+              0.9859,
+              0.0,
+              0.9117,
+              0.0
+             ],
+             "ZIndex": 3.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Border"
+               ],
+               "BorderStrokePosition": [
+                "Enum",
+                "BorderStrokePosition",
+                "Center"
+               ],
+               "Color": [
+                "Color3",
+                0.0392,
+                0.2,
+                0.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Miter"
+               ],
+               "Thickness": 3.43
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Outline",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              1.0,
+              0.0
+             ],
+             "ZIndex": 4.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIListLayout",
+              "name": "List",
+              "props": {
+               "FillDirection": [
+                "Enum",
+                "FillDirection",
+                "Horizontal"
+               ],
+               "HorizontalAlignment": [
+                "Enum",
+                "HorizontalAlignment",
+                "Center"
+               ],
+               "Padding": [
+                "UDim",
+                0.033,
+                0.0
+               ],
+               "SortOrder": [
+                "Enum",
+                "SortOrder",
+                "LayoutOrder"
+               ],
+               "VerticalAlignment": [
+                "Enum",
+                "VerticalAlignment",
+                "Center"
+               ]
+              }
+             },
+             {
+              "children": [],
+              "class": "ImageLabel",
+              "name": "Robux",
+              "props": {
+               "BackgroundTransparency": 1.0,
+               "BorderSizePixel": 0.0,
+               "Image": "rbxassetid://97839498145995",
+               "LayoutOrder": 1.0,
+               "ScaleType": [
+                "Enum",
+                "ScaleType",
+                "Fit"
+               ],
+               "Size": [
+                "UDim2",
+                0.206,
+                0.0,
+                0.7042,
+                0.0
+               ],
+               "ZIndex": 1.0
+              }
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [],
+                  "class": "UITextSizeConstraint",
+                  "name": "TextSize",
+                  "props": {
+                   "MaxTextSize": 47.0
+                  }
+                 },
+                 {
+                  "children": [],
+                  "class": "UIStroke",
+                  "name": "Stroke",
+                  "props": {
+                   "ApplyStrokeMode": [
+                    "Enum",
+                    "ApplyStrokeMode",
+                    "Contextual"
+                   ],
+                   "Color": [
+                    "Color3",
+                    0.0,
+                    0.0,
+                    0.0
+                   ],
+                   "LineJoinMode": [
+                    "Enum",
+                    "LineJoinMode",
+                    "Round"
+                   ],
+                   "Thickness": 3.3
+                  }
+                 }
+                ],
+                "class": "TextLabel",
+                "name": "Shadow",
+                "props": {
+                 "BackgroundTransparency": 1.0,
+                 "BorderSizePixel": 0.0,
+                 "FontFace": [
+                  "Font",
+                  "FredokaOne",
+                  "SemiBold",
+                  "Normal"
+                 ],
+                 "Position": [
+                  "UDim2",
+                  0.0,
+                  0.0,
+                  0.0526,
+                  0.0
+                 ],
+                 "Size": [
+                  "UDim2",
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0
+                 ],
+                 "Text": "49",
+                 "TextColor3": [
+                  "Color3",
+                  0.0,
+                  0.0,
+                  0.0
+                 ],
+                 "TextScaled": true,
+                 "TextWrapped": true,
+                 "TextXAlignment": [
+                  "Enum",
+                  "TextXAlignment",
+                  "Left"
+                 ],
+                 "TextYAlignment": [
+                  "Enum",
+                  "TextYAlignment",
+                  "Top"
+                 ],
+                 "ZIndex": 1.0
+                }
+               },
+               {
+                "children": [
+                 {
+                  "children": [],
+                  "class": "UITextSizeConstraint",
+                  "name": "TextSize",
+                  "props": {
+                   "MaxTextSize": 47.0
+                  }
+                 },
+                 {
+                  "children": [],
+                  "class": "UIStroke",
+                  "name": "Stroke",
+                  "props": {
+                   "ApplyStrokeMode": [
+                    "Enum",
+                    "ApplyStrokeMode",
+                    "Contextual"
+                   ],
+                   "Color": [
+                    "Color3",
+                    0.0,
+                    0.0,
+                    0.0
+                   ],
+                   "LineJoinMode": [
+                    "Enum",
+                    "LineJoinMode",
+                    "Round"
+                   ],
+                   "Thickness": 3.3
+                  }
+                 }
+                ],
+                "class": "TextLabel",
+                "name": "Text",
+                "props": {
+                 "BackgroundTransparency": 1.0,
+                 "BorderSizePixel": 0.0,
+                 "FontFace": [
+                  "Font",
+                  "FredokaOne",
+                  "SemiBold",
+                  "Normal"
+                 ],
+                 "Size": [
+                  "UDim2",
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0
+                 ],
+                 "Text": "49",
+                 "TextColor3": [
+                  "Color3",
+                  1.0,
+                  1.0,
+                  1.0
+                 ],
+                 "TextScaled": true,
+                 "TextWrapped": true,
+                 "TextXAlignment": [
+                  "Enum",
+                  "TextXAlignment",
+                  "Left"
+                 ],
+                 "TextYAlignment": [
+                  "Enum",
+                  "TextYAlignment",
+                  "Top"
+                 ],
+                 "ZIndex": 2.0
+                }
+               }
+              ],
+              "class": "Frame",
+              "name": "Label",
+              "props": {
+               "BackgroundTransparency": 1.0,
+               "BorderSizePixel": 0.0,
+               "LayoutOrder": 2.0,
+               "Size": [
+                "UDim2",
+                0.2102,
+                0.0,
+                0.8028,
+                0.0
+               ],
+               "ZIndex": 2.0
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Content",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "ClipsDescendants": true,
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              0.9342,
+              0.0
+             ],
+             "ZIndex": 5.0
+            }
+           }
+          ],
+          "class": "TextButton",
+          "name": "BuyGemsButton",
+          "props": {
+           "AutoButtonColor": false,
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0583,
+            0.0,
+            0.6467,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            0.8835,
+            0.0,
+            0.2533,
+            0.0
+           ],
+           "Text": "",
+           "ZIndex": 8.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "GemsCard",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "LayoutOrder": 1.0,
+         "Size": [
+          "UDim2",
+          0.3209,
+          0.0,
+          1.0,
+          0.0
+         ],
+         "ZIndex": 1.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "Frame",
+          "name": "Lip",
+          "props": {
+           "BackgroundColor3": [
+            "Color3",
+            0.302,
+            0.1686,
+            0.6
+           ],
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.0467,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9533,
+            0.0
+           ],
+           "ZIndex": 1.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIGradient",
+            "name": "Gradient",
+            "props": {
+             "Color": [
+              "ColorSequence",
+              [
+               0.0,
+               0.6157,
+               0.2353,
+               1.0
+              ],
+              [
+               1.0,
+               0.5647,
+               0.3843,
+               1.0
+              ]
+             ],
+             "Rotation": 90.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Main",
+          "props": {
+           "BackgroundColor3": [
+            "Color3",
+            1.0,
+            1.0,
+            1.0
+           ],
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9533,
+            0.0
+           ],
+           "ZIndex": 2.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Border"
+             ],
+             "BorderStrokePosition": [
+              "Enum",
+              "BorderStrokePosition",
+              "Inner"
+             ],
+             "Color": [
+              "Color3",
+              0.9529,
+              0.9686,
+              1.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Miter"
+             ],
+             "Thickness": 3.0,
+             "Transparency": 0.749
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Rim",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0109,
+            0.0,
+            0.01,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            0.9782,
+            0.0,
+            0.9433,
+            0.0
+           ],
+           "ZIndex": 3.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Border"
+             ],
+             "BorderStrokePosition": [
+              "Enum",
+              "BorderStrokePosition",
+              "Center"
+             ],
+             "Color": [
+              "Color3",
+              0.1686,
+              0.0,
+              0.4588
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Miter"
+             ],
+             "Thickness": 6.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Outline",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "ZIndex": 4.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIListLayout",
+            "name": "List",
+            "props": {
+             "FillDirection": [
+              "Enum",
+              "FillDirection",
+              "Horizontal"
+             ],
+             "HorizontalAlignment": [
+              "Enum",
+              "HorizontalAlignment",
+              "Center"
+             ],
+             "Padding": [
+              "UDim",
+              0.0291,
+              0.0
+             ],
+             "SortOrder": [
+              "Enum",
+              "SortOrder",
+              "LayoutOrder"
+             ],
+             "VerticalAlignment": [
+              "Enum",
+              "VerticalAlignment",
+              "Center"
+             ]
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Content",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9533,
+            0.0
+           ],
+           "ZIndex": 5.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UITextSizeConstraint",
+              "name": "TextSize",
+              "props": {
+               "MaxTextSize": 30.0
+              }
+             },
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Contextual"
+               ],
+               "Color": [
+                "Color3",
+                0.0,
+                0.0,
+                0.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Round"
+               ],
+               "Thickness": 2.1
+              }
+             }
+            ],
+            "class": "TextLabel",
+            "name": "Shadow",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "FontFace": [
+              "Font",
+              "FredokaOne",
+              "SemiBold",
+              "Normal"
+             ],
+             "Position": [
+              "UDim2",
+              0.0,
+              0.0,
+              0.0556,
+              0.0
+             ],
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              1.0,
+              0.0
+             ],
+             "Text": "$10K Cash",
+             "TextColor3": [
+              "Color3",
+              0.0,
+              0.0,
+              0.0
+             ],
+             "TextScaled": true,
+             "TextWrapped": true,
+             "TextXAlignment": [
+              "Enum",
+              "TextXAlignment",
+              "Center"
+             ],
+             "TextYAlignment": [
+              "Enum",
+              "TextYAlignment",
+              "Top"
+             ],
+             "ZIndex": 1.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UITextSizeConstraint",
+              "name": "TextSize",
+              "props": {
+               "MaxTextSize": 30.0
+              }
+             },
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Contextual"
+               ],
+               "Color": [
+                "Color3",
+                0.0,
+                0.0,
+                0.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Round"
+               ],
+               "Thickness": 2.1
+              }
+             }
+            ],
+            "class": "TextLabel",
+            "name": "Text",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "FontFace": [
+              "Font",
+              "FredokaOne",
+              "SemiBold",
+              "Normal"
+             ],
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              1.0,
+              0.0
+             ],
+             "Text": "$10K Cash",
+             "TextColor3": [
+              "Color3",
+              1.0,
+              1.0,
+              1.0
+             ],
+             "TextScaled": true,
+             "TextWrapped": true,
+             "TextXAlignment": [
+              "Enum",
+              "TextXAlignment",
+              "Center"
+             ],
+             "TextYAlignment": [
+              "Enum",
+              "TextYAlignment",
+              "Top"
+             ],
+             "ZIndex": 2.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Title",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.06,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.12,
+            0.0
+           ],
+           "ZIndex": 6.0
+          }
+         },
+         {
+          "children": [],
+          "class": "ImageLabel",
+          "name": "Icon",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Image": "rbxassetid://130227283140562",
+           "Position": [
+            "UDim2",
+            0.2816,
+            0.0,
+            0.2067,
+            0.0
+           ],
+           "ScaleType": [
+            "Enum",
+            "ScaleType",
+            "Fit"
+           ],
+           "Size": [
+            "UDim2",
+            0.4369,
+            0.0,
+            0.4,
+            0.0
+           ],
+           "ZIndex": 7.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "Frame",
+            "name": "Lip",
+            "props": {
+             "BackgroundColor3": [
+              "Color3",
+              0.0,
+              0.3922,
+              0.0588
+             ],
+             "BorderSizePixel": 0.0,
+             "Position": [
+              "UDim2",
+              0.0,
+              0.0,
+              0.0658,
+              0.0
+             ],
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              0.9342,
+              0.0
+             ],
+             "ZIndex": 1.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIGradient",
+              "name": "Gradient",
+              "props": {
+               "Color": [
+                "ColorSequence",
+                [
+                 0.0,
+                 0.2941,
+                 1.0,
+                 0.0
+                ],
+                [
+                 1.0,
+                 0.2471,
+                 0.7843,
+                 0.0
+                ]
+               ],
+               "Rotation": 90.0
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Main",
+            "props": {
+             "BackgroundColor3": [
+              "Color3",
+              1.0,
+              1.0,
+              1.0
+             ],
+             "BorderSizePixel": 0.0,
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              0.9342,
+              0.0
+             ],
+             "ZIndex": 2.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Border"
+               ],
+               "BorderStrokePosition": [
+                "Enum",
+                "BorderStrokePosition",
+                "Inner"
+               ],
+               "Color": [
+                "Color3",
+                0.9529,
+                0.9686,
+                1.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Miter"
+               ],
+               "Thickness": 2.0,
+               "Transparency": 0.749
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Rim",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "Position": [
+              "UDim2",
+              0.0071,
+              0.0,
+              0.0226,
+              0.0
+             ],
+             "Size": [
+              "UDim2",
+              0.9859,
+              0.0,
+              0.9117,
+              0.0
+             ],
+             "ZIndex": 3.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Border"
+               ],
+               "BorderStrokePosition": [
+                "Enum",
+                "BorderStrokePosition",
+                "Center"
+               ],
+               "Color": [
+                "Color3",
+                0.0392,
+                0.2,
+                0.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Miter"
+               ],
+               "Thickness": 3.43
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Outline",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              1.0,
+              0.0
+             ],
+             "ZIndex": 4.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIListLayout",
+              "name": "List",
+              "props": {
+               "FillDirection": [
+                "Enum",
+                "FillDirection",
+                "Horizontal"
+               ],
+               "HorizontalAlignment": [
+                "Enum",
+                "HorizontalAlignment",
+                "Center"
+               ],
+               "Padding": [
+                "UDim",
+                0.033,
+                0.0
+               ],
+               "SortOrder": [
+                "Enum",
+                "SortOrder",
+                "LayoutOrder"
+               ],
+               "VerticalAlignment": [
+                "Enum",
+                "VerticalAlignment",
+                "Center"
+               ]
+              }
+             },
+             {
+              "children": [],
+              "class": "ImageLabel",
+              "name": "Robux",
+              "props": {
+               "BackgroundTransparency": 1.0,
+               "BorderSizePixel": 0.0,
+               "Image": "rbxassetid://97839498145995",
+               "LayoutOrder": 1.0,
+               "ScaleType": [
+                "Enum",
+                "ScaleType",
+                "Fit"
+               ],
+               "Size": [
+                "UDim2",
+                0.206,
+                0.0,
+                0.7042,
+                0.0
+               ],
+               "ZIndex": 1.0
+              }
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [],
+                  "class": "UITextSizeConstraint",
+                  "name": "TextSize",
+                  "props": {
+                   "MaxTextSize": 47.0
+                  }
+                 },
+                 {
+                  "children": [],
+                  "class": "UIStroke",
+                  "name": "Stroke",
+                  "props": {
+                   "ApplyStrokeMode": [
+                    "Enum",
+                    "ApplyStrokeMode",
+                    "Contextual"
+                   ],
+                   "Color": [
+                    "Color3",
+                    0.0,
+                    0.0,
+                    0.0
+                   ],
+                   "LineJoinMode": [
+                    "Enum",
+                    "LineJoinMode",
+                    "Round"
+                   ],
+                   "Thickness": 3.3
+                  }
+                 }
+                ],
+                "class": "TextLabel",
+                "name": "Shadow",
+                "props": {
+                 "BackgroundTransparency": 1.0,
+                 "BorderSizePixel": 0.0,
+                 "FontFace": [
+                  "Font",
+                  "FredokaOne",
+                  "SemiBold",
+                  "Normal"
+                 ],
+                 "Position": [
+                  "UDim2",
+                  0.0,
+                  0.0,
+                  0.0526,
+                  0.0
+                 ],
+                 "Size": [
+                  "UDim2",
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0
+                 ],
+                 "Text": "25",
+                 "TextColor3": [
+                  "Color3",
+                  0.0,
+                  0.0,
+                  0.0
+                 ],
+                 "TextScaled": true,
+                 "TextWrapped": true,
+                 "TextXAlignment": [
+                  "Enum",
+                  "TextXAlignment",
+                  "Left"
+                 ],
+                 "TextYAlignment": [
+                  "Enum",
+                  "TextYAlignment",
+                  "Top"
+                 ],
+                 "ZIndex": 1.0
+                }
+               },
+               {
+                "children": [
+                 {
+                  "children": [],
+                  "class": "UITextSizeConstraint",
+                  "name": "TextSize",
+                  "props": {
+                   "MaxTextSize": 47.0
+                  }
+                 },
+                 {
+                  "children": [],
+                  "class": "UIStroke",
+                  "name": "Stroke",
+                  "props": {
+                   "ApplyStrokeMode": [
+                    "Enum",
+                    "ApplyStrokeMode",
+                    "Contextual"
+                   ],
+                   "Color": [
+                    "Color3",
+                    0.0,
+                    0.0,
+                    0.0
+                   ],
+                   "LineJoinMode": [
+                    "Enum",
+                    "LineJoinMode",
+                    "Round"
+                   ],
+                   "Thickness": 3.3
+                  }
+                 }
+                ],
+                "class": "TextLabel",
+                "name": "Text",
+                "props": {
+                 "BackgroundTransparency": 1.0,
+                 "BorderSizePixel": 0.0,
+                 "FontFace": [
+                  "Font",
+                  "FredokaOne",
+                  "SemiBold",
+                  "Normal"
+                 ],
+                 "Size": [
+                  "UDim2",
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0
+                 ],
+                 "Text": "25",
+                 "TextColor3": [
+                  "Color3",
+                  1.0,
+                  1.0,
+                  1.0
+                 ],
+                 "TextScaled": true,
+                 "TextWrapped": true,
+                 "TextXAlignment": [
+                  "Enum",
+                  "TextXAlignment",
+                  "Left"
+                 ],
+                 "TextYAlignment": [
+                  "Enum",
+                  "TextYAlignment",
+                  "Top"
+                 ],
+                 "ZIndex": 2.0
+                }
+               }
+              ],
+              "class": "Frame",
+              "name": "Label",
+              "props": {
+               "BackgroundTransparency": 1.0,
+               "BorderSizePixel": 0.0,
+               "LayoutOrder": 2.0,
+               "Size": [
+                "UDim2",
+                0.2102,
+                0.0,
+                0.8028,
+                0.0
+               ],
+               "ZIndex": 2.0
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Content",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "ClipsDescendants": true,
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              0.9342,
+              0.0
+             ],
+             "ZIndex": 5.0
+            }
+           }
+          ],
+          "class": "TextButton",
+          "name": "BuyCashButton",
+          "props": {
+           "AutoButtonColor": false,
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0583,
+            0.0,
+            0.6467,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            0.8835,
+            0.0,
+            0.2533,
+            0.0
+           ],
+           "Text": "",
+           "ZIndex": 8.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "CashCard",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "LayoutOrder": 2.0,
+         "Size": [
+          "UDim2",
+          0.3209,
+          0.0,
+          1.0,
+          0.0
+         ],
+         "ZIndex": 2.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "Frame",
+          "name": "Lip",
+          "props": {
+           "BackgroundColor3": [
+            "Color3",
+            0.302,
+            0.1686,
+            0.6
+           ],
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.0467,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9533,
+            0.0
+           ],
+           "ZIndex": 1.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIGradient",
+            "name": "Gradient",
+            "props": {
+             "Color": [
+              "ColorSequence",
+              [
+               0.0,
+               0.6157,
+               0.2353,
+               1.0
+              ],
+              [
+               1.0,
+               0.5647,
+               0.3843,
+               1.0
+              ]
+             ],
+             "Rotation": 90.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Main",
+          "props": {
+           "BackgroundColor3": [
+            "Color3",
+            1.0,
+            1.0,
+            1.0
+           ],
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9533,
+            0.0
+           ],
+           "ZIndex": 2.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Border"
+             ],
+             "BorderStrokePosition": [
+              "Enum",
+              "BorderStrokePosition",
+              "Inner"
+             ],
+             "Color": [
+              "Color3",
+              0.9529,
+              0.9686,
+              1.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Miter"
+             ],
+             "Thickness": 3.0,
+             "Transparency": 0.749
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Rim",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0109,
+            0.0,
+            0.01,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            0.9782,
+            0.0,
+            0.9433,
+            0.0
+           ],
+           "ZIndex": 3.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Border"
+             ],
+             "BorderStrokePosition": [
+              "Enum",
+              "BorderStrokePosition",
+              "Center"
+             ],
+             "Color": [
+              "Color3",
+              0.1686,
+              0.0,
+              0.4588
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Miter"
+             ],
+             "Thickness": 6.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Outline",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "ZIndex": 4.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIListLayout",
+            "name": "List",
+            "props": {
+             "FillDirection": [
+              "Enum",
+              "FillDirection",
+              "Horizontal"
+             ],
+             "HorizontalAlignment": [
+              "Enum",
+              "HorizontalAlignment",
+              "Center"
+             ],
+             "Padding": [
+              "UDim",
+              0.0291,
+              0.0
+             ],
+             "SortOrder": [
+              "Enum",
+              "SortOrder",
+              "LayoutOrder"
+             ],
+             "VerticalAlignment": [
+              "Enum",
+              "VerticalAlignment",
+              "Center"
+             ]
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Content",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9533,
+            0.0
+           ],
+           "ZIndex": 5.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UITextSizeConstraint",
+              "name": "TextSize",
+              "props": {
+               "MaxTextSize": 30.0
+              }
+             },
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Contextual"
+               ],
+               "Color": [
+                "Color3",
+                0.0,
+                0.0,
+                0.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Round"
+               ],
+               "Thickness": 2.1
+              }
+             }
+            ],
+            "class": "TextLabel",
+            "name": "Shadow",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "FontFace": [
+              "Font",
+              "FredokaOne",
+              "SemiBold",
+              "Normal"
+             ],
+             "Position": [
+              "UDim2",
+              0.0,
+              0.0,
+              0.0556,
+              0.0
+             ],
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              1.0,
+              0.0
+             ],
+             "Text": "Luck Potion",
+             "TextColor3": [
+              "Color3",
+              0.0,
+              0.0,
+              0.0
+             ],
+             "TextScaled": true,
+             "TextWrapped": true,
+             "TextXAlignment": [
+              "Enum",
+              "TextXAlignment",
+              "Center"
+             ],
+             "TextYAlignment": [
+              "Enum",
+              "TextYAlignment",
+              "Top"
+             ],
+             "ZIndex": 1.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UITextSizeConstraint",
+              "name": "TextSize",
+              "props": {
+               "MaxTextSize": 30.0
+              }
+             },
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Contextual"
+               ],
+               "Color": [
+                "Color3",
+                0.0,
+                0.0,
+                0.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Round"
+               ],
+               "Thickness": 2.1
+              }
+             }
+            ],
+            "class": "TextLabel",
+            "name": "Text",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "FontFace": [
+              "Font",
+              "FredokaOne",
+              "SemiBold",
+              "Normal"
+             ],
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              1.0,
+              0.0
+             ],
+             "Text": "Luck Potion",
+             "TextColor3": [
+              "Color3",
+              1.0,
+              1.0,
+              1.0
+             ],
+             "TextScaled": true,
+             "TextWrapped": true,
+             "TextXAlignment": [
+              "Enum",
+              "TextXAlignment",
+              "Center"
+             ],
+             "TextYAlignment": [
+              "Enum",
+              "TextYAlignment",
+              "Top"
+             ],
+             "ZIndex": 2.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Title",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.06,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.12,
+            0.0
+           ],
+           "ZIndex": 6.0
+          }
+         },
+         {
+          "children": [],
+          "class": "ImageLabel",
+          "name": "Icon",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Image": "rbxassetid://113360098376064",
+           "Position": [
+            "UDim2",
+            0.2816,
+            0.0,
+            0.2067,
+            0.0
+           ],
+           "ScaleType": [
+            "Enum",
+            "ScaleType",
+            "Fit"
+           ],
+           "Size": [
+            "UDim2",
+            0.4369,
+            0.0,
+            0.4,
+            0.0
+           ],
+           "ZIndex": 7.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "Frame",
+            "name": "Lip",
+            "props": {
+             "BackgroundColor3": [
+              "Color3",
+              0.0,
+              0.3922,
+              0.0588
+             ],
+             "BorderSizePixel": 0.0,
+             "Position": [
+              "UDim2",
+              0.0,
+              0.0,
+              0.0658,
+              0.0
+             ],
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              0.9342,
+              0.0
+             ],
+             "ZIndex": 1.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIGradient",
+              "name": "Gradient",
+              "props": {
+               "Color": [
+                "ColorSequence",
+                [
+                 0.0,
+                 0.2941,
+                 1.0,
+                 0.0
+                ],
+                [
+                 1.0,
+                 0.2471,
+                 0.7843,
+                 0.0
+                ]
+               ],
+               "Rotation": 90.0
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Main",
+            "props": {
+             "BackgroundColor3": [
+              "Color3",
+              1.0,
+              1.0,
+              1.0
+             ],
+             "BorderSizePixel": 0.0,
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              0.9342,
+              0.0
+             ],
+             "ZIndex": 2.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Border"
+               ],
+               "BorderStrokePosition": [
+                "Enum",
+                "BorderStrokePosition",
+                "Inner"
+               ],
+               "Color": [
+                "Color3",
+                0.9529,
+                0.9686,
+                1.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Miter"
+               ],
+               "Thickness": 2.0,
+               "Transparency": 0.749
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Rim",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "Position": [
+              "UDim2",
+              0.0071,
+              0.0,
+              0.0226,
+              0.0
+             ],
+             "Size": [
+              "UDim2",
+              0.9859,
+              0.0,
+              0.9117,
+              0.0
+             ],
+             "ZIndex": 3.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIStroke",
+              "name": "Stroke",
+              "props": {
+               "ApplyStrokeMode": [
+                "Enum",
+                "ApplyStrokeMode",
+                "Border"
+               ],
+               "BorderStrokePosition": [
+                "Enum",
+                "BorderStrokePosition",
+                "Center"
+               ],
+               "Color": [
+                "Color3",
+                0.0392,
+                0.2,
+                0.0
+               ],
+               "LineJoinMode": [
+                "Enum",
+                "LineJoinMode",
+                "Miter"
+               ],
+               "Thickness": 3.43
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Outline",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              1.0,
+              0.0
+             ],
+             "ZIndex": 4.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [],
+              "class": "UIListLayout",
+              "name": "List",
+              "props": {
+               "FillDirection": [
+                "Enum",
+                "FillDirection",
+                "Horizontal"
+               ],
+               "HorizontalAlignment": [
+                "Enum",
+                "HorizontalAlignment",
+                "Center"
+               ],
+               "Padding": [
+                "UDim",
+                0.033,
+                0.0
+               ],
+               "SortOrder": [
+                "Enum",
+                "SortOrder",
+                "LayoutOrder"
+               ],
+               "VerticalAlignment": [
+                "Enum",
+                "VerticalAlignment",
+                "Center"
+               ]
+              }
+             },
+             {
+              "children": [],
+              "class": "ImageLabel",
+              "name": "Robux",
+              "props": {
+               "BackgroundTransparency": 1.0,
+               "BorderSizePixel": 0.0,
+               "Image": "rbxassetid://97839498145995",
+               "LayoutOrder": 1.0,
+               "ScaleType": [
+                "Enum",
+                "ScaleType",
+                "Fit"
+               ],
+               "Size": [
+                "UDim2",
+                0.206,
+                0.0,
+                0.7042,
+                0.0
+               ],
+               "ZIndex": 1.0
+              }
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [],
+                  "class": "UITextSizeConstraint",
+                  "name": "TextSize",
+                  "props": {
+                   "MaxTextSize": 47.0
+                  }
+                 },
+                 {
+                  "children": [],
+                  "class": "UIStroke",
+                  "name": "Stroke",
+                  "props": {
+                   "ApplyStrokeMode": [
+                    "Enum",
+                    "ApplyStrokeMode",
+                    "Contextual"
+                   ],
+                   "Color": [
+                    "Color3",
+                    0.0,
+                    0.0,
+                    0.0
+                   ],
+                   "LineJoinMode": [
+                    "Enum",
+                    "LineJoinMode",
+                    "Round"
+                   ],
+                   "Thickness": 3.3
+                  }
+                 }
+                ],
+                "class": "TextLabel",
+                "name": "Shadow",
+                "props": {
+                 "BackgroundTransparency": 1.0,
+                 "BorderSizePixel": 0.0,
+                 "FontFace": [
+                  "Font",
+                  "FredokaOne",
+                  "SemiBold",
+                  "Normal"
+                 ],
+                 "Position": [
+                  "UDim2",
+                  0.0,
+                  0.0,
+                  0.0526,
+                  0.0
+                 ],
+                 "Size": [
+                  "UDim2",
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0
+                 ],
+                 "Text": "15",
+                 "TextColor3": [
+                  "Color3",
+                  0.0,
+                  0.0,
+                  0.0
+                 ],
+                 "TextScaled": true,
+                 "TextWrapped": true,
+                 "TextXAlignment": [
+                  "Enum",
+                  "TextXAlignment",
+                  "Left"
+                 ],
+                 "TextYAlignment": [
+                  "Enum",
+                  "TextYAlignment",
+                  "Top"
+                 ],
+                 "ZIndex": 1.0
+                }
+               },
+               {
+                "children": [
+                 {
+                  "children": [],
+                  "class": "UITextSizeConstraint",
+                  "name": "TextSize",
+                  "props": {
+                   "MaxTextSize": 47.0
+                  }
+                 },
+                 {
+                  "children": [],
+                  "class": "UIStroke",
+                  "name": "Stroke",
+                  "props": {
+                   "ApplyStrokeMode": [
+                    "Enum",
+                    "ApplyStrokeMode",
+                    "Contextual"
+                   ],
+                   "Color": [
+                    "Color3",
+                    0.0,
+                    0.0,
+                    0.0
+                   ],
+                   "LineJoinMode": [
+                    "Enum",
+                    "LineJoinMode",
+                    "Round"
+                   ],
+                   "Thickness": 3.3
+                  }
+                 }
+                ],
+                "class": "TextLabel",
+                "name": "Text",
+                "props": {
+                 "BackgroundTransparency": 1.0,
+                 "BorderSizePixel": 0.0,
+                 "FontFace": [
+                  "Font",
+                  "FredokaOne",
+                  "SemiBold",
+                  "Normal"
+                 ],
+                 "Size": [
+                  "UDim2",
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0
+                 ],
+                 "Text": "15",
+                 "TextColor3": [
+                  "Color3",
+                  1.0,
+                  1.0,
+                  1.0
+                 ],
+                 "TextScaled": true,
+                 "TextWrapped": true,
+                 "TextXAlignment": [
+                  "Enum",
+                  "TextXAlignment",
+                  "Left"
+                 ],
+                 "TextYAlignment": [
+                  "Enum",
+                  "TextYAlignment",
+                  "Top"
+                 ],
+                 "ZIndex": 2.0
+                }
+               }
+              ],
+              "class": "Frame",
+              "name": "Label",
+              "props": {
+               "BackgroundTransparency": 1.0,
+               "BorderSizePixel": 0.0,
+               "LayoutOrder": 2.0,
+               "Size": [
+                "UDim2",
+                0.1731,
+                0.0,
+                0.8028,
+                0.0
+               ],
+               "ZIndex": 2.0
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Content",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "ClipsDescendants": true,
+             "Size": [
+              "UDim2",
+              1.0,
+              0.0,
+              0.9342,
+              0.0
+             ],
+             "ZIndex": 5.0
+            }
+           }
+          ],
+          "class": "TextButton",
+          "name": "BuyPotionButton",
+          "props": {
+           "AutoButtonColor": false,
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0583,
+            0.0,
+            0.6467,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            0.8835,
+            0.0,
+            0.2533,
+            0.0
+           ],
+           "Text": "",
+           "ZIndex": 8.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "PotionCard",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "LayoutOrder": 3.0,
+         "Size": [
+          "UDim2",
+          0.3209,
+          0.0,
+          1.0,
+          0.0
+         ],
+         "ZIndex": 3.0
+        }
+       }
+      ],
+      "class": "Frame",
+      "name": "Products",
+      "props": {
+       "BackgroundTransparency": 1.0,
+       "BorderSizePixel": 0.0,
+       "ClipsDescendants": true,
+       "Position": [
+        "UDim2",
+        0.0244,
+        0.0,
+        0.1903,
+        0.0
+       ],
+       "Size": [
+        "UDim2",
+        0.9511,
+        0.0,
+        0.519,
+        0.0
+       ],
+       "ZIndex": 3.0
+      }
+     },
+     {
+      "children": [
+       {
+        "children": [],
+        "class": "Frame",
+        "name": "Lip",
+        "props": {
+         "BackgroundColor3": [
+          "Color3",
+          0.302,
+          0.1686,
+          0.6
+         ],
+         "BorderSizePixel": 0.0,
+         "Position": [
+          "UDim2",
+          0.0,
+          0.0,
+          0.0692,
+          0.0
+         ],
+         "Size": [
+          "UDim2",
+          1.0,
+          0.0,
+          0.9308,
+          0.0
+         ],
+         "ZIndex": 1.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "UIGradient",
+          "name": "Gradient",
+          "props": {
+           "Color": [
+            "ColorSequence",
+            [
+             0.0,
+             0.6157,
+             0.2353,
+             1.0
+            ],
+            [
+             1.0,
+             0.5647,
+             0.3843,
+             1.0
+            ]
+           ],
+           "Rotation": 90.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "Main",
+        "props": {
+         "BackgroundColor3": [
+          "Color3",
+          1.0,
+          1.0,
+          1.0
+         ],
+         "BorderSizePixel": 0.0,
+         "Size": [
+          "UDim2",
+          1.0,
+          0.0,
+          0.9308,
+          0.0
+         ],
+         "ZIndex": 2.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "UIStroke",
+          "name": "Stroke",
+          "props": {
+           "ApplyStrokeMode": [
+            "Enum",
+            "ApplyStrokeMode",
+            "Border"
+           ],
+           "BorderStrokePosition": [
+            "Enum",
+            "BorderStrokePosition",
+            "Inner"
+           ],
+           "Color": [
+            "Color3",
+            0.9529,
+            0.9686,
+            1.0
+           ],
+           "LineJoinMode": [
+            "Enum",
+            "LineJoinMode",
+            "Miter"
+           ],
+           "Thickness": 3.0,
+           "Transparency": 0.749
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "Rim",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Position": [
+          "UDim2",
+          0.0035,
+          0.0,
+          0.0231,
+          0.0
+         ],
+         "Size": [
+          "UDim2",
+          0.993,
+          0.0,
+          0.9077,
+          0.0
+         ],
+         "ZIndex": 3.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "UIStroke",
+          "name": "Stroke",
+          "props": {
+           "ApplyStrokeMode": [
+            "Enum",
+            "ApplyStrokeMode",
+            "Border"
+           ],
+           "BorderStrokePosition": [
+            "Enum",
+            "BorderStrokePosition",
+            "Center"
+           ],
+           "Color": [
+            "Color3",
+            0.1686,
+            0.0,
+            0.4588
+           ],
+           "LineJoinMode": [
+            "Enum",
+            "LineJoinMode",
+            "Miter"
+           ],
+           "Thickness": 6.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "Outline",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Size": [
+          "UDim2",
+          1.0,
+          0.0,
+          1.0,
+          0.0
+         ],
+         "ZIndex": 4.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "UIListLayout",
+          "name": "List",
+          "props": {
+           "FillDirection": [
+            "Enum",
+            "FillDirection",
+            "Horizontal"
+           ],
+           "HorizontalAlignment": [
+            "Enum",
+            "HorizontalAlignment",
+            "Center"
+           ],
+           "Padding": [
+            "UDim",
+            0.0093,
+            0.0
+           ],
+           "SortOrder": [
+            "Enum",
+            "SortOrder",
+            "LayoutOrder"
+           ],
+           "VerticalAlignment": [
+            "Enum",
+            "VerticalAlignment",
+            "Center"
+           ]
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "Content",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Size": [
+          "UDim2",
+          1.0,
+          0.0,
+          0.9308,
+          0.0
+         ],
+         "ZIndex": 5.0
+        }
+       },
+       {
+        "children": [],
+        "class": "ImageLabel",
+        "name": "Icon",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Image": "rbxassetid://76068842642580",
+         "Position": [
+          "UDim2",
+          0.0187,
+          0.0,
+          0.0962,
+          0.0
+         ],
+         "ScaleType": [
+          "Enum",
+          "ScaleType",
+          "Fit"
+         ],
+         "Size": [
+          "UDim2",
+          0.1121,
+          0.0,
+          0.7385,
+          0.0
+         ],
+         "ZIndex": 6.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UITextSizeConstraint",
+            "name": "TextSize",
+            "props": {
+             "MaxTextSize": 34.0
+            }
+           },
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Contextual"
+             ],
+             "Color": [
+              "Color3",
+              0.0,
+              0.0,
+              0.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Round"
+             ],
+             "Thickness": 2.4
+            }
+           }
+          ],
+          "class": "TextLabel",
+          "name": "Shadow",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "FontFace": [
+            "Font",
+            "FredokaOne",
+            "SemiBold",
+            "Normal"
+           ],
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.0488,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "Text": "Starter Bundle",
+           "TextColor3": [
+            "Color3",
+            0.0,
+            0.0,
+            0.0
+           ],
+           "TextScaled": true,
+           "TextWrapped": true,
+           "TextXAlignment": [
+            "Enum",
+            "TextXAlignment",
+            "Left"
+           ],
+           "TextYAlignment": [
+            "Enum",
+            "TextYAlignment",
+            "Top"
+           ],
+           "ZIndex": 1.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UITextSizeConstraint",
+            "name": "TextSize",
+            "props": {
+             "MaxTextSize": 34.0
+            }
+           },
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Contextual"
+             ],
+             "Color": [
+              "Color3",
+              0.0,
+              0.0,
+              0.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Round"
+             ],
+             "Thickness": 2.4
+            }
+           }
+          ],
+          "class": "TextLabel",
+          "name": "Text",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "FontFace": [
+            "Font",
+            "FredokaOne",
+            "SemiBold",
+            "Normal"
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "Text": "Starter Bundle",
+           "TextColor3": [
+            "Color3",
+            1.0,
+            1.0,
+            1.0
+           ],
+           "TextScaled": true,
+           "TextWrapped": true,
+           "TextXAlignment": [
+            "Enum",
+            "TextXAlignment",
+            "Left"
+           ],
+           "TextYAlignment": [
+            "Enum",
+            "TextYAlignment",
+            "Top"
+           ],
+           "ZIndex": 2.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "Title",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Position": [
+          "UDim2",
+          0.1472,
+          0.0,
+          0.1385,
+          0.0
+         ],
+         "Size": [
+          "UDim2",
+          0.2652,
+          0.0,
+          0.3154,
+          0.0
+         ],
+         "ZIndex": 7.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UITextSizeConstraint",
+            "name": "TextSize",
+            "props": {
+             "MaxTextSize": 24.0
+            }
+           },
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Contextual"
+             ],
+             "Color": [
+              "Color3",
+              0.0,
+              0.0,
+              0.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Round"
+             ],
+             "Thickness": 2.0
+            }
+           }
+          ],
+          "class": "TextLabel",
+          "name": "Shadow",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "FontFace": [
+            "Font",
+            "FredokaOne",
+            "SemiBold",
+            "Normal"
+           ],
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.069,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "Text": "x2 Cash for 1 hour",
+           "TextColor3": [
+            "Color3",
+            0.0,
+            0.0,
+            0.0
+           ],
+           "TextScaled": true,
+           "TextWrapped": true,
+           "TextXAlignment": [
+            "Enum",
+            "TextXAlignment",
+            "Left"
+           ],
+           "TextYAlignment": [
+            "Enum",
+            "TextYAlignment",
+            "Top"
+           ],
+           "ZIndex": 1.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UITextSizeConstraint",
+            "name": "TextSize",
+            "props": {
+             "MaxTextSize": 24.0
+            }
+           },
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Contextual"
+             ],
+             "Color": [
+              "Color3",
+              0.0,
+              0.0,
+              0.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Round"
+             ],
+             "Thickness": 2.0
+            }
+           }
+          ],
+          "class": "TextLabel",
+          "name": "Text",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "FontFace": [
+            "Font",
+            "FredokaOne",
+            "SemiBold",
+            "Normal"
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "Text": "x2 Cash for 1 hour",
+           "TextColor3": [
+            "Color3",
+            0.549,
+            1.0,
+            0.2275
+           ],
+           "TextScaled": true,
+           "TextWrapped": true,
+           "TextXAlignment": [
+            "Enum",
+            "TextXAlignment",
+            "Left"
+           ],
+           "TextYAlignment": [
+            "Enum",
+            "TextYAlignment",
+            "Top"
+           ],
+           "ZIndex": 2.0
+          }
+         }
+        ],
+        "class": "Frame",
+        "name": "Perk",
+        "props": {
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Position": [
+          "UDim2",
+          0.1472,
+          0.0,
+          0.5077,
+          0.0
+         ],
+         "Size": [
+          "UDim2",
+          0.2278,
+          0.0,
+          0.2231,
+          0.0
+         ],
+         "ZIndex": 8.0
+        }
+       },
+       {
+        "children": [
+         {
+          "children": [],
+          "class": "Frame",
+          "name": "Lip",
+          "props": {
+           "BackgroundColor3": [
+            "Color3",
+            0.0,
+            0.3922,
+            0.0588
+           ],
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0,
+            0.0,
+            0.0658,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9342,
+            0.0
+           ],
+           "ZIndex": 1.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIGradient",
+            "name": "Gradient",
+            "props": {
+             "Color": [
+              "ColorSequence",
+              [
+               0.0,
+               0.2941,
+               1.0,
+               0.0
+              ],
+              [
+               1.0,
+               0.2471,
+               0.7843,
+               0.0
+              ]
+             ],
+             "Rotation": 90.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Main",
+          "props": {
+           "BackgroundColor3": [
+            "Color3",
+            1.0,
+            1.0,
+            1.0
+           ],
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9342,
+            0.0
+           ],
+           "ZIndex": 2.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Border"
+             ],
+             "BorderStrokePosition": [
+              "Enum",
+              "BorderStrokePosition",
+              "Inner"
+             ],
+             "Color": [
+              "Color3",
+              0.9529,
+              0.9686,
+              1.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Miter"
+             ],
+             "Thickness": 2.0,
+             "Transparency": 0.749
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Rim",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Position": [
+            "UDim2",
+            0.0078,
+            0.0,
+            0.0226,
+            0.0
+           ],
+           "Size": [
+            "UDim2",
+            0.9844,
+            0.0,
+            0.9117,
+            0.0
+           ],
+           "ZIndex": 3.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIStroke",
+            "name": "Stroke",
+            "props": {
+             "ApplyStrokeMode": [
+              "Enum",
+              "ApplyStrokeMode",
+              "Border"
+             ],
+             "BorderStrokePosition": [
+              "Enum",
+              "BorderStrokePosition",
+              "Center"
+             ],
+             "Color": [
+              "Color3",
+              0.0392,
+              0.2,
+              0.0
+             ],
+             "LineJoinMode": [
+              "Enum",
+              "LineJoinMode",
+              "Miter"
+             ],
+             "Thickness": 3.43
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Outline",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            1.0,
+            0.0
+           ],
+           "ZIndex": 4.0
+          }
+         },
+         {
+          "children": [
+           {
+            "children": [],
+            "class": "UIListLayout",
+            "name": "List",
+            "props": {
+             "FillDirection": [
+              "Enum",
+              "FillDirection",
+              "Horizontal"
+             ],
+             "HorizontalAlignment": [
+              "Enum",
+              "HorizontalAlignment",
+              "Center"
+             ],
+             "Padding": [
+              "UDim",
+              0.0364,
+              0.0
+             ],
+             "SortOrder": [
+              "Enum",
+              "SortOrder",
+              "LayoutOrder"
+             ],
+             "VerticalAlignment": [
+              "Enum",
+              "VerticalAlignment",
+              "Center"
+             ]
+            }
+           },
+           {
+            "children": [],
+            "class": "ImageLabel",
+            "name": "Robux",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "Image": "rbxassetid://97839498145995",
+             "LayoutOrder": 1.0,
+             "ScaleType": [
+              "Enum",
+              "ScaleType",
+              "Fit"
+             ],
+             "Size": [
+              "UDim2",
+              0.2273,
+              0.0,
+              0.7042,
+              0.0
+             ],
+             "ZIndex": 1.0
+            }
+           },
+           {
+            "children": [
+             {
+              "children": [
+               {
+                "children": [],
+                "class": "UITextSizeConstraint",
+                "name": "TextSize",
+                "props": {
+                 "MaxTextSize": 47.0
+                }
+               },
+               {
+                "children": [],
+                "class": "UIStroke",
+                "name": "Stroke",
+                "props": {
+                 "ApplyStrokeMode": [
+                  "Enum",
+                  "ApplyStrokeMode",
+                  "Contextual"
+                 ],
+                 "Color": [
+                  "Color3",
+                  0.0,
+                  0.0,
+                  0.0
+                 ],
+                 "LineJoinMode": [
+                  "Enum",
+                  "LineJoinMode",
+                  "Round"
+                 ],
+                 "Thickness": 3.3
+                }
+               }
+              ],
+              "class": "TextLabel",
+              "name": "Shadow",
+              "props": {
+               "BackgroundTransparency": 1.0,
+               "BorderSizePixel": 0.0,
+               "FontFace": [
+                "Font",
+                "FredokaOne",
+                "SemiBold",
+                "Normal"
+               ],
+               "Position": [
+                "UDim2",
+                0.0,
+                0.0,
+                0.0526,
+                0.0
+               ],
+               "Size": [
+                "UDim2",
+                1.0,
+                0.0,
+                1.0,
+                0.0
+               ],
+               "Text": "99",
+               "TextColor3": [
+                "Color3",
+                0.0,
+                0.0,
+                0.0
+               ],
+               "TextScaled": true,
+               "TextWrapped": true,
+               "TextXAlignment": [
+                "Enum",
+                "TextXAlignment",
+                "Left"
+               ],
+               "TextYAlignment": [
+                "Enum",
+                "TextYAlignment",
+                "Top"
+               ],
+               "ZIndex": 1.0
+              }
+             },
+             {
+              "children": [
+               {
+                "children": [],
+                "class": "UITextSizeConstraint",
+                "name": "TextSize",
+                "props": {
+                 "MaxTextSize": 47.0
+                }
+               },
+               {
+                "children": [],
+                "class": "UIStroke",
+                "name": "Stroke",
+                "props": {
+                 "ApplyStrokeMode": [
+                  "Enum",
+                  "ApplyStrokeMode",
+                  "Contextual"
+                 ],
+                 "Color": [
+                  "Color3",
+                  0.0,
+                  0.0,
+                  0.0
+                 ],
+                 "LineJoinMode": [
+                  "Enum",
+                  "LineJoinMode",
+                  "Round"
+                 ],
+                 "Thickness": 3.3
+                }
+               }
+              ],
+              "class": "TextLabel",
+              "name": "Text",
+              "props": {
+               "BackgroundTransparency": 1.0,
+               "BorderSizePixel": 0.0,
+               "FontFace": [
+                "Font",
+                "FredokaOne",
+                "SemiBold",
+                "Normal"
+               ],
+               "Size": [
+                "UDim2",
+                1.0,
+                0.0,
+                1.0,
+                0.0
+               ],
+               "Text": "99",
+               "TextColor3": [
+                "Color3",
+                1.0,
+                1.0,
+                1.0
+               ],
+               "TextScaled": true,
+               "TextWrapped": true,
+               "TextXAlignment": [
+                "Enum",
+                "TextXAlignment",
+                "Left"
+               ],
+               "TextYAlignment": [
+                "Enum",
+                "TextYAlignment",
+                "Top"
+               ],
+               "ZIndex": 2.0
+              }
+             }
+            ],
+            "class": "Frame",
+            "name": "Label",
+            "props": {
+             "BackgroundTransparency": 1.0,
+             "BorderSizePixel": 0.0,
+             "LayoutOrder": 2.0,
+             "Size": [
+              "UDim2",
+              0.2273,
+              0.0,
+              0.8028,
+              0.0
+             ],
+             "ZIndex": 2.0
+            }
+           }
+          ],
+          "class": "Frame",
+          "name": "Content",
+          "props": {
+           "BackgroundTransparency": 1.0,
+           "BorderSizePixel": 0.0,
+           "ClipsDescendants": true,
+           "Size": [
+            "UDim2",
+            1.0,
+            0.0,
+            0.9342,
+            0.0
+           ],
+           "ZIndex": 5.0
+          }
+         }
+        ],
+        "class": "TextButton",
+        "name": "BuyBundleButton",
+        "props": {
+         "AutoButtonColor": false,
+         "BackgroundTransparency": 1.0,
+         "BorderSizePixel": 0.0,
+         "Position": [
+          "UDim2",
+          0.7243,
+          0.0,
+          0.1731,
+          0.0
+         ],
+         "Size": [
+          "UDim2",
+          0.257,
+          0.0,
+          0.5846,
+          0.0
+         ],
+         "Text": "",
+         "ZIndex": 9.0
+        }
+       }
+      ],
+      "class": "Frame",
+      "name": "StarterBundle",
+      "props": {
+       "BackgroundTransparency": 1.0,
+       "BorderSizePixel": 0.0,
+       "Position": [
+        "UDim2",
+        0.0244,
+        0.0,
+        0.737,
+        0.0
+       ],
+       "Size": [
+        "UDim2",
+        0.9511,
+        0.0,
+        0.2249,
+        0.0
+       ],
+       "ZIndex": 4.0
+      }
+     }
+    ],
+    "class": "Frame",
+    "name": "Shop",
+    "props": {
+     "AnchorPoint": [
+      "Vector2",
+      0.5,
+      0.5
+     ],
+     "BackgroundTransparency": 1.0,
+     "BorderSizePixel": 0.0,
+     "Position": [
+      "UDim2",
+      0.5,
+      0.0,
+      0.5,
+      0.0
+     ],
+     "Size": [
+      "UDim2",
+      0.92,
+      0.0,
+      0.9,
+      0.0
+     ]
+    }
+   }
+  ],
+  "class": "ScreenGui",
+  "name": "ShopGui",
+  "props": {
+   "IgnoreGuiInset": false,
+   "ResetOnSpawn": false,
+   "ZIndexBehavior": [
+    "Enum",
+    "ZIndexBehavior",
+    "Sibling"
+   ]
+  }
+ },
+ "version": 1,
+ "warnings": [
+  "CloseButton (11): drop shadow can't be drawn by Roblox GUI; left out"
+ ]
+}
