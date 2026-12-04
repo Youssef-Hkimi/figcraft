@@ -69,7 +69,7 @@ StudCraft
 | `crates/studcraft-bridge` (L6) | The bridge to the engine: `Bridge` (open, view, `render`, pointer, keys, overlay, `tick`) and one module per area (`layers.rs`, `toolbar.rs`, `actions.rs`, `keys.rs`, `design/`, `context_menu/`, `text_edit/`, `clipboard.rs`, `hiding.rs`, `view_mode.rs`, `roblox/`, `library.rs`). Details: [`docs/bridge.md`](docs/bridge.md) |
 | `studio-plugin/` | Roblox Studio import plugin (`StudCraftImport.server.luau`) and the shop example |
 | `skills/`, `rules/`, `studcraft.toml` | Example skill and rule; settings (no file = plain FigCraft) |
-| `apps/studcraft/` | Its own Cargo workspace (FigCraft's ci never builds it): `src-tauri/` (window, engine commands, control channel, agents and `studcraft-app.exe mcp`, Send to Studio, Gallery and Style, fonts, `prefs.json`), `ui/` (React + shadcn; `src/bridge.ts` the only door to the engine; `src/app/` the shell; features in `src/features/*`, listed once in `src/features/registry.ts`), `npm run installer`, `tools/look.mjs` (screenshots, clicks and the accessibility tree of the running app). Details: [`docs/bridge.md`](docs/bridge.md) |
+| `apps/studcraft/` | Its own Cargo workspace (FigCraft's ci never builds it): `src-tauri/` (window, engine commands, control channel, agents and `studcraft-app.exe mcp`, Send to Studio, Gallery and Style, fonts, `prefs.json`), `ui/` (React + shadcn; `src/bridge.ts` the only door to the engine; `src/app/` the shell; features in `src/features/*`, listed once in `src/features/registry.ts`), `npm run installer` (first `npm run licenses`: `tools/licenses.mjs` writes `licenses/THIRD-PARTY-LICENSES.txt`, shipped in the install's `licenses` folder), `tools/look.mjs` (screenshots, clicks and the accessibility tree of the running app). Details: [`docs/bridge.md`](docs/bridge.md) |
 | `docs/studcraft-details.md` | Export rules, skills lookup, Roblox limits (sections on the egui look are history) |
 
 The Tauri app must call `studcraft_core::init()` and `studcraft_skills::init()` at startup
@@ -95,7 +95,7 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 | Toolbar | `toolbar` | `toolbar` | `actions`, `run_action`, `tick` (`tool`, `mode`), `tool.place`, `vector.edit.*`; bridge `toolbar.rs`, `actions.rs`, `keys.rs` | bridge `toolbar.rs`, `keys.rs`, `previews.rs` |
 | Right-click menu | `context-menu` | `contextMenu` | `context_menu`, `context_menu_run`, `context_menu_select`; bridge `context_menu/`, `clipboard.rs` | bridge `context_menu.rs`; app `clipboard.rs` |
 | Text editing | `text-edit` | `textEdit` | `tick` (`text`, `preedit`, `commit`, `key`); bridge `text_edit/` | bridge `text_edit.rs`, `design_text.rs` |
-| About | `about` | `about` | `ping` (version), `open_folder` (`licenses`); answers `dialog.about` (`help.about`); list in `licenses.ts` | app `connect.rs` |
+| About | `about` | `about` | `ping` (version), `open_folder` (`licenses`); answers `dialog.about` (`help.about`); list in `licenses.ts`; full texts from `npm run licenses` | app `connect.rs`; `npm run licenses` fails on a package without a licence text |
 | Speed meter | `measure` | `measureRuns` | `open_path`, `node.set`, `edit.undo` (scripted runs, off unless the app is started for them) | none |
 
 ## Commands added (`crates/engine/src/studcraft.rs`)

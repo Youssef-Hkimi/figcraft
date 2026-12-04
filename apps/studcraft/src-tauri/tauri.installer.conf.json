@@ -14,7 +14,8 @@
       "../examples/shop.studcraft": "examples/shop.studcraft",
       "../../../LICENSE-MIT": "licenses/LICENSE-MIT",
       "../../../LICENSE-APACHE": "licenses/LICENSE-APACHE",
-      "../../../NOTICE": "licenses/NOTICE"
+      "../../../NOTICE": "licenses/NOTICE",
+      "../licenses/THIRD-PARTY-LICENSES.txt": "licenses/THIRD-PARTY-LICENSES.txt"
     },
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },

@@ -1,6 +1,7 @@
 // The open-source projects StudCraft is built with, and their licences (Settings → About →
 // Open-source licenses). The only place the interface names the engine's project. The licence texts
-// ship in the install's `licenses` folder (LICENSE-MIT, LICENSE-APACHE, NOTICE).
+// ship in the install's `licenses` folder (LICENSE-MIT, LICENSE-APACHE, NOTICE, and
+// THIRD-PARTY-LICENSES.txt for every bundled crate, npm package and font: `npm run licenses`).
 
 export interface Project {
   name: string
@@ -40,4 +41,4 @@ export const PROJECTS: Project[] = [
 
 /** Everything else, said once. */
 export const OTHERS =
-  "And the Rust crates and npm packages these use, each under its own permissive license (MIT, Apache-2.0, BSD, ISC, Zlib and similar)."
+  "And the libraries and fonts these use, each under its own open-source license. Every one, with its license text, is listed in THIRD-PARTY-LICENSES.txt among the license files."

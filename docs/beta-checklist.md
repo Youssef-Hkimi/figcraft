@@ -8,7 +8,9 @@ in `target/release/bundle/nsis/StudCraft Beta_<version>_x64-setup.exe`.
 - [ ] All checks pass for what changed (`STUDCRAFT.md`, Checks) and the change is pushed.
 - [ ] Version raised in `apps/studcraft/src-tauri/tauri.conf.json` (`version`) when testers
       already have an older one; the setup replaces it in place.
-- [ ] `npm run installer` made the setup file.
+- [ ] `npm run installer` made the setup file. Its first step (`npm run licenses`) wrote
+      `apps/studcraft/licenses/THIRD-PARTY-LICENSES.txt` and ended with "Wrote …"; it stops with
+      "No licence text for: …" when a new dependency has none: find its licence before shipping.
 - [ ] Installed on a PC (or a test folder) and opened from the Start menu: the Home page shows the
       shop example; opening it shows the device tabs (Roblox mode is on); the Connections page
       lists the example skill and rule; Test it says "Works".
@@ -64,5 +66,5 @@ Windows Settings > Apps > Installed apps > **StudCraft Beta** > Uninstall. Your 
 - Settings inside the app (the hidden features list is `studcraft.toml` in the install folder).
 - Parts of prototype v4 that need a back end first: notes for Claude, the activity timeline,
   locked style profiles, review states, projects and onboarding.
-- Before a public release: a code-signing certificate (paid), the licence notices of every
-  library the app uses (FigCraft's are shipped in the `licenses` folder), a real app icon.
+- Before a public release: a code-signing certificate (paid) and a real app icon. (The licence
+  notices of every bundled library and font ship in the `licenses` folder.)
