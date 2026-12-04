@@ -18,6 +18,7 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
+studcraft-sections = { workspace = true } # STUDCRAFT: own agents switch (phase 5)
 figcraft-engine = { workspace = true }
 figcraft-collab-net = { workspace = true }
 figcraft-doc = { workspace = true }

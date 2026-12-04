@@ -164,6 +164,9 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
         sidebar(app, ui, &t, side);
         let main =
             if rtl { Rect::from_min_max(rect.min, pos2(side.min.x, rect.max.y)) } else { Rect::from_min_max(pos2(side.max.x, rect.min.y), rect.max) };
+        if crate::studcraft::home_section(app, ui, main) {
+            return; // STUDCRAFT: a StudCraft section fills the main area
+        }
         if app.ui.home_view.file_query.trim().is_empty() && app.ui.home_view.section == Section::Online {
             // Your online files lay themselves out in the area (and scroll their own list).
             let area = main.shrink2(vec2(40.0, 24.0));
@@ -231,10 +234,11 @@ fn sidebar(app: &mut FigApp, ui: &mut Ui, t: &Tokens, left: Rect) {
         }
     });
     y += widgets::FIELD_H + 12.0;
+    y = crate::studcraft::home_sidebar(app, ui, t, left, y); // STUDCRAFT: StudCraft's sections first
     for (section, icon, label) in Section::ALL {
         let r = Rect::from_min_size(pos2(left.min.x + 8.0, y), vec2(SIDEBAR - 16.0, 32.0));
         let resp = ui.interact(r, ui.scope_id().with(("home_section", label)), Sense::click());
-        let current = app.ui.home_view.file_query.trim().is_empty() && app.ui.home_view.section == section;
+        let current = app.ui.home_view.file_query.trim().is_empty() && app.ui.home_view.section == section && !crate::studcraft::section_open(app); // STUDCRAFT
         a11y::tab(&resp, tr(label), current);
         if current || resp.hovered() {
             ui.painter().rect_filled(r, CornerRadius::same(5), if current { t.selected_row } else { t.hover });
@@ -250,6 +254,7 @@ fn sidebar(app: &mut FigApp, ui: &mut Ui, t: &Tokens, left: Rect) {
         if resp.clicked() {
             app.ui.home_view.section = section;
             app.ui.home_view.file_query.clear();
+            crate::studcraft::close_section(app); // STUDCRAFT
         }
         y += 34.0;
     }

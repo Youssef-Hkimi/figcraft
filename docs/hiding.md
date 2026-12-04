@@ -18,6 +18,7 @@ At runtime: `studcraft.settings.get`, `studcraft.settings.hide {id, hidden}`,
 | `roblox = true` (a switch, not an id) | turns Roblox mode's section and devices on; off without a settings file | `crates/studcraft-core/src/settings.rs` |
 | `roblox.frames` | the Frame tool's Roblox devices | `crates/ui-egui/src/studcraft.rs` |
 | `roblox.check` | the Design panel's Roblox section | `crates/ui-egui/src/studcraft.rs` |
+| `studcraft.home`, `studcraft.gallery`, `studcraft.style`, `studcraft.connections` | that start-screen section's sidebar row, and its `studcraft.<section>.*` commands' menu and palette rows (the open command refuses) | `crates/ui-egui/src/studcraft.rs` (`studcraft_sections::shown`) |
 
 Paths are under `crates/ui-egui/src/`. Every hook is a `// STUDCRAFT:` line calling
 `crate::studcraft::shown(id)`.

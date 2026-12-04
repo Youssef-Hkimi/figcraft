@@ -18,6 +18,7 @@ mod headless;
 mod prompts;
 mod resources;
 mod server;
+mod studcraft; // STUDCRAFT: skills and rules as MCP resources
 mod tools;
 
 #[cfg(test)]

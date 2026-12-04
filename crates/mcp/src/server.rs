@@ -285,7 +285,7 @@ impl Server {
                         "prompts": {"listChanged": false},
                     },
                     "serverInfo": {"name": "figcraft", "title": "FigCraft", "version": env!("CARGO_PKG_VERSION")},
-                    "instructions": format!("{INSTRUCTIONS} Backend: {}.{}", self.backend.describe(), self.roots_note()),
+                    "instructions": format!("{INSTRUCTIONS}{} Backend: {}.{}", crate::studcraft::INSTRUCTIONS, self.backend.describe(), self.roots_note()), // STUDCRAFT: skills line
                 }))
             }
             "ping" => Ok(json!({})),

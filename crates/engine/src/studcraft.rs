@@ -8,6 +8,7 @@ use crate::{Result, Session};
 use studcraft_core::commands as core;
 use studcraft_export::check;
 use studcraft_export::commands as export;
+use studcraft_sections::{self as sections, connections, gallery, home, style};
 use studcraft_skills::commands as skills;
 
 const FRAME_PARAMS: &str = "{device: pc|phone|console, x?, y?, parent?, name? (default \"<Device> Screen\"), select? (default true)}  a frame the size of a Roblox device's screen (no position: beside the page's right-most layer) → {id}";
@@ -24,7 +25,50 @@ pub fn specs() -> Vec<CommandSpec> {
         crate::spec!("studcraft.settings.get", "Show StudCraft settings", core::SETTINGS_GET_PARAMS, false, settings_get),
         crate::spec!("studcraft.settings.hide", "Hide or show a feature", core::SETTINGS_HIDE_PARAMS, false, settings_hide),
         crate::spec!("studcraft.settings.reload", "Reload StudCraft settings", core::SETTINGS_RELOAD_PARAMS, false, settings_reload),
+        // Phase 5: the start screen's sections.
+        crate::spec!("studcraft.home.open", "Show StudCraft Home", sections::OPEN_PARAMS, false, |s, _| open_section(s, "home")),
+        crate::spec!("studcraft.gallery.open", "Show Gallery", sections::OPEN_PARAMS, false, |s, _| open_section(s, "gallery")),
+        crate::spec!("studcraft.style.open", "Show Style", sections::OPEN_PARAMS, false, |s, _| open_section(s, "style")),
+        crate::spec!("studcraft.connections.open", "Show Connections", sections::OPEN_PARAMS, false, |s, _| open_section(s, "connections")),
+        crate::spec!("studcraft.home.summary", "Project summary", home::SUMMARY_PARAMS, false, |s, _| Ok(home::summary(s.doc().ok()))),
+        crate::spec!("studcraft.home.instructions", "Instructions for my agent", home::INSTRUCTIONS_PARAMS, false, |_, _| {
+            Ok(json!({"text": home::instructions()}))
+        }),
+        crate::spec!("studcraft.gallery.list", "List screens and pieces", gallery::LIST_PARAMS, false, |s, p| {
+            gallery::list(s.doc()?, p).map_err(|e| crate::bad("studcraft.gallery.list", e))
+        }),
+        crate::spec!("studcraft.gallery.show", "Show on canvas", gallery::SHOW_PARAMS, false, gallery_show),
+        crate::spec!("studcraft.style.get", "Show the file's style", style::GET_PARAMS, false, |s, _| Ok(style::get(s.doc()?))),
+        crate::spec!("studcraft.style.describe", "Describe the style for an agent", style::DESCRIBE_PARAMS, false, |s, _| {
+            Ok(json!({"text": style::describe(s.doc()?)}))
+        }),
+        crate::spec!("studcraft.connections.get", "Show connections", connections::GET_PARAMS, false, |_, p| Ok(connections::get(p))),
+        crate::spec!("studcraft.connections.agents", "Let AI agents use StudCraft", connections::AGENTS_PARAMS, false, |_, p| {
+            connections::agents(p).map_err(|e| crate::bad("studcraft.connections.agents", e))
+        }),
+        crate::spec!("studcraft.connections.installPlugin", "Install the Studio plugin", connections::INSTALL_PLUGIN_PARAMS, false, |_, p| {
+            connections::install_plugin(p).map_err(|e| crate::bad("studcraft.connections.installPlugin", e))
+        }),
     ]
+}
+
+/// Ask the window to show a section (refused in plain FigCraft and when the section is hidden).
+fn open_section(s: &mut Session, section: &str) -> Result<Value> {
+    let out = sections::open(section).map_err(|e| crate::bad(&format!("studcraft.{section}.open"), e))?;
+    s.request_ui("studcraft.section", json!({"id": section}));
+    Ok(out)
+}
+
+/// Go to a screen or piece: its page, selected, zoomed to; the window leaves the start screen.
+fn gallery_show(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "studcraft.gallery.show";
+    let id = p.get("id").and_then(crate::params::id_of).ok_or_else(|| crate::bad(cmd, "`id`: a screen or piece from studcraft.gallery.list"))?;
+    let page = s.doc()?.page_of(id).filter(|pg| *pg != id).ok_or_else(|| crate::bad(cmd, format!("no layer {}", id.0)))?;
+    s.execute("page.select", &json!({"id": page.0}))?;
+    s.execute("select.set", &json!({"ids": [id.0]}))?;
+    s.execute("view.zoomSelection", &json!({}))?;
+    s.request_ui("studcraft.canvas", json!({}));
+    Ok(json!({"id": id.0, "page": page.0}))
 }
 
 fn skills_list(_: &mut Session, p: &Value) -> Result<Value> {
@@ -149,5 +193,40 @@ mod tests {
             .clone();
         s.execute("select.set", &json!({"ids": [button]})).expect("select");
         assert_eq!(s.execute("studcraft.roblox.check", &json!({})).expect("from selection")["design"]["width"], json!(1920.0));
+    }
+
+    #[test]
+    fn gallery_lists_screens_and_pieces_with_their_uses_and_style_reads_the_file() {
+        let mut s = Session::new();
+        let screen = s.execute("studcraft.roblox.frame", &json!({"device": "phone"})).expect("frame")["id"].clone();
+        let card = s.execute("frame.create", &json!({"x": 0, "y": 900, "width": 120, "height": 60, "name": "Card"})).expect("card")["id"].clone();
+        s.execute("node.set", &json!({"ids": [card], "props": {"fills": [{"type": "solid", "color": "#FF0000"}]}})).expect("fill");
+        s.execute("select.set", &json!({"ids": [card]})).expect("select");
+        let piece = s.execute("component.create", &json!({})).expect("component");
+        let piece = piece.get("id").cloned().unwrap_or(card);
+        s.execute("instance.place", &json!({"component": piece, "parent": screen, "x": 10, "y": 10})).ok();
+        let all = s.execute("studcraft.gallery.list", &json!({"check": true})).expect("list");
+        let items = all["items"].as_array().cloned().unwrap_or_default();
+        let phone = items.iter().find(|i| i["id"] == screen).expect("the device frame is a screen");
+        assert_eq!(phone["device"], "phone");
+        assert!(phone["check"]["devices"].as_array().is_some_and(|d| !d.is_empty()), "checked on the devices");
+        assert!(items.iter().any(|i| i["kind"] == "component"), "the component is a reusable piece");
+        let only = s.execute("studcraft.gallery.list", &json!({"kind": "screens", "query": "PHONE"})).expect("filtered");
+        assert!(only["items"].as_array().is_some_and(|i| i.len() == 1 && i[0]["kind"] == "screen"));
+        assert!(s.execute("studcraft.gallery.list", &json!({"kind": "boards"})).is_err());
+        let style = s.execute("studcraft.style.get", &json!({})).expect("style");
+        assert!(style["used"].as_array().into_iter().flatten().any(|u| u["hex"] == "#FF0000"), "the red fill counts as used");
+        let text = s.execute("studcraft.style.describe", &json!({})).expect("describe")["text"].as_str().unwrap_or_default().to_string();
+        assert!(text.contains("#FF0000"));
+        s.execute("studcraft.gallery.show", &json!({"id": screen})).expect("show");
+        assert!(s.ui_requests.iter().any(|r| r.kind == "studcraft.canvas"), "the window leaves the start screen");
+    }
+
+    #[test]
+    fn sections_open_only_in_roblox_mode() {
+        // Test programs never read the repository's studcraft.toml: plain FigCraft, no sections.
+        let mut s = Session::new();
+        assert!(s.execute("studcraft.gallery.open", &json!({})).is_err());
+        assert!(s.execute("studcraft.home.summary", &json!({})).expect("summary")["document"].is_object());
     }
 }

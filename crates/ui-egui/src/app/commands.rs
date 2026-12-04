@@ -340,6 +340,7 @@ impl FigApp {
                 "dialog.pluginSave" => plugins_ui::save_file(self, &r.data),
                 "dialog.cursorChat" => live::open_chat(self),
                 "window.new" | "window.focus" | "window.fullscreen" => self.window_requests.push(r),
+                k if k.starts_with("studcraft.") => crate::studcraft::request(self, &r), // STUDCRAFT: sections
                 _ => {}
             }
         }

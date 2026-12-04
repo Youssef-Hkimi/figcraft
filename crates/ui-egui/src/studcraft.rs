@@ -264,3 +264,291 @@ pub(crate) fn frame_presets(app: &mut crate::FigApp, ui: &mut Ui) -> bool {
     }
     figcraft_hidden
 }
+
+// ---- Phase 5: the start screen's StudCraft sections (Home, Gallery, Style, Connections). ----
+// FigCraft's home screen calls these through `// STUDCRAFT:` hooks in `home.rs`; the drawing is
+// `studcraft_ui::sections`, the data the `studcraft.*` commands' results.
+
+use studcraft_ui::sections::{self, Action};
+
+/// The sidebar rows: (section id, icon, English name).
+const SECTIONS: [(&str, crate::icons::Icon, &str); 4] = [
+    ("home", crate::icons::Icon::Home, crate::i18n::tr_noop("Home")),
+    ("gallery", crate::icons::Icon::ViewGrid, crate::i18n::tr_noop("Gallery")),
+    ("style", crate::icons::Icon::Styles, crate::i18n::tr_noop("Style")),
+    ("connections", crate::icons::Icon::Link, crate::i18n::tr_noop("Connections")),
+];
+
+/// The start screen's StudCraft state (`UiState::studcraft`).
+#[derive(Default)]
+pub struct Sections {
+    /// The StudCraft section shown instead of FigCraft's own; `None`: FigCraft's.
+    pub open: Option<&'static str>,
+    /// Roblox mode opens on Home once, at the first frame.
+    started: bool,
+    gallery: sections::gallery::State,
+    /// The section's data: for which section and document it was read, and when.
+    data: Option<Cached>,
+    thumbs: std::collections::HashMap<u64, Option<egui::TextureHandle>>,
+    thumbs_doc: Option<std::sync::Arc<figcraft_doc::Document>>,
+}
+
+struct Cached {
+    section: &'static str,
+    doc: Option<std::sync::Arc<figcraft_doc::Document>>,
+    at: f64,
+    value: serde_json::Value,
+}
+
+fn section_id(id: &str) -> Option<&'static str> {
+    SECTIONS.iter().map(|(s, ..)| *s).find(|s| *s == id)
+}
+
+/// Whether a StudCraft section fills the start screen (FigCraft's rows then aren't current).
+pub(crate) fn section_open(app: &crate::FigApp) -> bool {
+    app.ui.studcraft.open.is_some_and(studcraft_sections::shown)
+}
+
+/// A FigCraft section was chosen: the StudCraft one closes.
+pub(crate) fn close_section(app: &mut crate::FigApp) {
+    app.ui.studcraft.open = None;
+}
+
+/// A StudCraft UI request from a command (`studcraft.section`, `studcraft.canvas`).
+pub(crate) fn request(app: &mut crate::FigApp, r: &figcraft_engine::UiRequest) {
+    match r.kind.as_str() {
+        "studcraft.section" => {
+            if let Some(id) = r.data.get("id").and_then(serde_json::Value::as_str).and_then(section_id) {
+                app.ui.studcraft.open = Some(id);
+                app.ui.studcraft.data = None;
+                app.ui.home = true;
+                app.ui.home_view.file_query.clear();
+            }
+        }
+        "studcraft.canvas" if app.has_files() => app.ui.home = false,
+        _ => {}
+    }
+}
+
+/// The StudCraft rows at the top of the start screen's sidebar, from `y`; returns the next `y`.
+pub(crate) fn home_sidebar(app: &mut crate::FigApp, ui: &mut Ui, t: &Tokens, left: Rect, mut y: f32) -> f32 {
+    use egui::{Align2, CornerRadius, Sense, pos2, vec2};
+    if !app.ui.studcraft.started {
+        app.ui.studcraft.started = true;
+        if studcraft_sections::shown("home") && !app.has_files() {
+            app.ui.studcraft.open = Some("home");
+        }
+    }
+    let rows: Vec<_> = SECTIONS.iter().filter(|(id, ..)| studcraft_sections::shown(id)).collect();
+    if rows.is_empty() {
+        return y;
+    }
+    ui.painter().text(pos2(left.min.x + 18.0, y + 8.0), Align2::LEFT_CENTER, "StudCraft", crate::theme::regular(11.0), t.text_secondary);
+    y += 20.0;
+    for (id, icon, label) in rows {
+        let r = Rect::from_min_size(pos2(left.min.x + 8.0, y), vec2(left.width() - 16.0, 32.0));
+        let resp = ui.interact(r, ui.scope_id().with(("studcraft_section", *id)), Sense::click());
+        let current = app.ui.home_view.file_query.trim().is_empty() && app.ui.studcraft.open == Some(*id);
+        crate::a11y::tab(&resp, crate::i18n::tr(label), current);
+        if current || resp.hovered() {
+            ui.painter().rect_filled(r, CornerRadius::same(5), if current { t.selected_row } else { t.hover });
+        }
+        if resp.has_focus() {
+            ui.painter().rect_stroke(r.expand(2.0), CornerRadius::same(7), egui::Stroke::new(2.0, t.focus), egui::StrokeKind::Outside);
+        }
+        crate::icons::paint(ui.painter(), Rect::from_min_size(pos2(r.min.x + 10.0, r.center().y - 8.0), vec2(16.0, 16.0)), *icon, t.icon);
+        ui.painter().text(pos2(r.min.x + 36.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::tr(label), crate::theme::regular(12.0), t.text);
+        if resp.clicked() {
+            app.ui.studcraft.open = Some(id);
+            app.ui.studcraft.data = None;
+            app.ui.home_view.file_query.clear();
+        }
+        y += 34.0;
+    }
+    y + 10.0
+}
+
+/// The open document as the window shows it, if any.
+fn shown_doc(app: &crate::FigApp) -> Option<std::sync::Arc<figcraft_doc::Document>> {
+    if !app.has_files() {
+        return None;
+    }
+    app.session.ds().ok().map(|ds| ds.doc.clone())
+}
+
+/// The section's data, read again when the file changed, after an action, or (Connections, whose
+/// switch lives outside the file) every two seconds.
+fn data(app: &mut crate::FigApp, ctx: &Context, section: &'static str) -> serde_json::Value {
+    let doc = shown_doc(app);
+    let now = ctx.input(|i| i.time);
+    let fresh = app.ui.studcraft.data.as_ref().is_some_and(|c| {
+        c.section == section
+            && match (&c.doc, &doc) {
+                (Some(a), Some(b)) => std::sync::Arc::ptr_eq(a, b),
+                (None, None) => true,
+                _ => false,
+            }
+            && (section != "connections" || now - c.at < 2.0)
+    });
+    if let (true, Some(c)) = (fresh, &app.ui.studcraft.data) {
+        return c.value.clone();
+    }
+    let has_doc = doc.is_some();
+    let value = match section {
+        "home" => run_quiet(app, "studcraft.home.summary", serde_json::json!({})).map(|mut v| {
+            if !has_doc {
+                v["document"] = serde_json::Value::Null;
+            }
+            v
+        }),
+        "gallery" if has_doc => run_quiet(app, "studcraft.gallery.list", serde_json::json!({"check": true})),
+        "style" if has_doc => run_quiet(app, "studcraft.style.get", serde_json::json!({})),
+        "connections" => run_quiet(app, "studcraft.connections.get", serde_json::json!({})),
+        _ => None,
+    }
+    .unwrap_or(serde_json::Value::Null);
+    if section == "connections" {
+        ctx.request_repaint_after(std::time::Duration::from_secs(2));
+    }
+    app.ui.studcraft.data = Some(Cached { section, doc, at: now, value: value.clone() });
+    value
+}
+
+/// Run a read-only command without a toast on failure (the section shows what it got).
+fn run_quiet(app: &mut crate::FigApp, id: &str, params: serde_json::Value) -> Option<serde_json::Value> {
+    app.session.execute(id, &params).ok()
+}
+
+/// Paint item `id`'s picture, rendered once per document version, into `rect`.
+fn thumb(ui: &mut Ui, thumbs: &mut std::collections::HashMap<u64, Option<egui::TextureHandle>>, doc: Option<&figcraft_doc::Document>, id: u64, rect: Rect) {
+    let Some(doc) = doc else { return };
+    let tex = thumbs
+        .entry(id)
+        .or_insert_with(|| {
+            let node = figcraft_doc::NodeId(id);
+            let b = figcraft_render::export_bounds(doc, node)?;
+            if !(b.width() > 0.0 && b.height() > 0.0) {
+                return None;
+            }
+            let scale = (f64::from(rect.width()) / b.width()).min(f64::from(rect.height()) / b.height()) * f64::from(ui.ctx().pixels_per_point());
+            let pix = figcraft_render::render_area(doc, &[node], b, scale.min(1.0))?;
+            let image = crate::render_worker::screen_image(&pix, doc.color_profile);
+            Some(ui.ctx().load_texture(format!("studcraft-thumb-{id}"), image, egui::TextureOptions::LINEAR))
+        })
+        .clone();
+    if let Some(tex) = tex {
+        let size = tex.size_vec2();
+        let k = (rect.width() / size.x).min(rect.height() / size.y);
+        let r = Rect::from_center_size(rect.center(), size * k);
+        ui.painter().image(tex.id(), r, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
+    }
+}
+
+/// Draw the open StudCraft section in `main`; `false` when FigCraft's own section shows.
+pub(crate) fn home_section(app: &mut crate::FigApp, ui: &mut Ui, main: Rect) -> bool {
+    let Some(section) = app.ui.studcraft.open.filter(|s| studcraft_sections::shown(s)) else { return false };
+    if !app.ui.home_view.file_query.trim().is_empty() {
+        return false;
+    }
+    let ctx = ui.ctx().clone();
+    let value = data(app, &ctx, section);
+    let tr: sections::Tr = crate::i18n::tr;
+    let mut action = None;
+    ui.scope_builder(egui::UiBuilder::new().max_rect(main), |ui| {
+        egui::ScrollArea::vertical().id_salt("studcraft_section").auto_shrink([false, false]).show(ui, |ui| {
+            egui::Frame::NONE.inner_margin(egui::Margin::symmetric(40, 28)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                action = match section {
+                    "home" => sections::home::show(ui, &value, tr),
+                    "gallery" if value.is_null() => no_file(ui, tr("Gallery")),
+                    "gallery" => {
+                        let doc = shown_doc(app);
+                        let st = &mut app.ui.studcraft;
+                        if !st.thumbs_doc.as_ref().zip(doc.as_ref()).is_some_and(|(a, b)| std::sync::Arc::ptr_eq(a, b)) {
+                            st.thumbs.clear();
+                            st.thumbs_doc = doc.clone();
+                        }
+                        let thumbs = &mut st.thumbs;
+                        let mut paint = |ui: &mut Ui, id: u64, rect: Rect| thumb(ui, thumbs, doc.as_deref(), id, rect);
+                        sections::gallery::show(ui, &value, &mut st.gallery, tr, &mut paint)
+                    }
+                    "style" if value.is_null() => no_file(ui, tr("Style")),
+                    "style" => sections::style::show(ui, &value, tr),
+                    "connections" => {
+                        let link = app.agents.as_ref().map(|a| a.status()).map(|s| sections::connections::Link {
+                            port: s.port,
+                            launch_flags: s.launch_flags,
+                            problem: s.problem.as_ref().map(ToString::to_string),
+                        });
+                        sections::connections::show(ui, &value, &link.unwrap_or_default(), tr)
+                    }
+                    _ => None,
+                };
+            });
+        });
+    });
+    if let Some(a) = action {
+        act(app, &ctx, a);
+    }
+    true
+}
+
+/// A section that needs an open file, while none is.
+fn no_file(ui: &mut Ui, title: &str) -> Option<Action> {
+    let tr = crate::i18n::tr;
+    ui.label(egui::RichText::new(title).font(studcraft_ui::tokens::font(ui.ctx(), 22.0, true)));
+    ui.add_space(8.0);
+    ui.label(tr("No file is open. Open a file, or make a screen:"));
+    ui.add_space(8.0);
+    let mut act = None;
+    ui.horizontal(|ui| {
+        for (device, label) in [("pc", tr("New PC screen")), ("phone", tr("New phone screen")), ("console", tr("New console screen"))] {
+            if studcraft_ui::blocks::button(ui, label, studcraft_ui::blocks::ButtonVariant::Outline).clicked() {
+                act = Some(Action::NewScreen(device));
+            }
+        }
+    });
+    act
+}
+
+/// Do what a section asked: run its command (copying a field of the result), copy, switch section.
+fn act(app: &mut crate::FigApp, ctx: &Context, a: Action) {
+    let tr = crate::i18n::tr;
+    match a {
+        Action::Run { command, params, copy } => {
+            if let Some(v) = app.run(command, params) {
+                if let Some(field) = copy {
+                    if let Some(text) = v.get(field).and_then(serde_json::Value::as_str) {
+                        crate::services::egui_copy_text(ctx, text);
+                        app.toast(tr("Copied to the clipboard"));
+                    }
+                } else if command == "studcraft.connections.installPlugin" {
+                    app.toast(tr("Plugin installed: restart Roblox Studio"));
+                } else if command == "studcraft.connections.agents" {
+                    app.toast(if v["allowed"].as_bool().unwrap_or(false) { tr("AI agents may use StudCraft") } else { tr("AI agents are off") });
+                }
+            }
+            app.ui.studcraft.data = None;
+        }
+        Action::Copy(text) => {
+            crate::services::egui_copy_text(ctx, &text);
+            app.toast(tr("Copied to the clipboard"));
+        }
+        Action::Section(id) => {
+            if let Some(id) = section_id(id) {
+                app.ui.studcraft.open = Some(id);
+                app.ui.studcraft.data = None;
+            }
+        }
+        Action::NewScreen(device) => {
+            if !app.has_files() {
+                app.run("file.new", serde_json::json!({}));
+            }
+            if app.run("studcraft.roblox.frame", serde_json::json!({"device": device})).is_some() {
+                app.run("view.zoomSelection", serde_json::json!({}));
+                app.ui.home = false;
+            }
+        }
+        Action::Refresh => app.ui.studcraft.data = None,
+    }
+}

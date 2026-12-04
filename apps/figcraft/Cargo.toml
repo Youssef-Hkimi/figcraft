@@ -15,6 +15,7 @@ figcraft-engine = { workspace = true }
 # STUDCRAFT: start the feature registry and load skills at startup.
 studcraft-core = { workspace = true }
 studcraft-skills = { workspace = true }
+studcraft-sections = { workspace = true } # STUDCRAFT: own agents switch (phase 5)
 figcraft-ui-egui = { workspace = true }
 figcraft-collab-net = { workspace = true }
 figcraft-format = { workspace = true }

@@ -29,6 +29,7 @@ figcraft-plugin = { workspace = true }
 studcraft-core = { workspace = true }
 studcraft-skills = { workspace = true }
 studcraft-export = { workspace = true }
+studcraft-sections = { workspace = true } # STUDCRAFT: phase 5 sections
 serde = { workspace = true }
 serde_json = { workspace = true }
 # `clock`: the local UTC offset handed to plugins (craft-i18n already enables it, wasmbind too).

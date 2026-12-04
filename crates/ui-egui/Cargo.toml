@@ -30,6 +30,7 @@ figcraft-format = { workspace = true }
 studcraft-ui = { workspace = true }
 studcraft-core = { workspace = true }
 studcraft-export = { workspace = true }
+studcraft-sections = { workspace = true }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 serde = { workspace = true }
 serde_json = { workspace = true }

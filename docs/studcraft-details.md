@@ -30,3 +30,17 @@ Devices, insets and limits: `crates/studcraft-core/src/roblox.rs` (one place). T
 design exactly as the export does, then judges sizes as the player sees them. Design panel: a
 "Roblox" section for the screen the selection is in; Frame tool: "Roblox devices". Hiding ids and
 hooks: `docs/hiding.md`. Plan: `docs/plan-phase-4.md`. Screenshots: `docs/images/phase-4/`.
+
+## Sections and the agent connection (phase 5)
+- Start screen sidebar, "StudCraft" group: Home, Gallery, Style, Connections (Roblox mode only;
+  opens on Home with no file). Logic `crates/studcraft-sections`, drawing
+  `crates/studcraft-ui/src/sections`, glue `crates/ui-egui/src/studcraft.rs`. Each section draws
+  from its command's JSON, cached per document version (Connections re-reads every 2 s).
+- Own agents switch: Connections > "Let AI agents use StudCraft" (`studcraft.connections.agents`)
+  writes `%APPDATA%\StudCraft\connections.json` (`$STUDCRAFT_STATE_DIR` overrides). The window
+  polls it each second and serves FigCraft's agents channel while on; `figcraft-cli mcp` (no
+  flags) then sends calls to the window. A window started with `--control` never serves agents.
+- MCP: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://rule/{name}`
+  (`crates/mcp/src/studcraft.rs`), answered through the backend (window or headless).
+- Not built (the UI says so): Home's activity timeline; Style's locked style, shape controls and
+  versions; a live link to Studio (screens go by file or the Luau script).
