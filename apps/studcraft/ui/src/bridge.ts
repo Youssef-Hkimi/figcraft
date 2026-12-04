@@ -639,6 +639,11 @@ export interface Engine {
   robloxReport(): Promise<RobloxReport | null>
   /** Save screen `id` as the Studio plugin's file (the system's Save dialog); where, or `null`. */
   studioSave(id: string): Promise<string | null>
+  /** Send screen `id` at once ("Send automatically"): into the export folder (`undo` then works),
+   * else through the Save dialog; `null` when cancelled. */
+  studioSend(id: string): Promise<{ path: string; undo: boolean } | null>
+  /** Undo for `studioSend`: delete the file it just saved. */
+  studioUnsend(path: string): Promise<void>
   /** Copy screen `id`'s Luau script. */
   studioCopyLuau(id: string): Promise<void>
   studioPlugin(): Promise<StudioPlugin>
@@ -666,6 +671,27 @@ export interface Engine {
   styleDescription(): Promise<string>
   /** Save the style description (the system's Save dialog); where, or `null`. */
   styleSave(): Promise<string | null>
+  /** The person's settings (one file, `studcraft-core`'s `user.rs`). */
+  settings(): Promise<UserSettings>
+  /** Change some settings; saved at once. Returns them all as they are now. */
+  setSettings(patch: Partial<UserSettings>): Promise<UserSettings>
+  /** The system's folder picker; `null` when nothing was chosen. */
+  pickFolder(title: string, start?: string | null): Promise<string | null>
+  /** Bytes StudCraft keeps: settings and the cache. */
+  storage(): Promise<{ settings: number; cache: number }>
+  /** Empty the cache; the bytes freed. */
+  clearCache(): Promise<number>
+}
+
+/** What the Settings window keeps (`crates/studcraft-core/src/user.rs`). */
+export interface UserSettings {
+  startWithWindows: boolean
+  theme: "dark" | "light" | "system"
+  exportFolder: string | null
+  agentsFolder: string | null
+  autosave: boolean
+  sendMode: "review" | "auto"
+  autoUpdate: boolean
 }
 
 /** One Actions palette row: `hint` is its shortcut. */
@@ -827,6 +853,8 @@ export function connect(): Engine {
     contextMenuSelect: (id) => invoke("context_menu_select", { id }),
     robloxReport: () => invoke<RobloxReport | null>("roblox_report"),
     studioSave: (id) => invoke<string | null>("studio_save", { id }),
+    studioSend: (id) => invoke<{ path: string; undo: boolean } | null>("studio_send", { id }),
+    studioUnsend: (path) => invoke("studio_unsend", { path }),
     studioCopyLuau: (id) => invoke("studio_copy_luau", { id }),
     studioPlugin: () => invoke<StudioPlugin>("studio_plugin"),
     studioInstallPlugin: () => invoke<StudioPlugin>("studio_install_plugin"),
@@ -846,5 +874,10 @@ export function connect(): Engine {
     styles: () => invoke("styles"),
     styleDescription: () => invoke<string>("style_description"),
     styleSave: () => invoke<string | null>("style_save"),
+    settings: () => invoke<UserSettings>("settings_get"),
+    setSettings: (patch) => invoke<UserSettings>("settings_set", { patch }),
+    pickFolder: (title, start) => invoke<string | null>("pick_folder", { title, start: start ?? null }),
+    storage: () => invoke<{ settings: number; cache: number }>("storage"),
+    clearCache: () => invoke<number>("clear_cache"),
   }
 }

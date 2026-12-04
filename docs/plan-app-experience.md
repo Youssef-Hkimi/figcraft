@@ -30,9 +30,17 @@ Not changed on purpose: `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` (kept, shipped
 `licenses` folder); FigCraft's README part and `apps/figcraft`; internal ids such as `figcraft://`
 links, plugin ids and crate names (people never see them).
 
-## Part B: app experience pack (later, one task per session)
+## Part B: app experience pack (one task at a time, each committed on its own)
 
-B1 Settings, B2 Project devices, B3 Icon packs, B4 Onboarding, B5 Home, B6 Connections. The full
-text and quality bar are in the same prompt file (Part B). Each session: read `STUDCRAFT.md` and
-this file, plan its task here, then build, screenshot, compare, fix, show the owner, commit.
-B1 moves the About section (A5) into Settings → About.
+Full text and quality bar: the owner's prompt (Part B). Done check for every task: built, tests
+for new Rust, `tsc` and lint on the new files, screenshots of each screen compared with the task's
+description and fixed, then committed.
+
+| # | Task | Plan | Done check |
+|---|---|---|---|
+| B1 | Settings | `studcraft-core` `user.rs` (one `settings.json` in the app's settings folder, saved on every change); app `settings.rs` (Windows start-up through the Run key, agents' folder, folder picker, storage, Clear cache in its own `cache` folder); `features/settings` replaces `features/about` (left menu, sections, `settingsSection` slot for other features) | a change survives a restart; every section screenshotted |
+| B2 | Project devices | the file keeps its devices (document `plugin_data`, saved with it); a hidden device loses its tab and checks; `studcraft.agent.instructions` and the MCP instructions name the devices that are on | tests for the bridge and instructions; tabs screenshotted with one device off |
+| B3 | Icon packs | packs in the app's settings folder (folder, zip, SVG/PNG files), names, preview grid, count, rename, delete, on/off per project; MCP lists active packs (names; files on request) | import, search and the MCP list tested |
+| B4 | Onboarding | Welcome, Highlights, Connect your agent, First project, first-time tips; skippable; Help → Replay the tour; a spot for Google sign-in | each step screenshotted |
+| B5 | Home | recent files as a grid of engine thumbnails (cached), pins, search, rename/duplicate/show in folder/remove, New file (blank or starter), empty state | screenshots with files and empty |
+| B6 | Connections | big agent cards with logos (Iconify), status, Set up and Test; top status; Manual setup expander with copy; tidy settings box; skills and rules rows | screenshots |

@@ -15,6 +15,7 @@ mod control;
 mod fonts;
 mod library;
 mod prefs;
+mod settings;
 mod studio;
 
 use std::path::PathBuf;
@@ -60,13 +61,17 @@ fn main() {
         .manage(engine)
         .manage(prefs::Kept::default())
         .manage(Closing::default())
+        .manage(studio::Sent::default())
         .setup(|app| {
             let handle = app.handle().clone();
             let (engine, kept) = (handle.state::<Engine>(), handle.state::<prefs::Kept>());
             if let Ok(mut b) = engine.lock() {
                 prefs::load(&handle, &mut b, &kept);
             }
-            let agents = agents::Agents::new(engine.0.clone(), handle.path().document_dir().ok());
+            let kept_settings = settings::Kept::load(&handle);
+            let chosen = kept_settings.get().agents_folder.map(PathBuf::from);
+            app.manage(kept_settings);
+            let agents = agents::Agents::new(engine.0.clone(), handle.path().document_dir().ok(), chosen);
             agents.start();
             app.manage(agents);
             Ok(())
@@ -123,6 +128,8 @@ fn main() {
             agents_set,
             studio::roblox_report,
             studio::studio_save,
+            studio::studio_send,
+            studio::studio_unsend,
             studio::studio_copy_luau,
             studio::studio_plugin,
             studio::studio_install_plugin,
@@ -136,7 +143,12 @@ fn main() {
             connect::agent_setup,
             connect::agent_remove,
             connect::agents_test,
-            connect::open_folder
+            connect::open_folder,
+            settings::settings_get,
+            settings::settings_set,
+            settings::pick_folder,
+            settings::storage,
+            settings::clear_cache
         ])
         .run(tauri::generate_context!());
     if let Err(e) = built {
@@ -214,6 +226,12 @@ fn open_path(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::K
 #[tauri::command(async)]
 fn open_bytes(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, name: String, bytes: Vec<u8>) -> Result<Value, String> {
     with(&app, &engine, &kept, |b| b.open_bytes(&name, &bytes))
+}
+
+/// The export folder chosen in Settings, when it still exists: dialogs that export start there.
+pub(crate) fn export_folder(app: &AppHandle) -> Option<PathBuf> {
+    let dir = PathBuf::from(app.try_state::<settings::Kept>()?.get().export_folder?);
+    dir.is_dir().then_some(dir)
 }
 
 pub(crate) fn path_of(p: FilePath) -> Option<String> {
@@ -435,7 +453,10 @@ fn design_act(engine: State<'_, Engine>, section: String, name: String, params: 
 fn export_dialog(app: AppHandle, engine: State<'_, Engine>, params: Value) -> Result<Option<String>, String> {
     let plan = engine.lock()?.design_act("export", "plan", &params)?;
     // The engine stays free while the dialog is open (an agent may be working).
-    let dialog = app.dialog().file().set_title("Export");
+    let mut dialog = app.dialog().file().set_title("Export");
+    if let Some(dir) = export_folder(&app) {
+        dialog = dialog.set_directory(dir);
+    }
     let (step, args) = match plan["kind"].as_str() {
         Some("file") => {
             let ext = plan["ext"].as_str().unwrap_or("png");

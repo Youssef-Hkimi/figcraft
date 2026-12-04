@@ -32,3 +32,8 @@ export function slot(kind: Slot, side?: "left" | "right"): { id: string; element
     })
     .sort((a, b) => a.order - b.order)
 }
+
+/** The Settings window's sections that features add, in order. */
+export function settingsSections() {
+  return list.flatMap((f) => (f.settingsSection ? [f.settingsSection] : [])).sort((a, b) => a.order - b.order)
+}

@@ -95,7 +95,7 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 | Toolbar | `toolbar` | `toolbar` | `actions`, `run_action`, `tick` (`tool`, `mode`), `tool.place`, `vector.edit.*`; bridge `toolbar.rs`, `actions.rs`, `keys.rs` | bridge `toolbar.rs`, `keys.rs`, `previews.rs` |
 | Right-click menu | `context-menu` | `contextMenu` | `context_menu`, `context_menu_run`, `context_menu_select`; bridge `context_menu/`, `clipboard.rs` | bridge `context_menu.rs`; app `clipboard.rs` |
 | Text editing | `text-edit` | `textEdit` | `tick` (`text`, `preedit`, `commit`, `key`); bridge `text_edit/` | bridge `text_edit.rs`, `design_text.rs` |
-| About | `about` | `about` | `ping` (version), `open_folder` (`licenses`); answers `dialog.about` (`help.about`); list in `licenses.ts`; full texts from `npm run licenses` | app `connect.rs`; `npm run licenses` fails on a package without a licence text |
+| Settings | `settings` | `settings` | `settings_get`, `settings_set` (one file: `studcraft-core` `user.rs`, `src/app/settings.ts`), `pick_folder`, `storage`, `clear_cache`, `ping`, `open_folder` (`licenses`); answers `dialog.about` (`?s=about`); sections from other features via `settingsSection`; licences in `licenses.ts` | `studcraft-core` `tests/it/user.rs`; `npm run licenses` fails on a package without a licence text |
 | Speed meter | `measure` | `measureRuns` | `open_path`, `node.set`, `edit.undo` (scripted runs, off unless the app is started for them) | none |
 
 ## Commands added (`crates/engine/src/studcraft.rs`)

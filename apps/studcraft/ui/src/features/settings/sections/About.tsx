@@ -1,5 +1,4 @@
-// What StudCraft is and the open-source projects it is built with. One section, so Settings can
-// show it as its About section later (build plan: app experience pack, B1).
+// About: what StudCraft is and the open-source projects it is built with (Settings → About).
 
 import { useEffect, useState } from "react"
 import { FolderOpen } from "lucide-react"
@@ -10,7 +9,8 @@ import { getState } from "@/app/store"
 import { BrandMark } from "@/components/brand-mark"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { OTHERS, PROJECTS } from "./licenses"
+import { OTHERS, PROJECTS } from "../licenses"
+import { SectionTitle } from "../parts"
 
 function useVersion() {
   const [version, setVersion] = useState<string | null>(null)
@@ -30,10 +30,11 @@ async function showLicenseFiles() {
   }
 }
 
-export function AboutSection() {
+export function About() {
   const version = useVersion()
   return (
     <div className="space-y-8">
+      <SectionTitle title="About" text="The version of StudCraft and what it is built with." />
       <section className="flex items-center gap-4 rounded-2xl border bg-card p-5">
         <BrandMark className="size-12" />
         <div className="min-w-0">

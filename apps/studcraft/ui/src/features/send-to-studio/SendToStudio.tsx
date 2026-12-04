@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { getSettings } from "@/app/settings"
 import { getState, useApp } from "@/app/store"
 
 function Checks({ r }: { r: RobloxReport }) {
@@ -121,6 +122,7 @@ export function SendToStudio() {
   const [report, setReport] = useState<RobloxReport | null>(null)
 
   const start = async () => {
+    if (getSettings()?.sendMode === "auto") return sendNow()
     setReport(null)
     setOpen(true)
     try {
@@ -134,6 +136,35 @@ export function SendToStudio() {
     try {
       const where = await getState().engine?.studioSave(report.screen.id)
       if (where) toast(`Saved ${where.replace(/^.*[\\/]/, "")} for Roblox Studio`)
+    } catch (e) {
+      toast.error(String(e))
+    }
+  }
+  // Settings → Agents → Send automatically: no review, saved at once, with Undo for a few seconds.
+  const sendNow = async () => {
+    const engine = getState().engine
+    if (!engine) return
+    try {
+      const r = await engine.robloxReport()
+      if (!r) return toast.error("Select a layer in a screen first")
+      const sent = await engine.studioSend(r.screen.id)
+      if (!sent) return
+      const name = sent.path.replace(/^.*[\\/]/, "")
+      const failing = r.devices.filter((d) => !d.passed).map((d) => d.name)
+      toast.success(`Sent ${r.screen.name} to Studio's file`, {
+        description: failing.length > 0 ? `${name}. It doesn't pass on ${failing.join(", ")}: players there will see problems.` : name,
+        duration: 8000,
+        action: sent.undo
+          ? {
+              label: "Undo",
+              onClick: () =>
+                void engine
+                  .studioUnsend(sent.path)
+                  .then(() => toast("Taken back: the file was deleted"))
+                  .catch((e) => toast.error(String(e))),
+            }
+          : undefined,
+      })
     } catch (e) {
       toast.error(String(e))
     }

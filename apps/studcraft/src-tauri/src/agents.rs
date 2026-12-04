@@ -89,7 +89,9 @@ pub struct Status {
 /// The window's agents: the switch, the listening channel and what agents did.
 pub struct Agents {
     bridge: Arc<Mutex<Bridge>>,
-    folder: Option<PathBuf>,
+    /// The agent folder now: the one chosen in Settings, else `default_folder`.
+    folder: Mutex<Option<PathBuf>>,
+    default_folder: Option<PathBuf>,
     connected: AtomicUsize,
     state: Mutex<State>,
 }
@@ -120,11 +122,31 @@ impl Drop for Connected<'_> {
 }
 
 impl Agents {
-    /// The agents of the window running `bridge`; `documents` is the person's Documents folder
-    /// (`STUDCRAFT_AGENT_FOLDER` names another agent folder).
-    pub fn new(bridge: Arc<Mutex<Bridge>>, documents: Option<PathBuf>) -> Arc<Self> {
-        let folder = env("AGENT_FOLDER").map(PathBuf::from).or_else(|| documents.map(|d| d.join("StudCraft").join("Agents")));
-        Arc::new(Self { bridge, folder, connected: AtomicUsize::new(0), state: Mutex::new(State::default()) })
+    /// The agents of the window running `bridge`; `documents` is the person's Documents folder,
+    /// `chosen` the agents' folder picked in Settings (`STUDCRAFT_AGENT_FOLDER` overrides both).
+    pub fn new(bridge: Arc<Mutex<Bridge>>, documents: Option<PathBuf>, chosen: Option<PathBuf>) -> Arc<Self> {
+        let default_folder = documents.map(|d| d.join("StudCraft").join("Agents"));
+        let folder = env("AGENT_FOLDER").map(PathBuf::from).or(chosen).or_else(|| default_folder.clone());
+        Arc::new(Self { bridge, folder: Mutex::new(folder), default_folder, connected: AtomicUsize::new(0), state: Mutex::new(State::default()) })
+    }
+
+    fn folder(&self) -> Option<PathBuf> {
+        self.folder.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    /// Settings picked another agents' folder (`None`: back to the default). A listening channel
+    /// opens again on the new folder, so agents only ever reach the folder shown.
+    pub fn set_folder(self: &Arc<Self>, chosen: Option<PathBuf>) {
+        if env("AGENT_FOLDER").is_some() {
+            return;
+        }
+        *self.folder.lock().unwrap_or_else(PoisonError::into_inner) = chosen.or_else(|| self.default_folder.clone());
+        let listening = self.lock().open.as_ref().is_some_and(|o| o.channel.roots.is_some());
+        if listening {
+            self.close();
+            let opened = self.open(auth::Listen::Default);
+            self.lock().problem = opened.err();
+        }
     }
 
     pub fn bridge(&self) -> &Mutex<Bridge> {
@@ -194,7 +216,7 @@ impl Agents {
 
     /// The agent folder, made if missing, for reading and writing; nothing when it can't be made.
     fn roots(&self) -> Roots {
-        let made = self.folder.as_ref().filter(|f| std::fs::create_dir_all(f).is_ok());
+        let made = self.folder().filter(|f| std::fs::create_dir_all(f).is_ok());
         let Some(dir) = made.map(|f| f.to_string_lossy().into_owned()) else { return Roots::none() };
         Roots::new(std::slice::from_ref(&dir), std::slice::from_ref(&dir)).unwrap_or_else(|_| Roots::none())
     }
@@ -239,7 +261,7 @@ impl Agents {
             on: s.on,
             port: s.open.as_ref().map(|o| o.port),
             problem: s.problem.clone(),
-            folder: self.folder.as_ref().map(|f| f.to_string_lossy().into_owned()),
+            folder: self.folder().map(|f| f.to_string_lossy().into_owned()),
             connected: if s.open.is_some() { self.connected.load(Ordering::SeqCst) } else { 0 },
             agent: s.agent.clone(),
             last_seen: s.last_seen,

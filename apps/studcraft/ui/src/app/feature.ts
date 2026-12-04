@@ -28,6 +28,8 @@ export interface Feature {
   designSection?: { order: number; element: ComponentType }
   /** A block in the sidebar below the page entries. */
   sidebar?: { order: number; element: ComponentType }
+  /** A section of the Settings window (left menu entry and its content). */
+  settingsSection?: { id: string; label: string; icon: LucideIcon; order: number; element: ComponentType }
   /** Mounted once for the app's whole life: dialogs, shortcuts, the engine's requests. */
   root?: ComponentType
 }

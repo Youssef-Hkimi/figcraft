@@ -11,12 +11,14 @@ pub mod features;
 pub mod format;
 pub mod roblox;
 pub mod settings;
+pub mod user;
 
 use std::path::PathBuf;
 use std::sync::{OnceLock, RwLock};
 
 pub use features::{Feature, REGISTRY};
 pub use settings::Settings;
+pub use user::UserSettings;
 
 /// The settings in use and the file they came from.
 #[derive(Debug, Clone, Default)]

@@ -1,5 +1,7 @@
 //! Roblox mode: device placement, the limit and warning checks, and hiding through settings.
 
+mod user;
+
 use studcraft_core::Settings;
 use studcraft_core::roblox::{self, Finding, Item, MIN_TAP, Rect, Rule, Severity};
 
