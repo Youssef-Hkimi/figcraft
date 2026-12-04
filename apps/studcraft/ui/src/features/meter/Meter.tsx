@@ -1,14 +1,13 @@
-// Live speed numbers for the step 1 comparison: pictures drawn per second, drag delay (pointer
+// Live speed numbers (step 1's canvas test): pictures drawn per second, drag delay (pointer
 // event to the frame showing it), engine and round-trip time, and how long the file took to open.
 
 import { useEffect, useState } from "react"
 
-import type { Way } from "@/bridge"
 import type { Loop, Stats } from "@/features/canvas/loop"
 
 const f1 = (v: number) => v.toFixed(1)
 
-export function Meter({ loop, way, openMs }: { loop: Loop; way: Way; openMs: number | null }) {
+export function Meter({ loop, openMs }: { loop: Loop; openMs: number | null }) {
   const [s, setS] = useState<Stats | null>(null)
   useEffect(() => {
     const id = setInterval(() => setS(loop.stats()), 500)
@@ -17,7 +16,6 @@ export function Meter({ loop, way, openMs }: { loop: Loop; way: Way; openMs: num
 
   const rows: [string, string][] = s
     ? [
-        ["Way", way === "A" ? "A: engine in Rust" : "B: engine in WebAssembly"],
         ["Canvas updates /s", String(s.fps)],
         ["Ticks /s", String(s.ticks)],
         ["Drag delay (ms)", s.dragMs ? `${f1(s.dragMs)} (worst ${f1(s.dragMaxMs)})` : "–"],

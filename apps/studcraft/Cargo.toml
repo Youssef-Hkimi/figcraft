@@ -3,7 +3,7 @@
 # interface built; it uses FigCraft's crates and StudCraft's crates by path.
 [workspace]
 resolver = "3"
-members = ["src-tauri", "engine-wasm"]
+members = ["src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

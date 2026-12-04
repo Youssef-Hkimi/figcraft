@@ -19,7 +19,7 @@ studcraft-bridge = { path = "../../../crates/studcraft-bridge" }
 # The control channel answers with FigCraft's own headless backend (src/control.rs).
 figcraft-engine = { path = "../../../crates/engine" }
 figcraft-mcp = { path = "../../../crates/mcp" }
-# Installed fonts: scanned for way A, listed and read for way B.
+# Installed fonts, scanned at start-up as FigCraft's app does.
 figcraft-text = { path = "../../../crates/text" }
 studcraft-core = { path = "../../../crates/studcraft-core" }
 studcraft-skills = { path = "../../../crates/studcraft-skills" }

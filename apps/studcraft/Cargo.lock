@@ -5493,18 +5493,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "studcraft-engine-wasm"
-version = "0.1.0"
-dependencies = [
- "figcraft-text",
- "serde_json",
- "studcraft-bridge",
- "studcraft-core",
- "studcraft-skills",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "studcraft-export"
 version = "0.19.0"
 dependencies = [

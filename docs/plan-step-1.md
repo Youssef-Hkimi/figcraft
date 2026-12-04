@@ -63,7 +63,8 @@ measuring them on Yosef's PC. No panels, no v4 design. Plan: `vault/Briefs/Build
 - [x] Claude adds a rectangle through MCP and it appears live.
 
 Then report (table, what felt better, recommendation, worries) and **stop for Yosef's choice**.
-Report: [`step-1-report.md`](step-1-report.md).
+Report: [`step-1-report.md`](step-1-report.md). **Decision (2026-12-04): way A**; way B removed (kept in
+commit `41d1ff698`).
 
 ## Risks
 - Disk: D: had 7.3 GB free, C: 5.6 GB at the start of step 1; Tauri and wasm builds need several GB.

@@ -1,4 +1,4 @@
-// The step 1 measurement, the same for both ways: pan, zoom, drag a layer and type corner radii
+// The step 1 measurement: pan, zoom, drag a layer and type corner radii
 // with scripted input, one input per screen refresh, and record what the loop saw.
 
 import type { Engine } from "@/bridge"

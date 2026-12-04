@@ -1,12 +1,10 @@
-// Step 1 test screen: the canvas, a plain layers list, one corner-radius field and a meter, with a
-// switch between the two ways of running FigCraft's engine (A: in the app's Rust side, B: as
-// WebAssembly inside the interface). Everything goes through bridge.ts.
+// Step 1 test screen: the canvas, a plain layers list, one corner-radius field and a meter, on
+// FigCraft's engine in the app's Rust side. Everything goes through bridge.ts.
 
 import { useEffect, useRef, useState } from "react"
 
-import { connect, examples, onControl, saveReport, setWay as tellWay, startup, type Engine, type Example, type Way } from "@/bridge"
+import { connect, examples, saveReport, startup, type Engine, type Example } from "@/bridge"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CanvasView } from "@/features/canvas/CanvasView"
 import { Loop } from "@/features/canvas/loop"
 import { CornerRadius } from "@/features/corner-radius/CornerRadius"
@@ -21,7 +19,6 @@ const loop = new Loop()
 loop.start()
 
 export function App() {
-  const [way, setWay] = useState<Way>("A")
   const [engine, setEngine] = useState<Engine | null>(null)
   const [files, setFiles] = useState<Example[]>([])
   const [source, setSource] = useState<Source | null>(null)
@@ -50,23 +47,9 @@ export function App() {
     []
   )
 
-  // Agents' requests relayed to way B's engine (way A's are answered in Rust).
-  useEffect(() => {
-    const stop = onControl(async (r) => {
-      const e = loop.engine
-      if (!e?.control) throw new Error("way B is not running")
-      const out = await e.control(r.method, r.params)
-      loop.kick()
-      return out
-    })
-    return () => {
-      stop.then((f) => f())
-    }
-  }, [])
-
   const open = async (e: Engine, src: Source) => {
     setStatus(`Opening ${src.name}…`)
-    // Wall time, the same for both ways: reading the file, opening it and fitting the view.
+    // Wall time: reading the file, opening it and fitting the view.
     const t0 = performance.now()
     const opened = await e.open(src)
     const ms = performance.now() - t0
@@ -75,25 +58,22 @@ export function App() {
     setPage({ background: opened.background, accent: opened.accent })
     setOpenMs(ms)
     setOpens((n) => n + 1)
-    setStatus(`${src.name} (way ${e.way})`)
+    setStatus(src.name)
     return { ...opened, ms }
   }
 
-  const switchTo = async (w: Way, src: Source | null) => {
+  const begin = async (src: Source | null) => {
     try {
-      setStatus(`Starting way ${w}…`)
-      const e = await connect(w)
+      const e = connect()
       loop.engine = e
       setEngine(e)
-      setWay(w)
-      await tellWay(w).catch(() => {})
-      // The view size goes to the new engine before the file opens.
+      // The view size goes to the engine before the file opens.
       const box = document.querySelector<HTMLElement>("[aria-label=Canvas]")?.getBoundingClientRect()
       if (box) await e.tick([{ t: "resize", w: box.width, h: box.height, dpr: window.devicePixelRatio || 1 }])
       if (src) await open(e, src)
       return e
     } catch (err) {
-      setStatus(`Way ${w} could not start: ${String(err)}`)
+      setStatus(`The engine could not start: ${String(err)}`)
       return null
     }
   }
@@ -106,41 +86,31 @@ export function App() {
   const measureOne = async (e: Engine, src: Source) => {
     const opened = await open(e, src)
     const [w, h] = canvasSize()
-    setStatus(`Measuring way ${e.way} on ${src.name}…`)
+    setStatus(`Measuring ${src.name}…`)
     const r = await measure(e, loop, w, h)
-    return { way: e.way, file: src.name, open_ms: Math.round(opened.ms), canvas: [Math.round(w), Math.round(h)], dpr: window.devicePixelRatio, ...r }
+    return { file: src.name, open_ms: Math.round(opened.ms), canvas: [Math.round(w), Math.round(h)], dpr: window.devicePixelRatio, ...r }
   }
 
-  const measureAll = async (list: Example[]) => {
+  const measureAll = async (e: Engine, list: Example[]) => {
     const results = []
-    for (const w of ["A", "B"] as Way[]) {
-      // Starting the engine: way B loads and compiles its WebAssembly here.
-      const t0 = performance.now()
-      const e = await switchTo(w, null)
-      const start_ms = Math.round(performance.now() - t0)
-      if (!e) {
-        results.push({ way: w, error: "could not start" })
-        continue
-      }
-      for (const f of list) results.push({ start_ms, ...(await measureOne(e, f)) })
-    }
+    for (const f of list) results.push(await measureOne(e, f))
     const text = JSON.stringify(results, null, 2)
     await saveReport("results.json", text).catch(() => {})
-    setStatus("Measured both ways")
+    setStatus("Measured every example")
     console.log(text)
   }
 
-  // Start with way A and FigCraft's heaviest example; measure both ways if the app was started to.
+  // Start with FigCraft's heaviest example; measure every example if the app was started to.
   useEffect(() => {
     ;(async () => {
       const list = await examples().catch(() => [])
-      const start = await startup().catch(() => ({ measure: false, way: "A" as Way, file: null }))
+      const start = await startup().catch(() => ({ measure: false, file: null }))
       setFiles(list)
       const want = start.file?.toLowerCase()
       const first = (want && list.find((f) => f.name.toLowerCase().includes(want))) || list[0] || null
       setSource(first)
-      await switchTo(start.way, first)
-      if (start.measure) await measureAll(list)
+      const e = await begin(first)
+      if (e && start.measure) await measureAll(e, list)
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -148,20 +118,14 @@ export function App() {
   const measureHere = async () => {
     if (!engine || !source) return
     const r = await measureOne(engine, source)
-    setStatus(`Way ${r.way}: pan ${r.pan.fps} fps, drag ${r.drag?.drag_ms ?? "–"} ms, open ${r.open_ms} ms`)
-    await saveReport(`way-${r.way}.json`, JSON.stringify(r, null, 2)).catch(() => {})
+    setStatus(`Pan ${r.pan.fps} fps, zoom ${r.zoom.fps} fps, drag ${r.drag?.drag_ms ?? "–"} ms, open ${r.open_ms} ms`)
+    await saveReport("measure.json", JSON.stringify(r, null, 2)).catch(() => {})
   }
 
   return (
     <div className="flex h-svh flex-col bg-background text-foreground">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
         <span className="mr-2 text-sm font-medium">StudCraft Beta · canvas test</span>
-        <Tabs value={way} onValueChange={(v) => switchTo(v as Way, source)}>
-          <TabsList>
-            <TabsTrigger value="A">A: engine in Rust</TabsTrigger>
-            <TabsTrigger value="B">B: engine in WebAssembly</TabsTrigger>
-          </TabsList>
-        </Tabs>
         <div className="mx-2 h-5 w-px bg-border" />
         {files.map((f) => (
           <Button
@@ -208,7 +172,7 @@ export function App() {
         </main>
         <aside className="flex w-64 shrink-0 flex-col gap-6 border-l p-3">
           <CornerRadius engine={engine} loop={loop} selection={selection} />
-          <Meter loop={loop} way={way} openMs={openMs} />
+          <Meter loop={loop} openMs={openMs} />
         </aside>
       </div>
     </div>

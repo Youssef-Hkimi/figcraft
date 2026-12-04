@@ -1,5 +1,8 @@
 # Step 1 report: way A vs way B
 
+**Decision (Yosef, 2026-12-04): way A.** Way B was removed afterwards; its code is in commit
+`41d1ff698`.
+
 Plan: [`plan-step-1.md`](plan-step-1.md). Way A runs FigCraft's engine in the app's Rust side and
 sends the interface only the changed parts of the picture. Way B runs the same engine inside the
 interface as WebAssembly. Both wrap `studcraft_bridge::Bridge`, so the input, tools and overlay are
