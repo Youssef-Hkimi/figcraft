@@ -98,6 +98,8 @@ struct CompactDocWire {
     votes: Ballots,
     vote_history: Vec<VoteRecord>,
     timelines: BTreeMap<NodeId, TimelineSettings>,
+    // STUDCRAFT: StudCraft's project settings (`Document::studcraft`).
+    studcraft: BTreeMap<String, String>,
 }
 
 enum CompactNodeEntry {
@@ -171,6 +173,7 @@ struct DocParseState {
     votes: Option<Ballots>,
     vote_history: Option<Vec<VoteRecord>>,
     timelines: Option<BTreeMap<NodeId, TimelineSettings>>,
+    studcraft: Option<BTreeMap<String, String>>,
 }
 
 impl DocParseState {
@@ -200,6 +203,7 @@ impl DocParseState {
             votes: self.votes.unwrap_or_default(),
             vote_history: self.vote_history.unwrap_or_default(),
             timelines: self.timelines.unwrap_or_default(),
+            studcraft: self.studcraft.unwrap_or_default(),
         })
     }
 }
@@ -228,6 +232,7 @@ fn read_doc_field<'de, A: MapAccess<'de>>(key: &str, map: &mut A, s: &mut DocPar
         "votes" => s.votes = Some(map.next_value()?),
         "vote_history" => s.vote_history = Some(map.next_value()?),
         "timelines" => s.timelines = Some(map.next_value()?),
+        "studcraft" => s.studcraft = Some(map.next_value()?),
         _ => {
             let _ = map.next_value::<IgnoredAny>()?;
         }
@@ -479,6 +484,7 @@ fn materialize(wire: CompactDocWire, budget: usize) -> Result<Document, FormatEr
     doc.votes = wire.votes;
     doc.vote_history = wire.vote_history;
     doc.timelines = wire.timelines;
+    doc.studcraft = wire.studcraft;
     doc.set_raw_nodes(resolved, wire.next_id);
     Ok(doc)
 }

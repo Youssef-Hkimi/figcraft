@@ -51,11 +51,15 @@ fn size(w: f64, h: f64) -> String {
     format!("{}×{}", crate::size::fmt(w), crate::size::fmt(h))
 }
 
-/// The presets: in Roblox mode Roblox's devices first; FigCraft's sizes unless StudCraft hides them
-/// (`frame.figcraftPresets`).
-fn presets(s: &studcraft_core::Settings) -> Vec<Preset> {
-    let devices = if s.roblox { studcraft_core::roblox::DEVICES } else { &[] };
-    let roblox = devices.iter().map(|d| Preset {
+/// The presets: in Roblox mode the project's Roblox devices first; FigCraft's sizes unless
+/// StudCraft hides them (`frame.figcraftPresets`).
+fn presets(s: &studcraft_core::Settings, doc: Option<&Document>) -> Vec<Preset> {
+    let devices = match doc {
+        Some(doc) if s.roblox => crate::roblox::project_devices(doc),
+        None if s.roblox => studcraft_core::project::devices(None),
+        _ => Vec::new(),
+    };
+    let roblox = devices.into_iter().map(|d| Preset {
         category: "Roblox",
         name: d.name,
         width: d.width,
@@ -240,7 +244,7 @@ pub(crate) fn section(b: &Bridge, doc: &Document, sel: &[NodeId]) -> Option<Head
         } else {
             None
         },
-        presets: if frame { presets(&b.settings()) } else { Vec::new() },
+        presets: if frame { presets(&b.settings(), Some(doc)) } else { Vec::new() },
         frame,
         fit: cmd("object.resizeToFit", "Fit to contents"),
         status: (frame && figcraft_engine::devinspect::has_status(doc, first.id)).then(|| section_node::status(doc, sel)),
@@ -292,7 +296,8 @@ pub(crate) fn act(b: &mut Bridge, name: &str, params: &Value) -> Result<Value, S
     match name {
         "frameTool" => {
             let can = b.session.ds().is_ok_and(|ds| can_frame(&ds.doc, &ds.selection));
-            serde_json::to_value(FrameTool { can_frame: can, presets: presets(&b.settings()) }).map_err(|e| e.to_string())
+            let doc = b.session.ds().ok().map(|ds| ds.doc.as_ref());
+            serde_json::to_value(FrameTool { can_frame: can, presets: presets(&b.settings(), doc) }).map_err(|e| e.to_string())
         }
         "fromSelection" => {
             let out = b.run("object.frameSelection", &json!({}))?;

@@ -91,7 +91,7 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 | Send to Studio | `send-to-studio` | `sendToStudio` | `roblox_report`, `studio_save`, `studio_copy_luau`, `studio_plugin`, `studio_install_plugin` | bridge `studcraft.rs`; app `studio.rs`; `studcraft-export` |
 | Layers | `layers` | `layers` | `layer_rows`, `layer_click`, `layer_open`, `layer_key`, `layer_drop`, `object.*`, `select.set`; bridge `layers.rs` | bridge `shell.rs` |
 | Design panel | `design-panel` | `designPanel` | `design`, `field`, `design_act`, `export_dialog`, ~40 `run` ids (`node.set`, `effect.*`, `text.*`); bridge `design/` | bridge `design*.rs` |
-| Roblox | `roblox` | `roblox` | `roblox_report`, `tick` (`device`), `select.set`; bridge `roblox/`, `hiding.rs` | bridge `studcraft.rs`; `studcraft-core`, `studcraft-export` |
+| Roblox | `roblox` | `roblox` | `roblox_report`, `tick` (`device`), `select.set`; bridge `roblox/` (only the file's devices: `project_devices`), `hiding.rs`; `ProjectDevices.tsx`: `studcraft.project.devices` | bridge `studcraft.rs`; `studcraft-core`, `studcraft-export` |
 | Toolbar | `toolbar` | `toolbar` | `actions`, `run_action`, `tick` (`tool`, `mode`), `tool.place`, `vector.edit.*`; bridge `toolbar.rs`, `actions.rs`, `keys.rs` | bridge `toolbar.rs`, `keys.rs`, `previews.rs` |
 | Right-click menu | `context-menu` | `contextMenu` | `context_menu`, `context_menu_run`, `context_menu_select`; bridge `context_menu/`, `clipboard.rs` | bridge `context_menu.rs`; app `clipboard.rs` |
 | Text editing | `text-edit` | `textEdit` | `tick` (`text`, `preedit`, `commit`, `key`); bridge `text_edit/` | bridge `text_edit.rs`, `design_text.rs` |
@@ -105,7 +105,8 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 | `studcraft.export.roblox` | `{id?, format?: luau\|json\|both, assets?, gui?}` | `{gui, objects, code?, json?, warnings}` |
 | `studcraft.roblox.devices` / `.check` / `.frame` | `{}` / `{id?, devices?}` / `{device, x?, y?, parent?, name?}` | devices + limits / findings per device / `{id}` (undoable) |
 | `studcraft.settings.get` / `.hide` / `.reload` | `{ids?}` / `{id, hidden?}` / `{}` | hidden list |
-| `studcraft.agent.instructions` | `{}` | `{text, skills, rules}`: the build, check, export loop and the skills and rules that apply to `gui` |
+| `studcraft.agent.instructions` | `{}` | `{text, skills, rules, devices}`: the build, check, export loop, the skills and rules that apply to `gui`, and the devices the open file designs for |
+| `studcraft.project.devices` | `{devices?: [pc\|phone\|console]}` | `{devices: [{id, name}]}`: the file's devices (kept in it, undoable; at least one); tabs, checks and agents follow |
 
 MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://rule/{name}`
 (`crates/mcp/src/studcraft.rs`). Agents reach the open window with `studcraft-app.exe mcp` (`apps/studcraft/src-tauri/src/agents.rs`): it reads the port and token the window wrote and connects again after a restart.
@@ -123,6 +124,8 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 | `crates/engine/src/lib.rs`, `src/session/new.rs` | `Session.studcraft_view` (View mode), off by default |
 | `crates/engine/src/sharing/live.rs`, `src/sharing/live/events.rs` | `STUDCRAFT_VIEW` reason; `live_read_only` also refuses edits in View mode |
 | `README.md`, `CLAUDE.md`, `AGENTS.md` | StudCraft header and FigCraft credit; "read STUDCRAFT.md first"; FigCraft's `AGENTS.md` moved to `docs/figcraft-agent-guide.md` |
+| `crates/doc/src/lib.rs` | `Document.studcraft` (StudCraft's project settings by key, left out of files without any) |
+| `crates/format/src/compact/encode.rs`, `decode.rs` | the `studcraft` map written and read with the document |
 | `crates/format/src/app_format.rs` (new), `lib.rs`, `version_store.rs`, `thumbnail.rs` | an app registers its own extension and header (`studcraft.json`), written into every saved archive; the thumbnail reader knows the extension. Nothing registered (FigCraft's own app): unchanged |
 | `crates/engine/src/cmd/file/load.rs`, `save.rs` | `ext()` reads the app's extension as the native file; Save as without an extension and downloads use it; a file opened from `.figcraft` is saved as `<name>.studcraft` beside it (Save as is asked when that name is taken) |
 | `crates/mcp/src/server.rs`, `studcraft.rs` | `Server::file_extension`: a named server's tool texts say `.studcraft` for `.figcraft` |

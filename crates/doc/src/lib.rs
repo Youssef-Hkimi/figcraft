@@ -300,6 +300,10 @@ pub struct Document {
     /// exported, and pages at their defaults are left out of the file.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub timelines: BTreeMap<NodeId, crate::anim::motion::TimelineSettings>,
+    /// STUDCRAFT: StudCraft's project settings kept in the file (the devices it designs for), as
+    /// text by key; left out of files that have none, so FigCraft's own files don't change.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub studcraft: BTreeMap<String, String>,
 }
 
 impl Default for Document {
@@ -345,6 +349,7 @@ impl Document {
             votes: BTreeMap::new(),
             vote_history: Vec::new(),
             timelines: BTreeMap::new(),
+            studcraft: BTreeMap::new(),
         }
     }
 

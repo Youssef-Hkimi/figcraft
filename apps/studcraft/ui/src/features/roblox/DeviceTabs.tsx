@@ -10,6 +10,7 @@ import { StatusDot } from "@/components/status-dot"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { loop, useApp } from "@/app/store"
 import { cn } from "@/lib/utils"
+import { ProjectDevicesButton } from "./ProjectDevices"
 
 const ICON = { pc: Monitor, phone: Smartphone, console: Gamepad2 } satisfies Record<DeviceId, typeof Monitor>
 
@@ -92,6 +93,8 @@ export function DeviceTabs() {
               </Tooltip>
             )
           })}
+          <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+          <ProjectDevicesButton />
         </div>
       </div>
     </>

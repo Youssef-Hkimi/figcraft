@@ -6,9 +6,13 @@ use serde_json::{Value, json};
 use crate::cmd::CommandSpec;
 use crate::{Result, Session};
 use studcraft_core::commands as core;
+use studcraft_core::project;
+use studcraft_core::roblox::Device;
 use studcraft_export::check;
 use studcraft_export::commands as export;
 use studcraft_skills::commands as skills;
+
+const PROJECT_DEVICES_PARAMS: &str = "{devices?: [pc|phone|console] (at least one)}  the Roblox devices this file designs for, kept in the file. Without devices: which they are. With devices: set them; the device tabs, the checks and the agent instructions follow → {devices: [{id, name}]}";
 
 const FRAME_PARAMS: &str = "{device: pc|phone|console, x?, y?, parent?, name? (default \"<Device> Screen\"), select? (default true)}  a frame the size of a Roblox device's screen (no position: beside the page's right-most layer) → {id}";
 
@@ -22,6 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
         crate::spec!("studcraft.roblox.devices", "List Roblox devices", core::DEVICES_PARAMS, false, roblox_devices),
         crate::spec!("studcraft.roblox.check", "Check frame on Roblox devices", check::CHECK_PARAMS, false, roblox_check),
         crate::spec!("studcraft.roblox.frame", "New Roblox device frame", FRAME_PARAMS, true, roblox_frame),
+        crate::spec!("studcraft.project.devices", "Devices for this project", PROJECT_DEVICES_PARAMS, true, project_devices),
         crate::spec!("studcraft.settings.get", "Show StudCraft settings", core::SETTINGS_GET_PARAMS, false, settings_get),
         crate::spec!("studcraft.settings.hide", "Hide or show a feature", core::SETTINGS_HIDE_PARAMS, false, settings_hide),
         crate::spec!("studcraft.settings.reload", "Reload StudCraft settings", core::SETTINGS_RELOAD_PARAMS, false, settings_reload),
@@ -40,8 +45,50 @@ fn skills_reload(_: &mut Session, p: &Value) -> Result<Value> {
     skills::reload(p).map_err(|e| crate::bad("studcraft.skills.reload", e))
 }
 
-fn agent_instructions(_: &mut Session, p: &Value) -> Result<Value> {
-    skills::instructions(p).map_err(|e| crate::bad("studcraft.agent.instructions", e))
+fn agent_instructions(s: &mut Session, p: &Value) -> Result<Value> {
+    let mut out = skills::instructions(p).map_err(|e| crate::bad("studcraft.agent.instructions", e))?;
+    // The open file's devices: the agent designs and checks only for those.
+    if let Ok(doc) = s.doc() {
+        let on = devices_of(doc);
+        let names = on.iter().map(|d| d.name).collect::<Vec<_>>().join(", ");
+        out["devices"] = json!(on.iter().map(|d| d.id).collect::<Vec<_>>());
+        if let Some(text) = out.get("text").and_then(Value::as_str) {
+            out["text"] = json!(format!(
+                "{text}
+
+This project designs for: {names}. Design and check only for these devices (`studcraft.project.devices` lists them; `studcraft.roblox.check` checks only them unless you name others)."
+            ));
+        }
+    }
+    Ok(out)
+}
+
+/// The devices the file `doc` designs for (every device when it says nothing).
+fn devices_of(doc: &figcraft_doc::Document) -> Vec<&'static Device> {
+    project::devices(doc.studcraft.get(project::DEVICES_KEY).map(String::as_str))
+}
+
+fn project_devices(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "studcraft.project.devices";
+    if let Some(list) = p.get("devices") {
+        let ids = list
+            .as_array()
+            .ok_or_else(|| crate::bad(cmd, "devices: a list of pc|phone|console"))?
+            .iter()
+            .map(|v| v.as_str().ok_or_else(|| crate::bad(cmd, "devices: a list of pc|phone|console")))
+            .collect::<Result<Vec<_>>>()?;
+        let stored = project::store(&ids).map_err(|e| crate::bad(cmd, e))?;
+        // Only an actual change touches the file (and becomes an undo step).
+        if s.doc()?.studcraft.get(project::DEVICES_KEY) != stored.as_ref() {
+            let doc = s.doc_mut()?;
+            match stored {
+                Some(text) => doc.studcraft.insert(project::DEVICES_KEY.into(), text),
+                None => doc.studcraft.remove(project::DEVICES_KEY),
+            };
+        }
+    }
+    let on = devices_of(s.doc()?);
+    Ok(json!({ "devices": on.iter().map(|d| json!({ "id": d.id, "name": d.name })).collect::<Vec<_>>() }))
 }
 
 fn export_roblox(s: &mut Session, p: &Value) -> Result<Value> {
@@ -62,7 +109,14 @@ fn roblox_check(s: &mut Session, p: &Value) -> Result<Value> {
     if !given {
         id = check::screen_of(s.doc()?, id).ok_or_else(|| crate::bad(cmd, "select a frame on the page or a layer in one"))?;
     }
-    check::run(s.doc()?, id, p).map_err(|e| crate::bad(cmd, e))
+    // No devices named: the ones this project designs for.
+    let mut p = p.clone();
+    if let Value::Object(m) = &mut p
+        && !m.contains_key("devices")
+    {
+        m.insert("devices".into(), json!(devices_of(s.doc()?).iter().map(|d| d.id).collect::<Vec<_>>()));
+    }
+    check::run(s.doc()?, id, &p).map_err(|e| crate::bad(cmd, e))
 }
 
 fn roblox_frame(s: &mut Session, p: &Value) -> Result<Value> {
@@ -117,7 +171,7 @@ fn settings_reload(_: &mut Session, p: &Value) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use crate::Session;
 
@@ -154,5 +208,39 @@ mod tests {
             .clone();
         s.execute("select.set", &json!({"ids": [button]})).expect("select");
         assert_eq!(s.execute("studcraft.roblox.check", &json!({})).expect("from selection")["design"]["width"], json!(1920.0));
+    }
+
+    #[test]
+    fn a_projects_devices_are_kept_in_the_file_and_steer_checks_and_agents() {
+        let mut s = Session::new();
+        let count = |s: &mut Session| s.execute("studcraft.project.devices", &json!({})).expect("get")["devices"].as_array().map(Vec::len);
+        assert_eq!(count(&mut s), Some(3), "a new file designs for every device");
+        s.execute("studcraft.project.devices", &json!({"devices": ["console", "pc"]})).expect("set");
+        assert_eq!(count(&mut s), Some(2));
+        let screen = s.execute("studcraft.roblox.frame", &json!({"device": "pc"})).expect("frame")["id"].clone();
+        let out = s.execute("studcraft.roblox.check", &json!({"id": screen})).expect("check");
+        let checked: Vec<Value> = out["devices"].as_array().into_iter().flatten().map(|d| d["id"].clone()).collect();
+        assert_eq!(checked, [json!("pc"), json!("console")], "the phone is off: not checked");
+        let told = s.execute("studcraft.agent.instructions", &json!({})).expect("instructions");
+        assert_eq!(told["devices"], json!(["pc", "console"]));
+        assert!(told["text"].as_str().is_some_and(|t| t.contains("PC, Console")), "the agent reads which devices are on");
+        assert!(s.execute("studcraft.project.devices", &json!({"devices": []})).is_err(), "at least one device stays on");
+        assert!(s.execute("studcraft.project.devices", &json!({"devices": ["tablet"]})).is_err());
+        s.execute("edit.undo", &json!({})).expect("undo the frame");
+        s.execute("edit.undo", &json!({})).expect("undo the devices");
+        assert_eq!(count(&mut s), Some(3), "choosing devices is one undo step");
+    }
+
+    #[test]
+    fn a_projects_devices_survive_saving_and_opening_the_file() {
+        let path = std::env::temp_dir().join(format!("studcraft-devices-{}.studcraft", std::process::id()));
+        let mut s = Session::new();
+        s.execute("studcraft.project.devices", &json!({"devices": ["phone"]})).expect("set");
+        s.execute("file.saveAs", &json!({"path": path})).expect("save");
+        let mut again = Session::new();
+        again.execute("file.open", &json!({"path": path})).expect("open");
+        let on = again.execute("studcraft.project.devices", &json!({})).expect("get");
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(on["devices"], json!([{"id": "phone", "name": "Phone"}]));
     }
 }

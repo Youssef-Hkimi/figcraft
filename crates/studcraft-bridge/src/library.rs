@@ -9,7 +9,7 @@ use figcraft_doc::{Document, Node, NodeId, NodeKind};
 use figcraft_engine::library;
 use serde::Serialize;
 use serde_json::json;
-use studcraft_core::roblox::{self, DEVICES, Severity};
+use studcraft_core::roblox::{self, Severity};
 
 use crate::{Bridge, TabDot};
 
@@ -242,9 +242,9 @@ impl Bridge {
     }
 }
 
-/// A screen's Roblox check on every device: fails when one device fails.
+/// A screen's Roblox check on the project's devices: fails when one of them fails.
 fn screen_dot(doc: &Document, id: NodeId) -> TabDot {
     let Ok((w, h, items)) = studcraft_export::check::items(doc, id) else { return TabDot::None };
-    let fails = DEVICES.iter().any(|d| roblox::check(d, w, h, &items).1.iter().any(|f| f.severity == Severity::Fail));
+    let fails = crate::roblox::project_devices(doc).into_iter().any(|d| roblox::check(d, w, h, &items).1.iter().any(|f| f.severity == Severity::Fail));
     if fails { TabDot::Fail } else { TabDot::Pass }
 }

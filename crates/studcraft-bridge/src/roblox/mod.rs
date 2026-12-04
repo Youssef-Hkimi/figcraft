@@ -13,8 +13,10 @@ mod studio;
 pub use report::{DeviceReport, Report};
 pub use studio::StudioExport;
 
+use figcraft_doc::Document;
 use serde::Serialize;
-use studcraft_core::roblox::{self, DEVICES, Device, Finding, Placement, Rect, Severity};
+use studcraft_core::project;
+use studcraft_core::roblox::{self, Device, Finding, Placement, Rect, Severity};
 use studcraft_export::check::{items, screen_of};
 
 use crate::Bridge;
@@ -104,6 +106,12 @@ pub struct Problem {
     pub fail: bool,
 }
 
+/// The devices the file `doc` designs for (its project settings; every device when it says
+/// nothing). A device turned off has no tab and isn't checked.
+pub(crate) fn project_devices(doc: &Document) -> Vec<&'static Device> {
+    project::devices(doc.studcraft.get(project::DEVICES_KEY).map(String::as_str))
+}
+
 /// Two decimals are plenty for screen pixels.
 fn r2(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
@@ -124,16 +132,27 @@ fn around(whole: Rect, inner: Rect) -> Vec<Rect> {
 }
 
 impl Bridge {
-    /// Choose the device tab `id` (`pc`, `phone`, `console`).
+    /// Choose the device tab `id` (`pc`, `phone`, `console`); a device the project has turned off
+    /// is refused.
     pub fn set_device(&mut self, id: &str) -> Result<(), String> {
         let d = roblox::device(id).ok_or_else(|| format!("no Roblox device `{id}`"))?;
+        if !self.devices_on().iter().any(|x| x.id == d.id) {
+            return Err(format!("{} is turned off for this project", d.name));
+        }
         self.roblox.device = Some(d.id);
         Ok(())
     }
 
-    /// The chosen device tab.
+    /// The devices the open file designs for.
+    fn devices_on(&self) -> Vec<&'static Device> {
+        self.session.ds().map(|ds| project_devices(ds.doc.as_ref())).unwrap_or_else(|_| project::devices(None))
+    }
+
+    /// The chosen device tab: the first device that is on when the chosen one was turned off.
     pub fn device(&self) -> &'static str {
-        self.roblox.device.unwrap_or(FIRST)
+        let on = self.devices_on();
+        let chosen = self.roblox.device.unwrap_or(FIRST);
+        if on.iter().any(|d| d.id == chosen) { chosen } else { on.first().map_or(FIRST, |d| d.id) }
     }
 
     /// The screen the selection is in, checked on every device (kept until the document changes);
@@ -149,8 +168,8 @@ impl Bridge {
         if self.roblox.cache.as_ref().is_none_or(|c| c.key != key) {
             let (w, h, items) = items(doc, screen).ok()?;
             let origin = doc.world_bounds(screen).map_or((0.0, 0.0), |r| (r.x0, r.y0));
-            let devices = DEVICES
-                .iter()
+            let devices = project_devices(doc)
+                .into_iter()
                 .map(|d| {
                     let (p, f) = roblox::check(d, w, h, &items);
                     (d, p, f)
@@ -168,9 +187,10 @@ impl Bridge {
             return None;
         }
         let device = self.device();
+        let on = self.devices_on();
         let checked = self.checked();
-        let tabs = DEVICES
-            .iter()
+        let tabs = on
+            .into_iter()
             .map(|d| {
                 let found = checked.and_then(|c| c.devices.iter().find(|(x, ..)| x.id == d.id));
                 let problems = found.map_or(0, |(_, _, f)| f.iter().filter(|f| f.severity == Severity::Fail).count());

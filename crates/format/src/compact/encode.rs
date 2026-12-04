@@ -207,7 +207,7 @@ impl std::io::Write for ByteCounter {
 impl Serialize for CompactDocument<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let d = self.doc;
-        let mut st = serializer.serialize_struct("Document", 21)?;
+        let mut st = serializer.serialize_struct("Document", 22)?;
         st.serialize_field("name", &d.name)?;
         if !d.kind.is_design() {
             st.serialize_field("kind", &d.kind)?;
@@ -255,6 +255,10 @@ impl Serialize for CompactDocument<'_> {
         }
         if !d.timelines.is_empty() {
             st.serialize_field("timelines", &d.timelines)?;
+        }
+        // STUDCRAFT: StudCraft's project settings (devices, icon packs), kept with the file.
+        if !d.studcraft.is_empty() {
+            st.serialize_field("studcraft", &d.studcraft)?;
         }
         st.end()
     }

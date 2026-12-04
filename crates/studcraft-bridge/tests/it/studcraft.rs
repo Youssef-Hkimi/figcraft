@@ -237,3 +237,25 @@ fn the_style_page_lists_styles_and_variables_and_describes_them_all() {
     let md = b.style_description();
     assert!(md.contains("Brand/Primary") && md.contains("accent") && md.contains(&accent.value), "{md}");
 }
+
+#[test]
+fn a_device_turned_off_for_the_project_loses_its_tab_and_its_checks() {
+    let mut b = blank();
+    b.set_settings(Some(hiding(&[])));
+    let screen = id(&b.run("studcraft.roblox.frame", &json!({ "device": "phone", "x": 0, "y": 0 })).unwrap());
+    let button = id(&b
+        .run("node.create", &json!({ "type": "frame", "x": 400, "y": 180, "width": 20, "height": 20, "parent": screen, "name": "BuyButton" }))
+        .unwrap());
+    b.run("select.set", &json!({ "ids": [button] })).unwrap();
+    b.set_device("phone").unwrap();
+    b.run("studcraft.project.devices", &json!({ "devices": ["pc", "console"] })).unwrap();
+    let tabs = b.device_tabs().expect("Roblox mode");
+    let ids: Vec<&str> = tabs.tabs.iter().map(|t| t.id).collect();
+    assert_eq!(ids, ["pc", "console"], "no Phone tab");
+    assert_ne!(tabs.device, "phone", "the chosen tab moves to a device that is on");
+    assert!(b.set_device("phone").is_err(), "a device turned off can't be chosen");
+    let report = b.roblox_report().expect("the Design panel's section");
+    assert!(report.devices.iter().all(|d| d.id != "phone"), "the phone isn't checked: its too-small button doesn't count");
+    b.run("studcraft.project.devices", &json!({ "devices": ["pc", "phone", "console"] })).unwrap();
+    assert_eq!(b.device_tabs().map(|t| t.tabs.len()), Some(3), "turned back on");
+}
