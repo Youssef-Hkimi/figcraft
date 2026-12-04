@@ -59,3 +59,18 @@ pub fn with_library<T>(f: impl FnOnce(&Library) -> T) -> T {
         None => f(&Library::default()),
     }
 }
+
+/// Turn the skill or rule `name` (of `kind`, when two share a name) on or off: its file's
+/// frontmatter gets `enabled: true|false`, then the library loads again.
+pub fn set_enabled(name: &str, kind: Option<library::Kind>, on: bool) -> Result<(), String> {
+    let path = with_library(|lib| {
+        let entry = lib.find(name, kind).ok_or_else(|| format!("there is no skill or rule `{name}`"))?;
+        let root = lib.root.clone().ok_or("no skills folder is loaded")?;
+        Ok::<_, String>(root.join(&entry.file))
+    })?;
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("can't read {}: {e}", path.display()))?;
+    let next = frontmatter::with_field(&text, "enabled", if on { "true" } else { "false" })?;
+    std::fs::write(&path, next).map_err(|e| format!("can't write {}: {e}", path.display()))?;
+    init();
+    Ok(())
+}

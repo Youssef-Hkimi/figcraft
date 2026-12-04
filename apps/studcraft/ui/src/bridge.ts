@@ -375,7 +375,7 @@ export interface AgentsStatus {
 
 /** Claude Code or Codex, and whether StudCraft is set up in it. */
 export interface AgentApp {
-  id: "claude" | "codex"
+  id: "claude" | "codex" | "cursor"
   name: string
   installed: boolean
   setUp: boolean
@@ -660,6 +660,8 @@ export interface Engine {
   openFolder(which: "agents" | "skills" | "licenses"): Promise<void>
   skills(): Promise<{ root: string | null; items: SkillItem[]; warnings: string[] }>
   reloadSkills(): Promise<{ loaded: number; warnings: string[] }>
+  /** Turn a skill or rule on or off (its file's `enabled:`), then load them again. */
+  skillSetEnabled(name: string, kind: "skill" | "rule", enabled: boolean): Promise<void>
   /** What an agent reads first (`studcraft.agent.instructions`). */
   instructions(): Promise<{ text: string; skills: string[]; rules: string[] }>
   gallery(): Promise<Card[]>
@@ -914,6 +916,7 @@ export function connect(): Engine {
     agentsTest: () => invoke<string>("agents_test"),
     openFolder: (which) => invoke("open_folder", { which }),
     skills: () => invoke("run", { id: "studcraft.skills.list", params: { include_disabled: true } }),
+    skillSetEnabled: (name, kind, enabled) => invoke("skill_set_enabled", { name, kind, enabled }),
     reloadSkills: () => invoke("run", { id: "studcraft.skills.reload", params: {} }),
     instructions: () => invoke("run", { id: "studcraft.agent.instructions", params: {} }),
     gallery: () => invoke<Card[]>("gallery"),

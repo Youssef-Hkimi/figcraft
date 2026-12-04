@@ -1,25 +1,64 @@
-// Connections (prototype v4's page, with real data): let agents use StudCraft (the window's
-// agents channel, `agents.rs`), set StudCraft up in Claude Code or Codex with their own command,
-// test the whole way in, and see what agents know (the skills and rules).
+// Connections: whether agents can use StudCraft (the window's agents channel, `agents.rs`), a large
+// card per agent app (Claude Code, Codex, Cursor, Other) with its logo, a clear status, one-click
+// Set up and Test, manual setup behind an expander, and what agents know (skills and rules, each
+// with its own switch).
 
 import { useEffect, useState, type ReactNode } from "react"
-import { Bot, Copy, FolderOpen, Plug, RefreshCw, ScrollText, Terminal } from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
+import { Icon, addCollection, iconLoaded } from "@iconify/react"
+import { Bot, Check, ChevronDown, Copy, FolderOpen, Loader2, Plug, RefreshCw, ScrollText, Terminal, TriangleAlert } from "lucide-react"
 import { toast } from "sonner"
 
-import type { AgentApp, SkillItem } from "@/bridge"
+import type { AgentApp, AgentsStatus, SkillItem } from "@/bridge"
 import { PageMotion } from "@/components/page-motion"
-import { StatusDot } from "@/components/status-dot"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
 import { ago, copyInstructions, copyText, useAgentsStatus } from "@/app/agents"
 import { getState } from "@/app/store"
+import { spring } from "@/lib/motion"
+import { cn } from "@/lib/utils"
+import { AGENT_LOGOS } from "./logos"
 
-function Block({ title, text, children, action }: { title: string; text?: string; children?: ReactNode; action?: ReactNode }) {
+addCollection(AGENT_LOGOS)
+
+const engine = () => getState().engine
+
+async function attempt<T>(f: () => Promise<T> | undefined, ok?: (v: T) => void): Promise<boolean> {
+  try {
+    const v = await f()
+    if (v !== undefined) ok?.(v)
+    return true
+  } catch (e) {
+    toast.error(String(e))
+    return false
+  }
+}
+
+const LOGOS: Record<string, string> = { claude: "simple-icons:claude", codex: "simple-icons:openai", cursor: "simple-icons:cursor" }
+const ABOUT: Record<string, string> = {
+  claude: "Anthropic's coding agent, in a terminal or the Claude app",
+  codex: "OpenAI's coding agent",
+  cursor: "The AI code editor",
+}
+
+/** The app's logo from Iconify, or a neutral icon when it isn't there. */
+function Logo({ id }: { id: string }) {
+  const name = LOGOS[id]
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold">{title}</h2>
+    <span className="grid size-12 shrink-0 place-items-center rounded-2xl border bg-background">
+      {name && iconLoaded(name) ? <Icon icon={name} className="size-6" aria-hidden /> : id === "other" ? <Terminal className="size-6" /> : <Bot className="size-6" />}
+    </span>
+  )
+}
+
+function Section({ title, text, action, children }: { title: string; text?: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           {text && <p className="text-sm text-muted-foreground">{text}</p>}
         </div>
         {action}
@@ -29,21 +68,46 @@ function Block({ title, text, children, action }: { title: string; text?: string
   )
 }
 
-const engine = () => getState().engine
-
-async function attempt<T>(f: () => Promise<T> | undefined, ok?: (v: T) => void) {
-  try {
-    const v = await f()
-    if (v !== undefined) ok?.(v)
-  } catch (e) {
-    toast.error(String(e))
-  }
+/** A tidy code block with a copy button; long lines wrap, tall ones scroll inside the box. */
+function Code({ text, said }: { text: string; said: string }) {
+  return (
+    <div className="relative rounded-xl border bg-muted/60">
+      <pre className="max-h-80 overflow-auto px-4 py-3 pr-12 font-mono text-[13px] leading-relaxed break-all whitespace-pre-wrap">{text}</pre>
+      <Button size="icon-sm" variant="ghost" aria-label="Copy" className="absolute top-2 right-2" onClick={() => void copyText(text, said)}>
+        <Copy />
+      </Button>
+    </div>
+  )
 }
 
-function Switch() {
+function Expander({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-1.5 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
+      >
+        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+        {label}
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring} className="overflow-hidden">
+            <div className="pt-3">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function StatusCard() {
   const [s, setStatus] = useAgentsStatus()
   const [testing, setTesting] = useState(false)
-  if (!s) return null
+  if (!s) return <Skeleton className="h-44 w-full rounded-3xl" />
   const line = !s.on
     ? "Off: agents can't reach StudCraft."
     : s.problem
@@ -53,124 +117,167 @@ function Switch() {
         : "On: agents can connect."
   const test = async () => {
     setTesting(true)
-    await attempt(() => engine()?.agentsTest(), (said) => toast(said))
+    await attempt(() => engine()?.agentsTest(), (said) => toast.success(said))
     setTesting(false)
   }
   return (
-    <div className="rounded-2xl border bg-card p-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="grid size-9 place-items-center rounded-xl border bg-background">
-          <Plug className="size-4" />
+    <section aria-label="Agents can use StudCraft" className="rounded-3xl border bg-card p-6">
+      <div className="flex flex-wrap items-center gap-4">
+        <span className={cn("grid size-12 place-items-center rounded-2xl", s.on && !s.problem ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+          <Plug className="size-6" />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-sm font-medium">
-            <StatusDot state={!s.on ? "none" : s.problem ? "fail" : "pass"} />
-            Let agents use StudCraft
-          </p>
-          <p className="text-sm text-muted-foreground">{line}</p>
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-base font-semibold">Agents can use StudCraft</p>
+          <p className={cn("text-sm", s.problem ? "text-destructive" : "text-muted-foreground")}>{line}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void test()} disabled={!s.on || !!s.problem || testing}>
-          {testing ? "Testing…" : "Test it"}
+        <Button variant="outline" onClick={() => void test()} disabled={!s.on || !!s.problem || testing}>
+          {testing && <Loader2 className="animate-spin" />}
+          {testing ? "Testing…" : "Test"}
         </Button>
-        <Button size="sm" variant={s.on ? "secondary" : "default"} onClick={() => void attempt(() => engine()?.agentsSet(!s.on), setStatus)}>
-          {s.on ? "Turn off" : "Turn on"}
-        </Button>
+        <Switch checked={s.on} aria-label="Agents can use StudCraft" onCheckedChange={(on) => void attempt(() => engine()?.agentsSet(on), setStatus)} />
       </div>
-      <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-        <div>
-          <dt className="text-xs text-muted-foreground">Last agent</dt>
-          <dd className="truncate">{s.agent ?? "None yet"}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Last heard from</dt>
-          <dd>{ago(s.lastSeen)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Last action</dt>
-          <dd className="truncate">{s.lastAction ?? "None yet"}</dd>
-        </div>
+      <dl className="mt-6 grid gap-4 sm:grid-cols-3">
+        {[
+          ["Last agent", s.agent ?? "None yet"],
+          ["Last activity", s.lastSeen ? ago(s.lastSeen) : "None yet"],
+          ["Last action", s.lastAction ?? "None yet"],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-2xl bg-muted/50 px-4 py-3">
+            <dt className="text-[13px] text-muted-foreground">{k}</dt>
+            <dd className="mt-0.5 truncate text-sm font-medium">{v}</dd>
+          </div>
+        ))}
       </dl>
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3 text-sm text-muted-foreground">
-        <span className="min-w-0 flex-1 truncate" title={s.folder ?? ""}>
-          Agents open and save files only in {s.folder ?? "their folder"}.
-        </span>
+      <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
+        <span className="min-w-0 flex-1 break-all">Agents open and save files only in {s.folder ?? "their folder"}.</span>
         <Button variant="ghost" size="sm" onClick={() => void attempt(() => engine()?.openFolder("agents"))}>
           <FolderOpen data-icon="inline-start" />
           Open folder
         </Button>
       </div>
-    </div>
+    </section>
   )
 }
 
-function AppCard({ app, onChange }: { app: AgentApp; onChange: (a: AgentApp) => void }) {
-  const [busy, setBusy] = useState(false)
-  const act = async (f: () => Promise<AgentApp> | undefined, said: string) => {
-    setBusy(true)
-    await attempt(f, (a) => {
-      onChange(a)
-      toast(said)
-    })
-    setBusy(false)
-  }
+type State = { label: string; tone: "pass" | "idle" | "warn" | "fail" }
+
+function stateOf(app: AgentApp, s: AgentsStatus | null, error: string | null): State {
+  if (error) return { label: "Error", tone: "fail" }
+  if (!app.installed && !app.setUp) return { label: "Not installed", tone: "idle" }
+  if (!app.setUp) return { label: "Not connected", tone: "warn" }
+  const here = !!s && s.connected > 0 && !!s.agent && s.agent.toLowerCase().includes(app.id === "codex" ? "codex" : app.id)
+  return here ? { label: "Connected", tone: "pass" } : { label: "Set up", tone: "pass" }
+}
+
+function StateBadge({ state }: { state: State }) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
-      <div className="flex items-center gap-3">
-        <span className="grid size-9 place-items-center rounded-xl border bg-background">
-          <Bot className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{app.name}</p>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <StatusDot state={app.setUp ? "pass" : "none"} />
-            {app.setUp ? "Set up" : app.installed ? "Not set up" : "Not installed on this computer"}
-          </p>
+    <Badge variant={state.tone === "fail" ? "destructive" : "secondary"} className="gap-1.5">
+      <span
+        className={cn(
+          "size-1.5 rounded-full",
+          state.tone === "pass" && "bg-success",
+          state.tone === "warn" && "bg-warning",
+          state.tone === "idle" && "bg-muted-foreground/60",
+          state.tone === "fail" && "bg-destructive",
+        )}
+      />
+      {state.label}
+    </Badge>
+  )
+}
+
+function AppCard({ app, status, onChange }: { app: AgentApp; status: AgentsStatus | null; onChange: (a: AgentApp) => void }) {
+  const [busy, setBusy] = useState<"setup" | "remove" | "test" | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [tested, setTested] = useState<string | null>(null)
+  const state = stateOf(app, status, error)
+
+  async function run(kind: "setup" | "remove", f: () => Promise<AgentApp>, said: string) {
+    setBusy(kind)
+    setError(null)
+    try {
+      onChange(await f())
+      toast.success(said)
+    } catch (e) {
+      setError(String(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function test() {
+    setBusy("test")
+    setError(null)
+    try {
+      setTested(await engine()!.agentsTest())
+    } catch (e) {
+      setError(String(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6">
+      <div className="flex items-start gap-4">
+        <Logo id={app.id} />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <h3 className="text-base font-semibold">{app.name}</h3>
+          <p className="text-sm text-muted-foreground">{ABOUT[app.id]}</p>
         </div>
-        {app.installed &&
-          (app.setUp ? (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act(() => engine()?.agentRemove(app.id), `StudCraft removed from ${app.name}`)}>
-              Remove
-            </Button>
-          ) : (
-            <Button size="sm" disabled={busy} onClick={() => void act(() => engine()?.agentSetup(app.id), `StudCraft set up in ${app.name}: start a new chat there`)}>
-              {busy ? "Setting up…" : "Set up"}
-            </Button>
-          ))}
+        <StateBadge state={state} />
       </div>
-      {!app.installed && (
-        <div className="space-y-1.5">
-          <p className="text-xs text-muted-foreground">Once {app.name} is installed, Set up appears here. Or run this in a terminal:</p>
-          <div className="flex items-start gap-2 rounded-lg bg-muted px-2 py-1.5">
-            <code className="min-w-0 flex-1 text-xs break-all">{app.command}</code>
-            <Button size="icon-xs" variant="ghost" aria-label="Copy the command" onClick={() => void copyText(app.command, "Command copied")}>
-              <Copy />
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
+      {error ? (
+        <p className="flex gap-2 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          <span className="min-w-0 break-words">{error}</span>
+        </p>
+      ) : tested ? (
+        <p className="flex gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm">
+          <Check className="mt-0.5 size-4 shrink-0 text-success" />
+          {tested}
+        </p>
+      ) : !app.installed && !app.setUp ? (
+        <p className="text-sm text-muted-foreground">Install {app.name} on this computer, then Set up appears here. Or set it up by hand below.</p>
+      ) : null}
+      <div className="mt-auto flex flex-wrap items-center gap-2">
+        {app.setUp ? (
+          <Button variant="outline" disabled={busy !== null} onClick={() => void run("remove", () => engine()!.agentRemove(app.id), `StudCraft removed from ${app.name}`)}>
+            {busy === "remove" && <Loader2 className="animate-spin" />}
+            Remove
+          </Button>
+        ) : (
+          <Button disabled={!app.installed || busy !== null} onClick={() => void run("setup", () => engine()!.agentSetup(app.id), `StudCraft is set up in ${app.name}: start a new chat there`)}>
+            {busy === "setup" && <Loader2 className="animate-spin" />}
+            Set up
+          </Button>
+        )}
+        <Button variant="outline" disabled={!app.setUp || busy !== null} onClick={() => void test()}>
+          {busy === "test" && <Loader2 className="animate-spin" />}
+          Test
+        </Button>
+      </div>
+      <Expander label="Manual setup">
+        <Code text={app.command} said={app.id === "cursor" ? "Settings copied" : "Command copied: run it in a terminal"} />
+      </Expander>
+    </article>
   )
 }
 
 function OtherCard({ command }: { command: string[] }) {
   const settings = JSON.stringify({ mcpServers: { studcraft: { command: command[0], args: command.slice(1) } } }, null, 2)
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
-      <div className="flex items-center gap-3">
-        <span className="grid size-9 place-items-center rounded-xl border bg-background">
-          <Terminal className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">Other agents</p>
-          <p className="text-xs text-muted-foreground">Any agent that takes MCP servers</p>
+    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6">
+      <div className="flex items-start gap-4">
+        <Logo id="other" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <h3 className="text-base font-semibold">Other agents</h3>
+          <p className="text-sm text-muted-foreground">Any agent that takes MCP servers: paste these settings into its MCP settings.</p>
         </div>
-        <Button size="sm" variant="outline" onClick={() => void copyText(settings, "Settings copied: paste them in your agent's MCP settings")}>
-          <Copy data-icon="inline-start" />
-          Copy settings
-        </Button>
+        <Badge variant="secondary">By hand</Badge>
       </div>
-      <pre className="overflow-auto rounded-lg bg-muted px-3 py-2 text-xs">{settings}</pre>
-    </div>
+      <Code text={settings} said="Settings copied: paste them in your agent's MCP settings" />
+    </article>
   )
 }
 
@@ -182,17 +289,20 @@ function Agents() {
   }, [])
   const replace = (a: AgentApp) => setApps((list) => list?.map((x) => (x.id === a.id ? a : x)) ?? null)
   return (
-    <Block title="Your agents" text="StudCraft adds itself with the agent's own command. Start a new chat in the agent afterwards.">
-      <div className="grid gap-3 md:grid-cols-2">
-        {apps === null ? <p className="text-sm text-muted-foreground">Looking for Claude Code and Codex…</p> : apps.map((a) => <AppCard key={a.id} app={a} onChange={replace} />)}
-        {status && <OtherCard command={status.command} />}
+    <Section title="Your agents" text="Set up adds StudCraft to the agent with one click. Start a new chat in the agent afterwards.">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {apps === null
+          ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-56 rounded-3xl" />)
+          : apps.map((a) => <AppCard key={a.id} app={a} status={status} onChange={replace} />)}
+        {apps !== null && status && <OtherCard command={status.command} />}
       </div>
-    </Block>
+    </Section>
   )
 }
 
 function Knows() {
   const [list, setList] = useState<{ root: string | null; items: SkillItem[]; warnings: string[] } | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
   const load = () => void attempt(() => engine()?.skills(), setList)
   useEffect(load, [])
   const reload = () =>
@@ -203,15 +313,21 @@ function Knows() {
         load()
       },
     )
+  async function toggle(s: SkillItem, on: boolean) {
+    const key = `${s.kind}:${s.name}`
+    setBusy(key)
+    if (await attempt(() => engine()?.skillSetEnabled(s.name, s.kind, on))) load()
+    setBusy(null)
+  }
   return (
-    <Block
+    <Section
       title="What your agent knows"
       text="Skills and rules are Markdown files. Agents read the ones that are on before they design."
       action={
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => void copyInstructions()}>
             <ScrollText data-icon="inline-start" />
-            Copy instructions for my agent
+            Copy instructions
           </Button>
           <Button size="sm" variant="ghost" onClick={reload}>
             <RefreshCw data-icon="inline-start" />
@@ -224,43 +340,53 @@ function Knows() {
         </div>
       }
     >
-      {list === null ? null : list.items.length === 0 ? (
-        <p className="rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">No skills or rules yet. Add Markdown files to the skills folder, then Reload.</p>
+      {list === null ? (
+        <Skeleton className="h-32 w-full rounded-2xl" />
+      ) : list.items.length === 0 ? (
+        <p className="rounded-2xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">No skills or rules yet. Add Markdown files to the skills folder, then Reload.</p>
       ) : (
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-          {list.items.map((s) => (
-            <li key={`${s.kind}:${s.name}`} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-              <StatusDot state={s.enabled ? "pass" : "none"} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{s.name}</p>
-                <p className="truncate text-xs text-muted-foreground">{s.description}</p>
-              </div>
-              {s.example && <Badge variant="outline">Example</Badge>}
-              <Badge variant="secondary">{s.kind === "skill" ? "Skill" : "Rule"}</Badge>
-              <span className="w-8 text-right text-xs text-muted-foreground">{s.enabled ? "On" : "Off"}</span>
-            </li>
-          ))}
+        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+          {list.items.map((s) => {
+            const key = `${s.kind}:${s.name}`
+            return (
+              <li key={key} className="flex items-center gap-4 px-5 py-4">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
+                  <ScrollText className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                    {s.name}
+                    <Badge variant="secondary">{s.kind === "skill" ? "Skill" : "Rule"}</Badge>
+                    {s.example && <Badge variant="outline">Example</Badge>}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{s.description}</p>
+                </div>
+                {busy === key && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+                <Switch checked={s.enabled} disabled={busy !== null} aria-label={`${s.name} on`} onCheckedChange={(on) => void toggle(s, on)} />
+              </li>
+            )
+          })}
         </ul>
       )}
       {list && list.warnings.length > 0 && (
-        <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           {list.warnings.map((w, i) => (
             <li key={i}>{w}</li>
           ))}
         </ul>
       )}
-    </Block>
+    </Section>
   )
 }
 
 export function ConnectionsPage() {
   return (
-    <PageMotion className="mx-auto w-full max-w-4xl space-y-8 px-6 pt-8 pb-12">
-      <header>
+    <PageMotion className="mx-auto w-full max-w-5xl space-y-10 px-8 pt-8 pb-16">
+      <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Connections</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Let AI agents like Claude Code and Codex design in StudCraft. They work in this window and you see every change.</p>
+        <p className="text-sm text-muted-foreground">Let AI agents like Claude Code, Codex and Cursor design in StudCraft. They work in this window and you see every change.</p>
       </header>
-      <Switch />
+      <StatusCard />
       <Agents />
       <Knows />
     </PageMotion>

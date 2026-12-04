@@ -147,6 +147,7 @@ fn main() {
             connect::agent_remove,
             connect::agents_test,
             connect::open_folder,
+            connect::skill_set_enabled,
             settings::settings_get,
             settings::settings_set,
             settings::pick_folder,

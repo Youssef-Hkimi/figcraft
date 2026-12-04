@@ -108,15 +108,78 @@ fn kind(id: &str) -> Result<&'static Kind, String> {
     KINDS.iter().find(|k| k.id == id).ok_or_else(|| format!("no agent app `{id}`"))
 }
 
-/// Claude Code and Codex: installed, and whether StudCraft is set up in them.
+/// Cursor keeps its MCP servers in `%USERPROFILE%\.cursor\mcp.json` (it has no command to add one).
+fn cursor_config() -> Option<PathBuf> {
+    std::env::var_os("USERPROFILE").filter(|h| !h.is_empty()).map(|h| Path::new(&h).join(".cursor").join("mcp.json"))
+}
+
+fn cursor_installed() -> bool {
+    let program = std::env::var_os("LOCALAPPDATA").map(|d| Path::new(&d).join("Programs").join("cursor").join("Cursor.exe"));
+    program.is_some_and(|p| p.is_file()) || cursor_config().and_then(|c| c.parent().map(Path::is_dir)).unwrap_or(false)
+}
+
+/// StudCraft's entry in a Cursor-style `mcp.json`.
+fn entry() -> Value {
+    json!({ "command": exe(), "args": ["mcp"] })
+}
+
+fn cursor_has(path: &Path) -> bool {
+    std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).is_some_and(|v| v["mcpServers"].get(NAME).is_some())
+}
+
+/// Add StudCraft to (or take it out of) the `mcp.json` at `path`, keeping every other server.
+/// A file that isn't valid JSON is left alone.
+fn cursor_set(path: &Path, on: bool) -> Result<(), String> {
+    let mut v: Value = match std::fs::read_to_string(path) {
+        Ok(t) if !t.trim().is_empty() => serde_json::from_str(&t).map_err(|e| format!("Cursor's mcp.json isn't valid JSON, so it was left alone: {e}"))?,
+        _ => json!({}),
+    };
+    let servers = v.as_object_mut().ok_or("Cursor's mcp.json isn't a JSON object, so it was left alone")?.entry("mcpServers").or_insert_with(|| json!({}));
+    let servers = servers.as_object_mut().ok_or("Cursor's mcpServers isn't a JSON object, so it was left alone")?;
+    if on {
+        servers.insert(NAME.to_owned(), entry());
+    } else {
+        servers.remove(NAME);
+    }
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("can't make {}: {e}", dir.display()))?;
+    }
+    let text = serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?;
+    std::fs::write(path, text).map_err(|e| format!("can't write {}: {e}", path.display()))
+}
+
+fn cursor_state() -> AgentApp {
+    let path = cursor_config();
+    let shown = serde_json::to_string_pretty(&json!({ "mcpServers": { NAME: entry() } })).unwrap_or_default();
+    AgentApp {
+        id: "cursor",
+        name: "Cursor",
+        installed: cursor_installed(),
+        set_up: path.as_deref().is_some_and(cursor_has),
+        command: format!("Add this to {}:
+{shown}", path.map_or_else(|| "Cursor's mcp.json".to_owned(), |p| p.display().to_string())),
+    }
+}
+
+/// Claude Code, Codex and Cursor: installed, and whether StudCraft is set up in them.
 #[tauri::command(async)]
 pub fn agent_apps() -> Vec<AgentApp> {
-    KINDS.iter().map(state).collect()
+    KINDS.iter().map(state).chain(std::iter::once(cursor_state())).collect()
+}
+
+/// Turn a skill or rule on or off (its file's `enabled:`), then load them again.
+#[tauri::command(async)]
+pub fn skill_set_enabled(name: String, kind: String, enabled: bool) -> Result<(), String> {
+    studcraft_skills::set_enabled(&name, studcraft_skills::library::Kind::parse(&kind), enabled)
 }
 
 /// Add StudCraft to agent app `id` with its own command.
 #[tauri::command(async)]
 pub fn agent_setup(id: String) -> Result<AgentApp, String> {
+    if id == "cursor" {
+        cursor_set(&cursor_config().ok_or("this computer has no user folder for Cursor's settings")?, true)?;
+        return Ok(cursor_state());
+    }
     let k = kind(&id)?;
     let program = find(k.program).ok_or_else(|| format!("{}'s `{}` command isn't installed on this computer", k.name, k.program))?;
     let (ok, said) = run(&program, &add_args(k))?;
@@ -129,6 +192,10 @@ pub fn agent_setup(id: String) -> Result<AgentApp, String> {
 /// Take StudCraft out of agent app `id`.
 #[tauri::command(async)]
 pub fn agent_remove(id: String) -> Result<AgentApp, String> {
+    if id == "cursor" {
+        cursor_set(&cursor_config().ok_or("this computer has no user folder for Cursor's settings")?, false)?;
+        return Ok(cursor_state());
+    }
     let k = kind(&id)?;
     let program = find(k.program).ok_or_else(|| format!("{}'s `{}` command isn't installed on this computer", k.name, k.program))?;
     let (ok, said) = run(&program, &k.remove.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>())?;
@@ -222,6 +289,25 @@ fn licenses_folder() -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn cursor_settings_keep_other_servers_and_refuse_broken_files() {
+        let dir = std::env::temp_dir().join(format!("studcraft-cursor-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join(".cursor").join("mcp.json");
+        super::cursor_set(&path, true).unwrap();
+        assert!(super::cursor_has(&path), "a missing file is made");
+        std::fs::write(&path, r#"{"mcpServers": {"other": {"command": "x"}}, "keep": 1}"#).unwrap();
+        super::cursor_set(&path, true).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(v["mcpServers"]["other"].is_object() && v["keep"] == 1 && v["mcpServers"]["studcraft"]["args"][0] == "mcp");
+        super::cursor_set(&path, false).unwrap();
+        assert!(!super::cursor_has(&path));
+        std::fs::write(&path, "{ broken").unwrap();
+        assert!(super::cursor_set(&path, true).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ broken", "left alone");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn the_licence_files_are_found() {
         let dir = super::licenses_folder().unwrap_or_default();

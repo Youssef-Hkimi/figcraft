@@ -60,11 +60,11 @@ function FirstTimeTip() {
           key={tip.id}
           role="status"
           aria-label={`Tip: ${tip.title}`}
-          initial={{ opacity: 0, y: -8 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
+          exit={{ opacity: 0, y: 8 }}
           transition={spring}
-          className="fixed top-[4.5rem] right-6 z-40 w-80 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg"
+          className="fixed bottom-6 left-[calc(var(--sidebar-width,16rem)+1.5rem)] z-40 w-80 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg"
         >
           <div className="flex items-start gap-3">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
