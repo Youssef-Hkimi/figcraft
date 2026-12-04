@@ -123,7 +123,8 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 `ATTRIBUTION.md` are identical to the frozen base.
 
 ## Current step
-**Step 9, the Windows installer and private beta checklist, built; waiting at the step 9 gate**
+**Build plan v2 is done: step 9, the Windows installer and private beta checklist, approved by the
+owner** (commit `a21754216`)
 (plan [`docs/plan-step-9.md`](docs/plan-step-9.md), checklist
 [`docs/beta-checklist.md`](docs/beta-checklist.md)). `npm run installer` in `apps/studcraft` makes
 `target/release/bundle/nsis/StudCraft Beta_<version>_x64-setup.exe`. Step 8 (StudCraft features)
