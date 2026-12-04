@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::FigApp;
 use crate::export_panel::{export_files, export_layers, save_one, suggested_name};
 use crate::i18n::{self, tr, tr_noop, trf, trn};
-use crate::theme::{Tokens, regular, semibold};
+use crate::theme::{Tokens, regular}; // STUDCRAFT: semibold went with FigCraft's tab strip
 
 mod batch_rename;
 mod color_profile;
@@ -86,11 +86,7 @@ pub(crate) fn window<'a>(title: &'a str, ctx: &Context) -> egui::Window<'a> {
 
 /// A window styled like the dialogs that the user can move.
 pub(crate) fn floating<'a>(title: &'a str, ctx: &Context) -> egui::Window<'a> {
-    let t = Tokens::get(ctx);
-    egui::Window::new(title)
-        .collapsible(false)
-        .resizable(false)
-        .frame(egui::Frame::window(&ctx.global_style()).fill(t.panel).inner_margin(egui::Margin::same(20)))
+    egui::Window::new(title).collapsible(false).resizable(false).frame(crate::studcraft::dialog_frame(ctx)) // STUDCRAFT: shadcn dialog frame
 }
 
 /// The About window's tabs.
@@ -119,56 +115,13 @@ pub const ABOUT_WIDTH: f32 = 660.0;
 
 /// The About window's tab row, drawn like the Design / Prototype tabs of the right panel.
 /// A row of tabs (the About window's, the shortcuts panel's): the current one highlighted.
-pub(crate) fn tab_strip<T: Copy + PartialEq>(ui: &mut egui::Ui, t: &Tokens, tabs: &[T], label: fn(T) -> &'static str, current: &mut T) {
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        for &tab in tabs {
-            let label = label(tab);
-            let active = *current == tab;
-            let galley = ui.painter().layout_no_wrap(label.into(), semibold(11.0), if active { t.text } else { t.text_secondary });
-            let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 16.0, 24.0), Sense::click());
-            resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, label));
-            if active || resp.hovered() {
-                ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
-            }
-            ui.painter().galley(egui::pos2(r.min.x + 8.0, r.center().y - galley.size().y / 2.0), galley, t.text);
-            if resp.clicked() {
-                *current = tab;
-            }
-        }
-    });
+pub(crate) fn tab_strip<T: Copy + PartialEq>(ui: &mut egui::Ui, _t: &Tokens, tabs: &[T], label: fn(T) -> &'static str, current: &mut T) {
+    crate::studcraft::tab_strip(ui, tabs, label, current); // STUDCRAFT: shadcn Tabs
 }
 
-/// About ▸ About: the logo, version, blurb and links.
-fn about_body(ui: &mut egui::Ui, t: &Tokens) {
-    ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
-        crate::theme::paint_app_icon(ui, r);
-        ui.vertical(|ui| {
-            let (wordmark, _) = ui.allocate_exact_size(vec2(130.0, 23.0), Sense::hover());
-            crate::theme::paint_wordmark(ui.painter(), egui::pos2(wordmark.min.x, wordmark.center().y), 18.0, t);
-            let version = crate::channel::version();
-            ui.label(RichText::new(trf("Version {version}", &[("version", &version)])).color(t.text_secondary));
-            // Which channel this is, and where to report a problem with it: a Nightly is not the
-            // stable app, and its reports need the commit it was built from.
-            if crate::channel::is_nightly() {
-                let build = crate::channel::describe();
-                ui.label(RichText::new(build).color(t.text_secondary).font(regular(11.0)));
-                ui.hyperlink_to("Report a problem", "https://github.com/storytold/figcraft/issues/new/choose");
-            }
-        });
-    });
-    ui.add_space(12.0);
-    ui.label(tr(
-        "Interface design and prototyping. A free, open-source, clean-room design tool written from scratch in Rust, part of the ArtCraft Crafting Apps.",
-    ));
-    ui.add_space(8.0);
-    ui.hyperlink_to("getartcraft.com/apps/figcraft", "https://getartcraft.com/apps/figcraft");
-    ui.hyperlink_to(tr("Join us on Discord"), "https://discord.gg/artcraft");
-    ui.add_space(8.0);
-    ui.label(
-        RichText::new(tr("Dual-licensed MIT OR Apache-2.0. Made by the ArtCraft team and community.")).color(t.text_secondary).font(regular(11.0)),
-    );
+/// About ▸ About: StudCraft's name, version and the FigCraft credit.
+fn about_body(ui: &mut egui::Ui, _t: &Tokens) {
+    crate::studcraft::about(ui); // STUDCRAFT: StudCraft's About with the FigCraft credit
 }
 
 /// Escape closes the topmost simple dialog (one without menus of its own), before the canvas's

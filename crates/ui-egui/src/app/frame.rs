@@ -376,14 +376,11 @@ impl FigApp {
             .pivot(egui::Align2::CENTER_BOTTOM)
             .order(egui::Order::Tooltip)
             .show(ctx, |ui| {
-                egui::Frame::NONE
-                    .fill(egui::Color32::from_rgb(0x1E, 0x1E, 0x1E))
-                    .corner_radius(egui::CornerRadius::same(8))
-                    .inner_margin(egui::Margin::symmetric(14, 10))
+                crate::studcraft::toast_frame(ctx) // STUDCRAFT: shadcn toast
                     .show(ui, |ui| {
                         // Wrapped at a readable width (the area alone would wrap at a sliver).
                         let width = (screen.width() - 64.0).clamp(120.0, 480.0);
-                        let galley = ui.painter().layout(msg, theme::regular(12.0), egui::Color32::WHITE, width);
+                        let galley = ui.painter().layout(msg, theme::regular(12.0), crate::studcraft::toast_ink(ctx), width); // STUDCRAFT
                         ui.label(galley);
                     });
             });

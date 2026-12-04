@@ -302,7 +302,7 @@ pub(super) fn submenu_at<R>(ui: &mut Ui, options: SubmenuOptions<'_>, add: impl 
 pub(crate) fn separator(ui: &mut Ui) {
     ui.add_space(4.0);
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
-    ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(1.0, Color32::from_white_alpha(30)));
+    ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(1.0, Tokens::get(ui.ctx()).border)); // STUDCRAFT: menus follow the theme
     ui.add_space(4.0);
 }
 
@@ -310,6 +310,7 @@ pub(crate) fn separator(ui: &mut Ui) {
 pub(super) fn menu_frame<R>(ui: &mut Ui, t: &Tokens, at: At, add: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Frame::NONE
         .fill(t.menu)
+        .stroke(Stroke::new(1.0, t.border)) // STUDCRAFT: shadcn popover border
         .corner_radius(CornerRadius::same(13))
         .inner_margin(egui::Margin::same(8))
         .shadow(egui::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(60) })

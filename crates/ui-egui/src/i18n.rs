@@ -213,7 +213,7 @@ fn lookup(lang: usize, key: &str) -> Option<&'static Text> {
 /// The UI string for `key` (its English text) in the current language. One English text that needs
 /// two translations gets a context after `|` ("Fill|sizing"); the English catalog maps it back.
 pub fn tr(key: &str) -> &str {
-    try_tr(key).unwrap_or(key)
+    studcraft_ui::brand::visible(try_tr(key).unwrap_or(key)) // STUDCRAFT: the app's visible name
 }
 
 /// [`tr`] for text that comes from data and may have no catalog entry (an importer's notes, say):
@@ -238,7 +238,7 @@ pub fn trf(key: &str, args: &[(&str, &dyn Display)]) -> String {
 /// The plural form of `key` (its English "other" form) for count `n`, with `{n}` and `args` filled.
 pub fn trn(key: &str, n: usize, args: &[(&str, &dyn Display)]) -> String {
     let lang = CURRENT.load(Ordering::Relaxed);
-    let text = counted(lang, key, n);
+    let text = studcraft_ui::brand::visible(counted(lang, key, n)); // STUDCRAFT: the app's visible name
     let mut all: Vec<(&str, &dyn Display)> = vec![("n", &n)];
     all.extend_from_slice(args);
     fill(text, &all)

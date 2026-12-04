@@ -27,7 +27,8 @@ Project context outside this repo: `D:\StudCraft\vault` (brief: `Briefs/Beta bri
 3. One feature = one module + one line in `studcraft_core::REGISTRY`.
 4. Behaviour is a command: ids `studcraft.*`, registered through `crates/engine/src/studcraft.rs`.
 5. Settings, not code: `studcraft.toml` hides features. Hide, never delete FigCraft code.
-6. Design values in one theme-token file (phase 3); no hard-coded colours in panels.
+6. Design values in one theme-token file, `crates/studcraft-ui/src/tokens.rs`; no hard-coded
+   colours in panels.
 7. FigCraft rules hold: `cargo xtask layers`, no `unwrap`/`expect`/`panic` outside tests, tests
    for new code (one integration binary per crate: `tests/it/main.rs`).
 8. Decisions: one dated line each in `docs/decisions.md`.
@@ -65,6 +66,7 @@ Project context outside this repo: `D:\StudCraft\vault` (brief: `Briefs/Beta bri
 |---|---|---|
 | `crates/studcraft-core` | L2 | `REGISTRY` (feature list, empty in phase 1), `studcraft.toml` loading (`Settings`, `hidden`), `search_roots` |
 | `crates/studcraft-skills` | L2 | Loads `skills/*/SKILL.md` and `rules/*.md` (frontmatter only; text on request); logic of the `studcraft.skills.*` commands |
+| `crates/studcraft-ui` | L6 | The look: `tokens.rs` (THE theme-token file: shadcn neutral `Palette` light/dark, selection blue, radii, sizes), `blocks/` (Button, Card, Badge, Tabs, Switch, Dialog, Toast, Input, Select), `brand.rs` (visible name, wordmark), `about.rs` (FigCraft credit) |
 | `crates/studcraft-export` | L2 | FigCraft frame → Roblox instance tree (`tree.rs`, `convert.rs`), printed as a Luau build script (`luau.rs`) or plugin JSON (`json.rs`); logic of `studcraft.export.roblox` |
 
 Roblox export: the root frame becomes a ScreenGui with a centred Frame (fits 92%x90% of the screen,
@@ -82,6 +84,13 @@ Skills and rules (no code change to add one): `skills/<name>/SKILL.md` (+ option
 first of the current directory and the exe's folder and its parents that has `skills/` or `rules/`.
 Settings file: `$STUDCRAFT_TOML`, else the first `studcraft.toml` found the same way.
 
+Look and brand (phase 3): `theme::Tokens` gets `sc: Palette` and its values from
+`studcraft_ui::tokens` via `crates/ui-egui/src/studcraft.rs`; panels keep using `Tokens`. New UI
+uses the blocks, colours only from `Palette::get(ctx)`. Visible "FigCraft" in translated text
+becomes "StudCraft Beta" (`brand::visible` in `tr`); ids, data folders and `.figcraft` keep their
+names. Icon: `assets/app-icon/studcraft.svg` (placeholder); PNG/ICO rendered with resvg 0.48.1
+(`D:/Rust/tools/bin/resvg.exe`). Before/after screenshots: `docs/images/phase-3/`.
+
 ## Commands added
 | Id | Params | Returns |
 |---|---|---|
@@ -95,8 +104,19 @@ Try it headless: `cargo run -p figcraft-cli -- commands` lists them (see `docs/m
 ## STUDCRAFT hooks in FigCraft files
 | File | Hook |
 |---|---|
-| `Cargo.toml` | `[workspace.dependencies]`: `studcraft-core`, `studcraft-skills`, `studcraft-export` paths |
-| `xtask/src/layers.rs` | `STUDCRAFT` layer table + one `layer.extend` line; `same_layer_ok` skills → core |
+| `Cargo.toml` | `[workspace.dependencies]`: `studcraft-core`, `-skills`, `-export`, `-ui` paths |
+| `xtask/src/layers.rs` | `STUDCRAFT` layer table + one `layer.extend` line; `same_layer_ok` skills → core, ui-egui → studcraft-ui |
+| `crates/ui-egui/Cargo.toml`, `src/lib.rs` | depends on `studcraft-ui`; `mod studcraft;` |
+| `crates/ui-egui/src/studcraft.rs` | new file: the look and brand adapter (StudCraft-owned) |
+| `crates/ui-egui/src/theme.rs` | `Tokens.sc`; `light()`/`dark()` wrapped in `restyle`; `BRAND`/`ACCENT`/`ACCENT_ON` from tokens; palette `install`; `visuals` hook; wordmark; icon |
+| `crates/ui-egui/src/i18n.rs` | `tr` and `trn` pass text through `brand::visible` |
+| `crates/ui-egui/src/channel.rs` | `name()` is the visible name (window title, About) |
+| `crates/ui-egui/src/dialogs.rs` | About body, tab strip, dialog frame |
+| `crates/ui-egui/src/app/frame.rs` | toast frame and text colour |
+| `crates/ui-egui/src/menus/tree.rs` | menu border and separator colour follow the theme |
+| `crates/ui-egui/locales/*.toml`, `src/live_join_tests.rs` | dropped FigCraft's 3 old About strings; test expects the rebranded text |
+| `apps/figcraft/build.rs`, `src/build_channel.rs`, `src/services.rs` | exe product/company name and icon, window icon |
+| `README.md`, `ATTRIBUTION.md` | StudCraft header and FigCraft credit; icon and screenshot rows |
 | `crates/engine/Cargo.toml` | depends on `studcraft-skills`, `studcraft-export` |
 | `crates/engine/src/lib.rs` | `mod studcraft;` |
 | `crates/engine/src/cmd.rs` | `list.extend(crate::studcraft::specs());` in the registry |
@@ -107,7 +127,7 @@ Try it headless: `cargo run -p figcraft-cli -- commands` lists them (see `docs/m
 | `CLAUDE.md`, `AGENTS.md` | "StudCraft" section at the top: read this file first |
 
 ## Current phase
-Phase 2 (prove the Roblox export): see `docs/plan-phase-2.md`. Do not start phase 3 without the owner.
+Phase 3 (rebrand and reskin) done: see `docs/plan-phase-3.md`. Do not start phase 4 without the owner.
 
 ## Progress log
 - 2026-12-04: forked at the frozen base; Rust and MSVC installed on D:; phase 1 plan; core and
@@ -122,3 +142,7 @@ Phase 2 (prove the Roblox export): see `docs/plan-phase-2.md`. Do not start phas
   Lesson: Roblox `TextScaled` text needs `TextWrapped` on, or it renders tiny when built off-screen.
   Phone close button is 34-38 px (house rule wants 44): a design-side fix, not the exporter's.
   `cargo xtask ci` passes (7660 tests).
+- 2026-12-04: phase 3: `studcraft-ui` (tokens, 9 blocks, brand, About), shadcn neutral look in light
+  and dark, "StudCraft Beta" name, placeholder icon, About credits FigCraft, README credit. Checked in
+  the release build over the control channel: title, drawing, menus, panels, About, export (9
+  objects). Shots: `docs/images/phase-3/`. Guessed decisions in `docs/decisions.md`.

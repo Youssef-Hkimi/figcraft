@@ -41,6 +41,7 @@ pub mod pending_open;
 pub mod popover;
 pub mod present;
 pub mod shortcuts;
+mod studcraft; // STUDCRAFT: phase 3 look and brand adapter
 pub mod tabs;
 pub mod theme;
 pub mod toolbar;

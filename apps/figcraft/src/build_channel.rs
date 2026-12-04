@@ -15,7 +15,8 @@ pub fn is_nightly_version(version: &str) -> bool {
 }
 
 pub fn windows_icon_path(nightly: bool) -> &'static str {
-    if nightly { "../../assets/app-icon/figcraft-nightly.ico" } else { "../../assets/app-icon/figcraft.ico" }
+    // STUDCRAFT: the stable build carries StudCraft's icon.
+    if nightly { "../../assets/app-icon/figcraft-nightly.ico" } else { "../../assets/app-icon/studcraft.ico" }
 }
 
 #[cfg(test)]
@@ -24,7 +25,7 @@ mod tests {
 
     #[test]
     fn windows_resource_uses_the_flavor_specific_icon_without_changing_stable() {
-        assert_eq!(windows_icon_path(false), "../../assets/app-icon/figcraft.ico");
+        assert_eq!(windows_icon_path(false), "../../assets/app-icon/studcraft.ico");
         assert_eq!(windows_icon_path(true), "../../assets/app-icon/figcraft-nightly.ico");
     }
 

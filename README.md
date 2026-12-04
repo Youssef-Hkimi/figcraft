@@ -1,43 +1,35 @@
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/storytold/vectorcraft/main/docs/brand/artcraft-logo-white.png">
-      <img alt="ArtCraft" src="https://raw.githubusercontent.com/storytold/vectorcraft/main/docs/brand/artcraft-logo.png" width="200">
-    </picture>
-  </a>
+  <img src="assets/app-icon/studcraft-256.png" width="128" height="128" alt="StudCraft Beta icon: a 2x2 stud plate seen from above, one stud blue, on a dark rounded tile">
+</p>
+
+<h1 align="center">StudCraft Beta</h1>
+
+<p align="center">
+  <b>A Roblox-first GUI studio for Windows.</b><br>
+  Design menus, shops and HUDs, check them per device, export them to Roblox Studio.<br>
+  AI agents (Claude, Codex and others) drive it over MCP.
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.figcraft.png" width="128" height="128" alt="FigCraft icon: an engraved chameleon on a mint-green tile">
+  <img src="docs/images/phase-3/after-editor-light.png" alt="StudCraft Beta's editor in its light theme: layers on the left, a frame with a rectangle, an ellipse and a text on the canvas, the Design panel on the right" width="100%">
 </p>
 
-<h1 align="center">FigCraft</h1>
+## Built on FigCraft
 
-<p align="center">
-  <b>Interface design and prototyping: open source, collaborative and built in pure Rust.</b><br>
-  Frames, auto layout, components and variants, vector networks, styles, variables and prototypes,<br>
-  in a native app that opens instantly and works offline. Open source, and yours.
-</p>
+StudCraft Beta is a fork of **[FigCraft](https://github.com/storytold/figcraft)**, a free, open-source
+interface design app written in pure Rust by its authors and contributors. StudCraft keeps FigCraft's
+engine, canvas, file format and MCP server, and adds a Roblox mode, Roblox export with a Studio
+plugin, and its own look. Thank you to everyone who built FigCraft.
 
-<p align="center">
-  <img alt="100% Rust" src="https://img.shields.io/badge/100%25-Rust-b7410e?style=flat-square&logo=rust">
-  <img alt="macOS · Windows · Linux · FreeBSD · Web" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20FreeBSD%20%C2%B7%20Web-native-0EA5C6?style=flat-square">
-  <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: early alpha" src="https://img.shields.io/badge/status-early%20alpha-d69e2e?style=flat-square">
-  <br>
-  <a href="https://sonarcloud.io/project/overview?id=storytold_figcraft"><img alt="Scanned by SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
-  <a href="https://coderabbit.ai"><img alt="Reviewed by CodeRabbit" src="https://img.shields.io/coderabbit/prs/github/storytold/figcraft?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
-</p>
+FigCraft is dual-licensed **MIT OR Apache-2.0**, and so is StudCraft Beta: see
+[`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE) and [`NOTICE`](NOTICE). StudCraft is
+not made or endorsed by FigCraft's authors, and is not affiliated with Roblox.
+For working on StudCraft, read [`STUDCRAFT.md`](STUDCRAFT.md) first.
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
+---
 
-<p align="center">
-  <a href="https://getartcraft.com/apps/figcraft"><b>FigCraft on getartcraft.com</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
-  <a href="https://getartcraft.com/apps">All Crafting Apps</a>
-</p>
+*The rest of this file is FigCraft's own README, kept for reference.*
+
 
 <br>
 
