@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{Bridge, FileState, Frame, Keys, Overlay};
+use crate::{Bridge, FileState, Frame, Keys, LabelBox, Overlay};
 use figcraft_engine::UiRequest;
 
 /// One input event, in the order it happened.
@@ -20,7 +20,7 @@ pub enum Input {
     Pan { dx: f64, dy: f64 },
     /// Zoom by a factor around a point.
     Zoom { f: f64, x: f64, y: f64 },
-    /// `kind`: down, move, up, hover, double, leave.
+    /// `kind`: down, move, up, hover, double, triple, leave.
     Pointer {
         kind: String,
         x: f64,
@@ -33,6 +33,10 @@ pub enum Input {
         #[serde(default)]
         keys: Keys,
     },
+    /// The modifier keys changed (with the pointer still).
+    Mods { keys: Keys },
+    /// The frame name labels as drawn.
+    Labels { boxes: Vec<LabelBox> },
     /// The interface lost its image: send the next one whole.
     Reset,
     /// Fit the content in the view (`view.zoomFit`), after the inputs before it (a new canvas's size).
@@ -62,6 +66,9 @@ pub struct Reply {
     pub errors: Vec<String>,
     /// Time spent in the bridge, in milliseconds (input and render).
     pub ms: f64,
+    /// Tick again at the next screen refresh even with no input (a drag held at the canvas's edge
+    /// keeps panning).
+    pub again: bool,
 }
 
 impl Bridge {
@@ -87,6 +94,11 @@ impl Bridge {
                 }
                 Input::Pointer { kind, x, y, keys } => self.pointer(kind, *x, *y, *keys),
                 Input::Key { key, keys } => self.key(key, *keys).map(|ran| reply.ran.extend(ran)),
+                Input::Mods { keys } => self.modifiers(*keys),
+                Input::Labels { boxes } => {
+                    self.set_labels(boxes);
+                    Ok(())
+                }
                 Input::Reset => {
                     self.reset_image();
                     Ok(())
@@ -97,6 +109,7 @@ impl Bridge {
                 reply.errors.push(e);
             }
         }
+        reply.again = self.autopan(&mut reply.errors);
         reply.frame = self.render();
         reply.overlay = self.overlay();
         reply.zoom = self.zoom();

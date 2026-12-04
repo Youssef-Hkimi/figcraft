@@ -1,27 +1,37 @@
-// What FigCraft's canvas draws above the picture (crates/ui-egui/src/canvas/overlays.rs, handles.rs,
-// frame_labels.rs): hover and selection outlines, resize handles, the size label, the marquee,
-// snapping guides and frame names. Positions come from the engine; this only draws them.
+// What FigCraft's canvas draws above the picture (crates/ui-egui/src/canvas/overlays.rs,
+// outline.rs, measure_overlay.rs, frame_labels.rs): hover and selection outlines, the transform box
+// and its handles, the size label, shape handles, constraint lines, drop indicators, smart guides
+// with their distance labels, the marquee and frame names. What shows and where comes from the
+// bridge; this only draws it, and places the labels (it measures their text).
 
-import type { FrameLabel, Overlay } from "@/bridge"
+import type { FrameLabel, Line, Overlay, Pt, Quad } from "@/bridge"
+import { type Box, placeLabels } from "./place"
 import { fitText, textWidth } from "./text"
-
-type Pt = [number, number]
 
 const pts = (q: Pt[]) => q.map(([x, y]) => `${x},${y}`).join(" ")
 
-/** The selection's size under its box, centred (FigCraft's `transform_box` and `pill`). */
-function SizeLabel({ quad, text }: { quad: Pt[]; text: string }) {
-  const cx = quad.reduce((a, p) => a + p[0], 0) / 4
-  const top = Math.max(...quad.map((p) => p[1])) + 9
-  const w = textWidth(text, 11, 600) + 8
+/** A white-text pill (FigCraft's `pill`: semibold, 4 by 2 padding, radius 3). */
+function pillSize(text: string, size: number): [number, number] {
+  return [textWidth(text, size, 600) + 8, Math.round(size * 1.3) + 4]
+}
+
+function Pill({ box, text, size, fill }: { box: Box; text: string; size: number; fill: string }) {
   return (
     <g>
-      <rect x={cx - w / 2} y={top} width={w} height={18} rx={3} className="fill-canvas-pill" />
-      <text x={cx} y={top + 9} textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={600} className="fill-canvas-on-accent">
+      <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={3} className={fill} />
+      <text x={box.x + box.w / 2} y={box.y + box.h / 2} textAnchor="middle" dominantBaseline="central" fontSize={size} fontWeight={600} className="fill-canvas-on-accent">
         {text}
       </text>
     </g>
   )
+}
+
+/** The size label's box: centred under the selection box (FigCraft's `transform_box`). */
+function sizeBox(q: Quad, text: string): Box {
+  const cx = q.reduce((a, p) => a + p[0], 0) / 4
+  const top = Math.max(...q.map((p) => p[1])) + 9
+  const [w, h] = pillSize(text, 11)
+  return { x: cx - w / 2, y: top, w, h }
 }
 
 /** FigCraft's component icon: four small diamonds around a centre, in a 12 px box. */
@@ -83,35 +93,129 @@ function Label({ l }: { l: FrameLabel }) {
   )
 }
 
+/** A frame label's box as drawn, turned with its frame: where a press or hover is on the frame
+ * (FigCraft's `frame_labels::draw`). */
+export function labelBox(l: FrameLabel): Quad {
+  const [x, y] = l.corner
+  let r: Box
+  if (l.kind === "section") {
+    const name = fitText(l.name, Math.min(480, Math.max(20, l.len - 16)), 11, 600)
+    r = { x, y, w: textWidth(name, 11, 600) + 16, h: 22 }
+  } else {
+    const tx = x + (l.kind === "component" ? 14 : 0)
+    const name = fitText(l.name, Math.max(20, l.len - (tx - x)), 11)
+    r = { x, y: y - 18, w: tx + textWidth(name, 11) - x, h: 16 }
+  }
+  const [c, s] = [Math.cos(l.angle), Math.sin(l.angle)]
+  const turn = ([px, py]: Pt): Pt => [x + (px - x) * c - (py - y) * s, y + (px - x) * s + (py - y) * c]
+  return [turn([r.x, r.y]), turn([r.x + r.w, r.y]), turn([r.x + r.w, r.y + r.h]), turn([r.x, r.y + r.h])]
+}
+
+const rectOf = ([x0, y0, x1, y1]: [number, number, number, number]) => ({ x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) })
+
+/** A white bar along the middle of the box edge from `a` to `b` (a code block's width handle). */
+function EdgeHandle({ a, b, tone }: { a: Pt; b: Pt; tone: string }) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+  const u: Pt = [((b[0] - a[0]) / len) * 9, ((b[1] - a[1]) / len) * 9]
+  const n: Pt = [-u[1] / 3, u[0] / 3]
+  const c: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const q: Pt[] = [
+    [c[0] - u[0] - n[0], c[1] - u[1] - n[1]],
+    [c[0] + u[0] - n[0], c[1] + u[1] - n[1]],
+    [c[0] + u[0] + n[0], c[1] + u[1] + n[1]],
+    [c[0] - u[0] + n[0], c[1] - u[1] + n[1]],
+  ]
+  return <polygon points={pts(q)} strokeWidth={1} className={`fill-canvas-handle ${tone}`} />
+}
+
+/** Smart guides: lines (dashed extension lines), point markers, the measured box and distance
+ * labels kept clear of one another and of the size label (FigCraft's `measure_overlay::draw`). */
+function Guides({ guides, box, avoid }: { guides: Line[]; box: Overlay["measure_box"]; avoid: Box | null }) {
+  const labelled = guides.filter((g) => g.label)
+  const sizes = labelled.map((g) => pillSize(g.label ?? "", 10))
+  const boxes = placeLabels(
+    labelled.map((g, i) => [g.a, g.b, sizes[i]]),
+    avoid ? [avoid] : []
+  )
+  return (
+    <g>
+      {box && <rect {...rectOf(box)} fill="none" strokeWidth={1} className="stroke-canvas-guide" />}
+      {guides.map((g, i) =>
+        g.a[0] === g.b[0] && g.a[1] === g.b[1] ? (
+          <path key={i} d={`M${g.a[0] - 4} ${g.a[1] - 4}L${g.a[0] + 4} ${g.a[1] + 4}M${g.a[0] - 4} ${g.a[1] + 4}L${g.a[0] + 4} ${g.a[1] - 4}`} strokeWidth={1.5} className="stroke-canvas-guide" />
+        ) : (
+          <line key={i} x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} strokeWidth={1} strokeDasharray={g.dashed ? "3 2" : undefined} className="stroke-canvas-guide" />
+        )
+      )}
+      {boxes.map((b, i) => (
+        <Pill key={i} box={b} text={labelled[i].label ?? ""} size={10} fill="fill-canvas-guide" />
+      ))}
+    </g>
+  )
+}
+
 export function CanvasOverlay({ o }: { o: Overlay | null }) {
   if (!o) return null
-  const sel = o.selection as Pt[] | null
-  const line = o.selection_component ? "stroke-canvas-component" : "stroke-canvas-accent"
+  const tone = o.component ? "stroke-canvas-component" : "stroke-canvas-accent"
+  const fill = o.component ? "fill-canvas-component" : "fill-canvas-accent"
+  const pill = o.component ? "fill-canvas-component" : "fill-canvas-pill"
+  const sel = o.selection
+  const size = sel && o.size_text ? sizeBox(sel, o.size_text) : null
+  const outline = (c: boolean) => (c ? "stroke-canvas-component" : "stroke-canvas-accent")
   return (
     <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
       {o.labels.map((l) => (
         <Label key={l.id} l={l} />
       ))}
-      {o.hover && <polygon points={pts(o.hover as Pt[])} fill="none" strokeWidth={1.5} className={o.hover_component ? "stroke-canvas-component" : "stroke-canvas-accent"} />}
-      {sel && <polygon points={pts(sel)} fill="none" strokeWidth={1} className={line} />}
-      {sel &&
-        sel.slice(0, o.handles).map(([x, y], i) => (
-          <rect key={i} x={x - 3.5} y={y - 3.5} width={7} height={7} rx={1} strokeWidth={1} className={`fill-canvas-handle ${line}`} />
-        ))}
-      {sel && o.size_text && <SizeLabel quad={sel} text={o.size_text} />}
-      {o.marquee && (
-        <rect
-          x={Math.min(o.marquee[0], o.marquee[2])}
-          y={Math.min(o.marquee[1], o.marquee[3])}
-          width={Math.abs(o.marquee[2] - o.marquee[0])}
-          height={Math.abs(o.marquee[3] - o.marquee[1])}
-          strokeWidth={1}
-          className="fill-canvas-accent/10 stroke-canvas-accent"
-        />
-      )}
-      {o.guides.map(([x0, y0, x1, y1], i) => (
-        <line key={i} x1={x0} y1={y0} x2={x1} y2={y1} strokeWidth={1} className="stroke-canvas-guide" />
+      {o.hover && <path d={o.hover.d} fill="none" strokeWidth={1.5} className={outline(o.hover.component)} />}
+      {o.operands.map((p, i) => (
+        <path key={i} d={p.d} fill="none" strokeWidth={1} opacity={0.6} className={outline(p.component)} />
       ))}
+      {o.drop_target && <path d={o.drop_target.d} fill="none" strokeWidth={1} className={outline(o.drop_target.component)} />}
+      {o.insert_line && <line x1={o.insert_line[0][0]} y1={o.insert_line[0][1]} x2={o.insert_line[1][0]} y2={o.insert_line[1][1]} strokeWidth={2} className="stroke-canvas-accent" />}
+      {o.drop_cell && (
+        <g>
+          <rect {...rectOf(o.drop_cell)} rx={2} className="fill-canvas-accent/12" />
+          <rect {...rectOf(o.drop_cell)} rx={2} fill="none" strokeWidth={1.5} strokeDasharray="4 3" className="stroke-canvas-accent" />
+        </g>
+      )}
+      {o.outlines.map((d, i) => (
+        <path key={i} d={d} fill="none" strokeWidth={1} className={tone} />
+      ))}
+      {o.constraints.map((l, i) => (
+        <line key={i} x1={l.a[0]} y1={l.a[1]} x2={l.b[0]} y2={l.b[1]} strokeWidth={1} strokeDasharray={l.dashed ? "4 3" : undefined} className="stroke-canvas-accent" />
+      ))}
+      {sel && o.boxed && <polygon points={pts(sel)} fill="none" strokeWidth={1} className={tone} />}
+      {sel &&
+        sel.slice(0, o.handles).map(([x, y], i) => <rect key={i} x={x - 3.5} y={y - 3.5} width={7} height={7} rx={1} strokeWidth={1} className={`fill-canvas-handle ${tone}`} />)}
+      {size && o.size_text && <Pill box={size} text={o.size_text} size={11} fill={pill} />}
+      {o.edges.map(([a, b], i) => (
+        <EdgeHandle key={i} a={a} b={b} tone={tone} />
+      ))}
+      {o.dots.map((d, i) => (
+        <g key={i}>
+          <circle cx={d.at[0]} cy={d.at[1]} r={d.r} strokeWidth={d.ring} className={d.solid ? `${fill} stroke-canvas-handle` : `fill-canvas-handle ${tone}`} />
+          {d.centre && <circle cx={d.at[0]} cy={d.at[1]} r={1.5} className={fill} />}
+        </g>
+      ))}
+      {o.origin && (
+        <g>
+          <circle cx={o.origin[0]} cy={o.origin[1]} r={5} strokeWidth={1.5} className={`fill-canvas-handle ${tone}`} />
+          <path
+            d={`M${o.origin[0] - 10} ${o.origin[1]}h5m10 0h5M${o.origin[0]} ${o.origin[1] - 10}v5m0 10v5`}
+            strokeWidth={1.5}
+            className={tone}
+          />
+          <circle cx={o.origin[0]} cy={o.origin[1]} r={1.5} className={fill} />
+        </g>
+      )}
+      {o.readout && (() => {
+        const [w, h] = pillSize(o.readout.text, 11)
+        const [x, y] = o.readout.at
+        return <Pill box={{ x: o.readout.centred ? x - w / 2 : x, y, w, h }} text={o.readout.text} size={11} fill={pill} />
+      })()}
+      <Guides guides={o.guides} box={o.measure_box} avoid={size} />
+      {o.marquee && <rect {...rectOf(o.marquee)} strokeWidth={1} className="fill-canvas-accent/10 stroke-canvas-accent" />}
     </svg>
   )
 }

@@ -83,6 +83,8 @@ export class Loop {
     const isMove = input.t === "pointer" && (input.kind === "move" || input.kind === "hover")
     if (isMove && last?.t === "pointer" && last.kind === input.kind) {
       this.pending[this.pending.length - 1] = input
+    } else if ((input.t === "labels" && last?.t === "labels") || (input.t === "mods" && last?.t === "mods")) {
+      this.pending[this.pending.length - 1] = input
     } else if (input.t === "pan" && last?.t === "pan") {
       this.pending[this.pending.length - 1] = { t: "pan", dx: last.dx + input.dx, dy: last.dy + input.dy }
     } else {
@@ -117,6 +119,7 @@ export class Loop {
       .then((t) => {
         const round = performance.now() - sent
         this.last = t
+        if (t.again) this.dirty = true
         for (const fn of this.listeners) fn(t)
         const sample: Sample = { at: performance.now(), drew: !!t.frame, engineMs: t.ms, roundMs: round, bytes: t.frame?.rgba.byteLength ?? 0 }
         this.samples.push(sample)

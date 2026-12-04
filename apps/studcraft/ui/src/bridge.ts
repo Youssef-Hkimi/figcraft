@@ -13,7 +13,7 @@ export interface Keys {
   meta: boolean
 }
 
-export type PointerKind = "down" | "move" | "up" | "hover" | "double" | "leave"
+export type PointerKind = "down" | "move" | "up" | "hover" | "double" | "triple" | "leave"
 
 /** One input event, sent in order with the next tick. */
 export type Input =
@@ -22,27 +22,78 @@ export type Input =
   | { t: "zoom"; f: number; x: number; y: number }
   | { t: "pointer"; kind: PointerKind; x: number; y: number; keys: Keys }
   | { t: "key"; key: string; keys: Keys }
+  /** The modifier keys changed with the pointer still (Shift, Alt count at once). */
+  | { t: "mods"; keys: Keys }
+  /** The frame name labels as drawn: a press on one is on its frame. */
+  | { t: "labels"; boxes: LabelBox[] }
   | { t: "reset" }
   /** Fit the content in the view, after the inputs before it. */
   | { t: "fit" }
 
-type Quad = [[number, number], [number, number], [number, number], [number, number]]
+export type Pt = [number, number]
+export type Quad = [Pt, Pt, Pt, Pt]
 
-/** What to draw on top of the picture, in CSS pixels from the canvas's top-left. */
+/** A frame name label's corners as drawn. */
+export interface LabelBox {
+  id: string
+  q: Quad
+}
+
+/** A layer's outline (SVG path data), purple in a component. */
+export interface Outline {
+  d: string
+  component: boolean
+}
+
+/** A line; `dashed`: dashed; both ends the same: a point marker; `label`: a distance to show. */
+export interface Line {
+  a: Pt
+  b: Pt
+  dashed?: boolean
+  label?: string
+}
+
+/** A round handle: white ringed with the outline colour (`ring` wide), or `solid`: the colour
+ * ringed in white; `centre`: a dot of the colour inside. */
+export interface Dot {
+  at: Pt
+  r: number
+  ring: number
+  solid?: boolean
+  centre?: boolean
+}
+
+/** What to draw on top of the picture, in CSS pixels from the canvas's top-left. The rules for
+ * what shows (FigCraft's canvas overlay) are the bridge's; this only draws. */
 export interface Overlay {
+  hover: Outline | null
+  /** Each selected layer's outline. */
+  outlines: string[]
+  /** The selection is in a component: purple instead of the accent. */
+  component: boolean
+  operands: Outline[]
+  /** The transform box (tl, tr, br, bl); drawn as a line when several layers are selected. */
   selection: Quad | null
-  resizable: boolean
-  /** Corner handles to draw: 4, 2 on a line, 0 when locked or too small on screen. */
+  boxed: boolean
+  /** How many of the box's corners get a square handle. */
   handles: number
   /** The size label's text, in FigCraft's wording ("120 × 48", "Hug × 48"). */
   size_text: string | null
-  size: [number, number] | null
-  hover: Quad | null
-  /** Draw the selection's and the hover's outlines in the component purple. */
-  selection_component: boolean
-  hover_component: boolean
+  edges: [Pt, Pt][]
+  dots: Dot[]
+  /** The rotation origin while it shows. */
+  origin: Pt | null
+  /** A dragged handle's value: top-left at `at` (`centred`: top centre). */
+  readout: { at: Pt; text: string; centred?: boolean } | null
+  constraints: Line[]
+  drop_target: Outline | null
+  insert_line: [Pt, Pt] | null
+  drop_cell: [number, number, number, number] | null
+  /** Measuring (Alt): the box measured to. */
+  measure_box: [number, number, number, number] | null
+  /** Smart guides and measurements. */
+  guides: Line[]
   marquee: [number, number, number, number] | null
-  guides: [number, number, number, number][]
   cursor: unknown
   labels: FrameLabel[]
 }
@@ -113,6 +164,8 @@ export interface Tick {
   errors: string[]
   /** Time spent in the engine for this tick, ms. */
   ms: number
+  /** Tick again at the next refresh even with no input (a drag held at the edge keeps panning). */
+  again: boolean
 }
 
 export interface Layer {

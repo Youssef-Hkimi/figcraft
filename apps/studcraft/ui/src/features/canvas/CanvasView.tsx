@@ -4,8 +4,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 
-import type { Keys, Overlay } from "@/bridge"
-import { CanvasOverlay } from "./CanvasOverlay"
+import type { Keys, LabelBox, Overlay } from "@/bridge"
+import { CanvasOverlay, labelBox } from "./CanvasOverlay"
+import { CursorGlyph, cursorCss, glyphOf } from "./cursor"
 import { drawFrame } from "./draw"
 import type { Loop } from "@/app/loop"
 
@@ -16,37 +17,8 @@ const keysOf = (e: { shiftKey: boolean; altKey: boolean; ctrlKey: boolean; metaK
   meta: e.metaKey,
 })
 
-/** The engine's cursor hint as a CSS cursor. */
-function cursorCss(c: unknown, panning: boolean): string {
-  if (panning) return "grabbing"
-  if (typeof c === "string") {
-    const map: Record<string, string> = {
-      Default: "default",
-      Crosshair: "crosshair",
-      Move: "move",
-      Grab: "grab",
-      Grabbing: "grabbing",
-      Text: "text",
-      Copy: "copy",
-      Pointer: "pointer",
-      NotAllowed: "not-allowed",
-      Eyedropper: "crosshair",
-      Comment: "crosshair",
-      Ink: "crosshair",
-    }
-    return map[c] ?? "default"
-  }
-  if (c && typeof c === "object") {
-    const [kind, value] = Object.entries(c)[0] ?? []
-    if (kind === "Resize" && typeof value === "number") {
-      const a = ((value % 180) + 180) % 180
-      return a < 22.5 || a >= 157.5 ? "ew-resize" : a < 67.5 ? "nwse-resize" : a < 112.5 ? "ns-resize" : "nesw-resize"
-    }
-    if (kind === "Rotate") return "alias"
-    if (kind === "Pen") return "crosshair"
-  }
-  return "default"
-}
+const MODIFIERS = new Set(["Shift", "Alt", "Control", "Meta"])
+const sameKeys = (a: Keys, b: Keys) => a.shift === b.shift && a.alt === b.alt && a.ctrl === b.ctrl && a.meta === b.meta
 
 /** Wheel distance in pixels whatever unit the browser reports. */
 const wheelPx = (d: number, mode: number) => (mode === 1 ? d * 40 : mode === 2 ? d * 800 : d)
@@ -65,9 +37,16 @@ export function CanvasView({ loop, background, accent }: Props) {
   const pan = useRef<{ x: number; y: number } | null>(null)
   const space = useRef(false)
   const dragging = useRef(false)
+  /** The pointer is over the canvas (or dragging from it): modifier keys count there. */
+  const inside = useRef(false)
+  const keys = useRef<Keys>({ shift: false, alt: false, ctrl: false, meta: false })
+  /** The drawn cursor, moved with the pointer without re-rendering the canvas. */
+  const glyphAt = useRef<SVGGElement>(null)
 
-  // Draw every reply; the overlay re-renders only when it changed.
+  // Draw every reply; the overlay re-renders only when it changed. The frame labels' boxes as
+  // drawn go back to the engine, so a press on a label is on its frame (as in FigCraft).
   const lastOverlay = useRef("")
+  const lastLabels = useRef("")
   useEffect(
     () =>
       loop.listen((t) => {
@@ -78,10 +57,44 @@ export function CanvasView({ loop, background, accent }: Props) {
         if (text !== lastOverlay.current) {
           lastOverlay.current = text
           setOverlay(t.overlay)
+          const boxes: LabelBox[] = t.overlay.labels.map((l) => ({ id: l.id, q: labelBox(l) }))
+          const sent = JSON.stringify(boxes)
+          if (sent !== lastLabels.current) {
+            lastLabels.current = sent
+            loop.push({ t: "labels", boxes })
+          }
         }
       }),
     [loop]
   )
+
+  // Shift, Alt, Ctrl pressed or let go with the pointer still count at once (Shift keeps a drag on
+  // one axis, Alt measures), as FigCraft's canvas passes the keys held with every frame.
+  useEffect(() => {
+    const change = (e: KeyboardEvent) => {
+      if (!MODIFIERS.has(e.key)) return
+      const now = keysOf(e)
+      // Alt alone would move the focus to the window menu.
+      if (e.key === "Alt" && inside.current) e.preventDefault()
+      if (sameKeys(now, keys.current)) return
+      keys.current = now
+      if (inside.current || dragging.current) loop.push({ t: "mods", keys: now })
+    }
+    const clear = () => {
+      const none = { shift: false, alt: false, ctrl: false, meta: false }
+      if (sameKeys(none, keys.current)) return
+      keys.current = none
+      if (inside.current || dragging.current) loop.push({ t: "mods", keys: none })
+    }
+    window.addEventListener("keydown", change, true)
+    window.addEventListener("keyup", change, true)
+    window.addEventListener("blur", clear)
+    return () => {
+      window.removeEventListener("keydown", change, true)
+      window.removeEventListener("keyup", change, true)
+      window.removeEventListener("blur", clear)
+    }
+  }, [loop])
 
   // The viewport's size, in logical pixels, and the screen's pixel ratio. A new canvas holds no
   // picture yet: the next one comes whole.
@@ -127,6 +140,8 @@ export function CanvasView({ loop, background, accent }: Props) {
   }
 
   const style = { background, "--canvas-accent": accent, cursor: cursorCss(overlay?.cursor, panning) } as CSSProperties
+  const glyph = panning ? null : glyphOf(overlay?.cursor)
+  const follow = (x: number, y: number) => glyphAt.current?.setAttribute("transform", `translate(${x} ${y})`)
 
   return (
     <div
@@ -157,6 +172,9 @@ export function CanvasView({ loop, background, accent }: Props) {
           return
         }
         const p = at(e)
+        inside.current = true
+        keys.current = keysOf(e)
+        follow(p.x, p.y)
         const kind = dragging.current ? "move" : "hover"
         loop.push({ t: "pointer", kind, x: p.x, y: p.y, keys: keysOf(e) }, e.timeStamp, dragging.current)
       }}
@@ -171,12 +189,22 @@ export function CanvasView({ loop, background, accent }: Props) {
         const p = at(e)
         loop.push({ t: "pointer", kind: "up", x: p.x, y: p.y, keys: keysOf(e) }, e.timeStamp)
       }}
+      onPointerEnter={() => {
+        inside.current = true
+      }}
       onPointerLeave={() => {
+        inside.current = false
         if (!dragging.current && !pan.current) loop.push({ t: "pointer", kind: "leave", x: 0, y: 0, keys: keysOf({ shiftKey: false, altKey: false, ctrlKey: false, metaKey: false }) })
       }}
       onDoubleClick={(e) => {
         const p = at(e)
         loop.push({ t: "pointer", kind: "double", x: p.x, y: p.y, keys: keysOf(e) })
+      }}
+      onClick={(e) => {
+        // A third quick click means what a double does, unless text or a vector is being edited.
+        if (e.detail !== 3) return
+        const p = at(e)
+        loop.push({ t: "pointer", kind: "triple", x: p.x, y: p.y, keys: keysOf(e) })
       }}
       onKeyDown={(e) => {
         // The canvas's keys are the engine's (FigCraft's keymap), not the page's.
@@ -186,6 +214,7 @@ export function CanvasView({ loop, background, accent }: Props) {
           space.current = true
           return
         }
+        if (MODIFIERS.has(e.key)) return
         loop.push({ t: "key", key: e.key, keys: keysOf(e) })
       }}
       onKeyUp={(e) => {
@@ -195,6 +224,9 @@ export function CanvasView({ loop, background, accent }: Props) {
     >
       <canvas ref={canvas} className="absolute top-0 left-0" />
       <CanvasOverlay o={overlay} />
+      <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
+        <g ref={glyphAt}>{glyph && <CursorGlyph glyph={glyph} />}</g>
+      </svg>
     </div>
   )
 }

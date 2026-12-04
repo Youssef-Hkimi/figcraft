@@ -10,6 +10,7 @@ mod control;
 mod file;
 mod labels;
 mod layers;
+mod overlay;
 mod pixels;
 mod size;
 mod tick;
@@ -20,7 +21,7 @@ use std::sync::Arc;
 use base64::Engine as _;
 use figcraft_doc::{Document, NodeId};
 use figcraft_engine::keymap::{Context, Mods, Platform};
-use figcraft_engine::tools::{PointerEvent, PointerKind, selection_box, selection_frame};
+use figcraft_engine::tools::{PointerEvent, PointerKind};
 use figcraft_engine::{Session, UiRequest, find_command};
 use figcraft_render::{Options, Retained, View, Work};
 use serde::Serialize;
@@ -30,6 +31,7 @@ use web_time::Instant;
 pub use file::FileState;
 pub use labels::Label;
 pub use layers::{Click, Drop, LayerRow, Rows};
+pub use overlay::{Dot, Line, Outline, Overlay, Readout};
 pub use pixels::{Held, exposed, origin_px};
 pub use tick::{Input, Reply, pack, to_text};
 
@@ -71,31 +73,11 @@ pub struct Keys {
     pub meta: bool,
 }
 
-/// What the interface draws on top of the picture, in logical pixels from the viewport's top-left.
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct Overlay {
-    /// The selection's box (4 corners, rotated with it) and whether it can be resized.
-    pub selection: Option<[[f64; 2]; 4]>,
-    pub resizable: bool,
-    /// Corner handles to draw (FigCraft's rule): 4, 2 on a line, 0 when locked, in Dev Mode or
-    /// when the box is smaller than its handles on screen.
-    pub handles: u8,
-    /// The size label's text, FigCraft's wording ("120 × 48", "Hug × 48", a line's length).
-    pub size_text: Option<String>,
-    /// The selection's size in page units (the size label).
-    pub size: Option<[f64; 2]>,
-    pub hover: Option<[[f64; 2]; 4]>,
-    /// Outlines in the component purple instead of the green: the selection, the hovered layer
-    /// (component sets and layers in a component or instance, FigCraft's `outline_colour`).
-    pub selection_component: bool,
-    pub hover_component: bool,
-    pub marquee: Option<[f64; 4]>,
-    /// Snapping guides `[x0, y0, x1, y1]`.
-    pub guides: Vec<[f64; 4]>,
-    /// The engine's cursor hint.
-    pub cursor: Value,
-    /// Name labels of top-level frames and sections.
-    pub labels: Vec<Label>,
+/// A frame name label as drawn: its layer and its four corners (logical pixels).
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct LabelBox {
+    pub id: String,
+    pub q: [[f64; 2]; 4],
 }
 
 /// One row of the layers list.
@@ -127,6 +109,15 @@ pub struct Bridge {
     shown: Option<u64>,
     /// The layers panel's own state per document (open rows, range anchor), as FigCraft's panel.
     layers: layers::Panels,
+    /// The selection outlines last sent, kept while nothing they depend on changes.
+    outlines: Option<overlay::OutlineCache>,
+    /// Where the pointer last was on the canvas (logical pixels) with the keys held, and whether
+    /// its button is down: a modifier key pressed or let go counts there at once, and a drag held
+    /// at the edge pans.
+    last_pointer: Option<(f64, f64, Keys)>,
+    pressed: bool,
+    /// When the edge pan last moved the view (it goes on while the pointer stays in the zone).
+    autopan_at: Option<Instant>,
 }
 
 impl Default for Bridge {
@@ -151,6 +142,10 @@ impl Bridge {
             seen: BTreeSet::new(),
             shown: None,
             layers: layers::Panels::default(),
+            outlines: None,
+            last_pointer: None,
+            pressed: false,
+            autopan_at: None,
         }
     }
 
@@ -351,7 +346,7 @@ impl Bridge {
     }
 
     /// A pointer event at (`x`, `y`) logical pixels from the viewport's top-left, handed to the
-    /// engine's pointer tools. `kind`: down, move, up, hover, double, leave.
+    /// engine's pointer tools. `kind`: down, move, up, hover, double, triple, leave.
     pub fn pointer(&mut self, kind: &str, x: f64, y: f64, keys: Keys) -> Result<(), String> {
         let kind = match kind {
             "down" => PointerKind::Down,
@@ -359,12 +354,32 @@ impl Bridge {
             "up" => PointerKind::Up,
             "hover" => PointerKind::Hover,
             "double" => PointerKind::DoubleClick,
+            // A third quick click means what a double does (edit, enter, open), except while text
+            // or a vector is edited, where a triple has its own meaning (FigCraft's `input.rs`).
+            "triple" => {
+                let editing = self.session.ds().is_ok_and(|d| d.vector_edit.is_some() || d.text_edit.is_some());
+                if editing {
+                    return Ok(());
+                }
+                PointerKind::DoubleClick
+            }
             "leave" => {
+                self.last_pointer = None;
                 self.session.pointer_left();
                 return Ok(());
             }
             other => return Err(format!("unknown pointer kind `{other}`")),
         };
+        match kind {
+            PointerKind::Down => self.pressed = true,
+            PointerKind::Up | PointerKind::DoubleClick => self.pressed = false,
+            _ => {}
+        }
+        self.last_pointer = Some((x, y, keys));
+        self.send_pointer(kind, x, y, keys)
+    }
+
+    fn send_pointer(&mut self, kind: PointerKind, x: f64, y: f64, keys: Keys) -> Result<(), String> {
         let (px, py, zoom) = {
             let ds = self.session.ds().map_err(|e| e.to_string())?;
             let (px, py) = ds.view.screen_to_page(x, y);
@@ -391,6 +406,60 @@ impl Bridge {
         }
     }
 
+    /// The modifier keys changed with the pointer still: the tools see the new keys where it is
+    /// at once (Shift keeps a drag on one axis, Alt measures), as FigCraft's canvas passes the keys
+    /// held with every frame's pointer.
+    pub fn modifiers(&mut self, keys: Keys) -> Result<(), String> {
+        let Some((x, y, _)) = self.last_pointer else { return Ok(()) };
+        self.last_pointer = Some((x, y, keys));
+        let kind = if self.pressed { PointerKind::Move } else { PointerKind::Hover };
+        self.send_pointer(kind, x, y, keys)
+    }
+
+    /// The frame name labels as the interface drew them (each label's corners, logical pixels):
+    /// a press or hover on one is on its frame, as on FigCraft's canvas.
+    pub fn set_labels(&mut self, boxes: &[LabelBox]) {
+        let Ok(ds) = self.session.ds() else { return };
+        let v = &ds.view;
+        let page = |[x, y]: [f64; 2]| {
+            let (a, b) = v.screen_to_page(x, y);
+            figcraft_geom::Point::new(a, b)
+        };
+        let labels = boxes.iter().filter_map(|b| b.id.parse::<NodeId>().ok().map(|id| (id, b.q.map(page)))).collect();
+        self.session.tool.labels = labels;
+    }
+
+    /// A drag held near the canvas's edge, or past it, pans toward it (FigCraft's `autopan.rs`,
+    /// the rule in [`figcraft_engine::ViewState::autopan_velocity`]), and the dragged layer or box
+    /// follows the page point now under the pointer. Once a tick; true while the pointer is in the
+    /// zone, so the interface ticks again next frame and the pan goes on with the pointer still.
+    /// A tool's error goes to `errors`.
+    pub fn autopan(&mut self, errors: &mut Vec<String>) -> bool {
+        /// The longest step the pan counts, so a stall doesn't jump the view.
+        const MAX_DT: f64 = 0.1;
+        let Some((x, y, keys)) = self.last_pointer.filter(|_| self.pressed) else {
+            self.autopan_at = None;
+            return false;
+        };
+        let wanted = self.session.ds().is_ok_and(|ds| ds.text_edit.is_none() && ds.vector_edit.is_none() && self.session.tool.autopans(ds.view.zoom));
+        let Ok(ds) = self.session.ds_mut() else { return false };
+        let (vx, vy) = figcraft_engine::ViewState::autopan_velocity(x, y, ds.view.vw, ds.view.vh);
+        if !wanted || (vx == 0.0 && vy == 0.0) {
+            self.autopan_at = None;
+            return false;
+        }
+        let now = Instant::now();
+        let dt = self.autopan_at.map_or(1.0 / 60.0, |t| now.duration_since(t).as_secs_f64()).clamp(0.0, MAX_DT);
+        self.autopan_at = Some(now);
+        if ds.view.autopan(x, y, dt) {
+            ds.revision += 1;
+            if let Err(e) = self.send_pointer(PointerKind::Move, x, y, keys) {
+                errors.push(e);
+            }
+        }
+        true
+    }
+
     /// A key on the canvas (`key` as the browser names it: "Delete", "ArrowLeft", "r"…): the
     /// command FigCraft's keymap binds to it, when that is an engine command. Returns its id, or
     /// `None` for keys bound to nothing or to the interface.
@@ -408,68 +477,6 @@ impl Bridge {
         }
         self.run(binding.id, &json!({}))?;
         Ok(Some(binding.id.to_string()))
-    }
-
-    /// What to draw on top of the picture.
-    pub fn overlay(&self) -> Overlay {
-        let Ok(ds) = self.session.ds() else { return Overlay::default() };
-        let v = &ds.view;
-        let to_screen = |c: [figcraft_geom::Point; 4]| {
-            c.map(|p| {
-                let (x, y) = v.page_to_screen(p.x, p.y);
-                [x, y]
-            })
-        };
-        let tool = &self.session.tool;
-        let editing = ds.text_edit.is_some() || ds.vector_edit.is_some();
-        let page_box = if editing { None } else { selection_box(&ds.doc, &ds.selection) };
-        let selection = page_box.map(to_screen);
-        let size = selection_frame(&ds.doc, &ds.selection).map(|(_, w, h)| [w, h]);
-        let is_line = matches!(ds.selection.as_slice(), [id] if ds.doc.node(*id).is_some_and(|n| matches!(n.kind, figcraft_doc::NodeKind::Line)));
-        let size_text = size.map(|[w, h]| if is_line { size::fmt(w) } else { size::dimensions(&ds.doc, &ds.selection, w, h) });
-        let hover = ds.hover.filter(|h| !ds.selection.contains(h)).and_then(|h| selection_box(&ds.doc, &[h])).map(to_screen);
-        let marquee = tool.overlay.marquee.map(|[x0, y0, x1, y1]| {
-            let (a, b) = v.page_to_screen(x0, y0);
-            let (c, d) = v.page_to_screen(x1, y1);
-            [a, b, c, d]
-        });
-        let guides = tool
-            .overlay
-            .guides
-            .iter()
-            .map(|g| {
-                let (a, b) = v.page_to_screen(g.x0, g.y0);
-                let (c, d) = v.page_to_screen(g.x1, g.y1);
-                [a, b, c, d]
-            })
-            .collect();
-        let resizable = selection.is_some() && !ds.selection.iter().any(|i| ds.doc.node(*i).is_some_and(|n| n.locked));
-        let tiny = page_box.is_some_and(|b| figcraft_engine::tools::box_sides_px(&b, v.zoom).1 < figcraft_engine::tools::SMALL_BOX_PX);
-        let handles = match () {
-            _ if !resizable || tool.dev_mode => 0,
-            _ if is_line => 2,
-            _ if tiny => 0,
-            _ => 4,
-        };
-        // The focus view labels no frame (its bar names the frame).
-        let labels = if ds.focused().is_some() {
-            Vec::new()
-        } else {
-            labels::labels(&ds.doc, ds.page, &ds.selection, ds.hover, [v.vw, v.vh], |x, y| {
-                let (a, b) = v.page_to_screen(x, y);
-                [a, b]
-            })
-        };
-        let cursor = serde_json::to_value(tool.overlay.cursor).unwrap_or(Value::Null);
-        let purple = |id: &NodeId| {
-            use figcraft_engine::components::{owning_component, owning_instance};
-            matches!(ds.doc.node(*id).map(|n| &n.kind), Some(figcraft_doc::NodeKind::ComponentSet { .. }))
-                || owning_component(&ds.doc, *id).is_some()
-                || owning_instance(&ds.doc, *id).is_some()
-        };
-        let selection_component = ds.selection.iter().any(purple);
-        let hover_component = ds.hover.as_ref().is_some_and(purple);
-        Overlay { selection, resizable, handles, size_text, size, hover, selection_component, hover_component, marquee, guides, cursor, labels }
     }
 
     /// The current page's layers, depth-first, down to `max_depth` levels (0: top level only).

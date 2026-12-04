@@ -84,10 +84,10 @@ StudCraft
 | `crates/studcraft-core` (L2) | `REGISTRY` (feature list, empty), `studcraft.toml` settings (`is_shown`, `set_hidden`, `reload`), `search_roots`, `init()`; `roblox.rs`: devices, insets, limits, `check` |
 | `crates/studcraft-skills` (L2) | Loads `skills/*/SKILL.md` and `rules/*.md` (frontmatter list; full text on request), `init()` |
 | `crates/studcraft-export` (L2) | Frame → Roblox instance tree → Luau or plugin JSON; `check.rs` device checks |
-| `crates/studcraft-bridge` (L6) | The bridge to the engine: `Bridge` opens a file (path or bytes), view (resize, pan, zoom), `render` → `Frame` (whole, or a shift + uncovered strips on a pan, or patches after an edit; straight-alpha sRGB RGBA), `pointer`, `key` (FigCraft's keymap), `overlay` (selection, handles, hover, marquee, guides, size, frame name labels), `accent`, `layers`, `run`; `tick` = one screen refresh, packed (4-byte JSON length, JSON, pixels), with the active file (`file.rs`) and the engine's UI requests (`dialog.saveAs`, `dialog.unsaved`); `layers.rs`: FigCraft's layers panel rules ported (rows, open/closed, Shift range anchor, reveal, arrow keys, drop) |
+| `crates/studcraft-bridge` (L6) | The bridge to the engine: `Bridge` opens a file (path or bytes), view (resize, pan, zoom), `render` → `Frame` (whole, or a shift + uncovered strips on a pan, or patches after an edit; straight-alpha sRGB RGBA), `pointer`, `key` (FigCraft's keymap), `overlay` (`overlay.rs`: FigCraft's canvas overlay rules ported: shape outlines, hover, transform box and handles, size label, constraint lines, shape and arc handles, drop indicators, smart guides and measuring, marquee, frame name labels), `modifiers` (a modifier key re-sends the pointer), `set_labels` (the drawn label boxes, for presses on labels), `autopan` (a drag held at the edge pans), `accent`, `layers`, `run`; `tick` = one screen refresh, packed (4-byte JSON length, JSON, pixels), with the active file (`file.rs`) and the engine's UI requests (`dialog.saveAs`, `dialog.unsaved`); `layers.rs`: FigCraft's layers panel rules ported (rows, open/closed, Shift range anchor, reveal, arrow keys, drop) |
 | `studio-plugin/` | Roblox Studio import plugin (`StudCraftImport.server.luau`) and the shop example |
 | `skills/`, `rules/`, `studcraft.toml` | Example skill and rule; settings (no file = plain FigCraft) |
-| `apps/studcraft/` | A Cargo workspace of its own (FigCraft's ci never builds it): `src-tauri/` (window, engine commands, `control.rs`: FigCraft's control channel for agents, `fonts.rs`: installed fonts), `prefs.rs`: StudCraft's own `prefs.json` (recent files), native Open/Save dialogs in `main.rs`), `ui/` (React + shadcn; `src/bridge.ts` is the only door to the engine; `src/app/` the shell: store, sidebar, top bar, file actions; features in `src/features/*`, listed once in `src/features/registry.ts`), `tools/look.mjs` (screenshots, clicks and the accessibility tree of the running app over WebView2 remote debugging), `examples/shop.figcraft` |
+| `apps/studcraft/` | A Cargo workspace of its own (FigCraft's ci never builds it): `src-tauri/` (window, engine commands, `control.rs`: FigCraft's control channel for agents, `fonts.rs`: installed fonts), `prefs.rs`: StudCraft's own `prefs.json` (recent files), native Open/Save dialogs in `main.rs`), `ui/` (React + shadcn; `src/bridge.ts` is the only door to the engine; `src/app/` the shell: store, sidebar, top bar, file actions; features in `src/features/*`, listed once in `src/features/registry.ts`), `tools/look.mjs` (screenshots, clicks, gestures in parts and the accessibility tree of the running app over WebView2 remote debugging), `examples/shop.figcraft` |
 | `docs/studcraft-details.md` | Export rules, skills lookup, Roblox limits (sections on the egui look are history) |
 
 The Tauri app must call `studcraft_core::init()` and `studcraft_skills::init()` at startup
@@ -120,12 +120,13 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 `ATTRIBUTION.md` are identical to the frozen base.
 
 ## Current step
-**Step 2, the app shell, built; waiting at the step 2 gate** for the owner (plan
-[`docs/plan-step-2.md`](docs/plan-step-2.md)). Prototype v4's sidebar, top bar, Home, Canvas page
-(layers left, canvas, an empty Design panel), Gallery, Style and Connections (empty); open, save,
-save as, new, switch and close through FigCraft's `file.*` and `doc.*` commands; the layers panel
-on FigCraft's rules (ported into the bridge). Zoom still about 26 frames a second (step 1). Next:
-step 3, when the owner starts it.
+**Step 3, canvas interactions, built; waiting at the step 3 gate** for the owner (plan
+[`docs/plan-step-3.md`](docs/plan-step-3.md)). Selection, hover, handles, move, resize, rotate,
+snapping guides, Alt measuring, the size label, constraint lines, corner radius and arc handles,
+drop indicators, the edge pan and the drawn rotate and crosshair cursors, on FigCraft's rules
+(ported into the bridge's `overlay.rs`). Checked side by side with FigCraft's app on the same
+scene (14 cases). Not drawn yet: point editing (a double click on a shape enters it), text editing
+(step 7). Next: step 4, when the owner starts it.
 
 ## Progress log
 - 2026-12-04: phases 1-4 (egui plan): foundation crates and skills commands; Roblox export and
@@ -147,3 +148,10 @@ step 3, when the owner starts it.
   questions (file and window), recent files in `prefs.json`, layers panel (rows, Shift/Ctrl,
   open/close, rename, eye, lock, find, drag, pages). Same rows, same Shift/Ctrl selection and same
   find results as FigCraft's app on the shop file.
+- 2026-12-04: step 3 (canvas interactions): FigCraft's canvas overlay rules ported to
+  `studcraft-bridge/src/overlay.rs` (shape outlines, per-layer selection outlines and the box,
+  hover rule, `locked_in` handles, size label rules, constraint lines, shape and arc handles, Scale
+  pivot, rotation origin, drop indicators, guides with labels, measured box); input: modifier keys
+  re-send the pointer, frame label boxes go back to the engine, edge pan in the tick, triple click.
+  Interface: `CanvasOverlay` draws it all, `place.ts` (FigCraft's `place_labels`), `cursor.tsx`
+  (drawn rotate and crosshair). 8 new bridge tests; side by side with FigCraft on 14 cases.

@@ -12,6 +12,9 @@
 // `wheel <x> <y> <dx> <dy> [ctrl]` (a mouse wheel; with ctrl it zooms on the canvas),
 // `key <Key> [shift|ctrl|alt]...`, `type <text>`, `wait <ms>`, `ax` (the accessibility tree as an
 // outline), `size <width> <height>` (the page's size).
+// A gesture in parts, to look at it half way: `down <x> <y> [mods]`, `moveto <x> <y> [steps] [mods]`
+// (from where the pointer is, the button still held after `down`), `up [mods]`, and
+// `hold <Shift|Alt|Control>` / `release <...>` (a modifier key pressed or let go on its own).
 
 const [port = "9333", ...steps] = process.argv.slice(2)
 
@@ -54,6 +57,11 @@ async function evaluate(expression) {
 async function mouse(type, x, y, modifiers = 0, clickCount = 1) {
   await send("Input.dispatchMouseEvent", { type, x, y, modifiers, clickCount, button: type === "mouseMoved" ? "none" : "left", buttons: type === "mousePressed" ? 1 : 0 })
 }
+
+// The pointer's place and whether its button is held, for gestures in parts.
+const at = { x: 0, y: 0, down: false }
+const MOD_KEYS = { Shift: [16, "ShiftLeft", 8], Alt: [18, "AltLeft", 1], Control: [17, "ControlLeft", 2] }
+let heldMods = 0
 
 async function click(x, y, modifiers = 0, count = 1) {
   await mouse("mouseMoved", x, y, modifiers)
@@ -148,7 +156,32 @@ for (const step of steps) {
     const [x, y, dx, dy] = rest.slice(0, 4).map(Number)
     await send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: dx, deltaY: dy, modifiers: modsOf(rest.slice(4)) })
   } else if (cmd === "key") await key(rest[0], modsOf(rest.slice(1)))
-  else if (cmd === "type") await send("Input.insertText", { text: arg })
+  else if (cmd === "down") {
+    const [x, y] = rest.slice(0, 2).map(Number)
+    const m = modsOf(rest.slice(2)) | heldMods
+    await mouse("mouseMoved", x, y, m)
+    await mouse("mousePressed", x, y, m)
+    Object.assign(at, { x, y, down: true })
+  } else if (cmd === "moveto") {
+    const [x, y] = rest.slice(0, 2).map(Number)
+    const n = Number.isFinite(Number(rest[2])) ? Number(rest[2]) : 12
+    const m = modsOf(rest.slice(2)) | heldMods
+    for (let i = 1; i <= n; i++) {
+      const px = at.x + ((x - at.x) * i) / n
+      const py = at.y + ((y - at.y) * i) / n
+      await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: px, y: py, modifiers: m, button: at.down ? "left" : "none", buttons: at.down ? 1 : 0 })
+      await sleep(16)
+    }
+    Object.assign(at, { x, y })
+  } else if (cmd === "up") {
+    await mouse("mouseReleased", at.x, at.y, modsOf(rest) | heldMods)
+    at.down = false
+  } else if (cmd === "hold" || cmd === "release") {
+    const [vk, code, bit] = MOD_KEYS[rest[0]] ?? []
+    if (!vk) throw new Error(`not a modifier: ${rest[0]}`)
+    heldMods = cmd === "hold" ? heldMods | bit : heldMods & ~bit
+    await send("Input.dispatchKeyEvent", { type: cmd === "hold" ? "rawKeyDown" : "keyUp", key: rest[0], code, windowsVirtualKeyCode: vk, modifiers: heldMods })
+  } else if (cmd === "type") await send("Input.insertText", { text: arg })
   else if (cmd === "wait") await sleep(Number(arg))
   else if (cmd === "ax") console.log(outline((await send("Accessibility.getFullAXTree")).nodes))
   else if (cmd === "size") console.log(JSON.stringify(await evaluate("({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio })")))

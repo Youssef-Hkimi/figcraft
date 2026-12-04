@@ -5,3 +5,6 @@ mod canvas;
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod shell;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod interactions;

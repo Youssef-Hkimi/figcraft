@@ -16,6 +16,8 @@
     --color-canvas-dev-ready: var(--canvas-dev-ready);
     --color-canvas-dev-changed: var(--canvas-dev-changed);
     --color-canvas-dev-completed: var(--canvas-dev-completed);
+    --color-canvas-cursor-ink: var(--canvas-cursor-ink);
+    --color-canvas-cursor-edge: var(--canvas-cursor-edge);
     --font-heading: var(--font-sans);
     --font-sans: 'Inter Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -71,6 +73,9 @@
     --canvas-dev-ready: #087d4f;
     --canvas-dev-changed: #a75b00;
     --canvas-dev-completed: #6e6e73;
+    /* Drawn cursors (rotate, crosshair): dark lines over a light edge (cursors.rs INK, EDGE). */
+    --canvas-cursor-ink: #1e1e1e;
+    --canvas-cursor-edge: #ffffff;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
