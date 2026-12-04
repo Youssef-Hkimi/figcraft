@@ -269,6 +269,10 @@ pub(crate) fn write_archive<W: Write + Seek>(
     if let Some(t) = thumbnail_png {
         write_stored_bytes(z, "thumbnail.png", t)?;
     }
+    // STUDCRAFT: an app's own files carry its header (format and version), see `app_format`.
+    if let Some(app) = crate::app_format::registered() {
+        write_stored_bytes(z, app.header_member, app.header.as_bytes())?;
+    }
     write_versions(z, "versions", versions, allow_compact)?;
     if !branches.is_empty() {
         let mut ids = BTreeSet::new();

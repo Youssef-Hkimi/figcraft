@@ -169,8 +169,20 @@ impl Default for Bridge {
     }
 }
 
+/// StudCraft's files are its own (`studcraft_core::format`): saved as `.studcraft` with its header;
+/// `.figcraft` files from before still open. Done once per process (the engine keeps the first).
+pub fn register_file_format() {
+    use studcraft_core::format;
+    figcraft_format::app_format::register(figcraft_format::app_format::AppFormat {
+        extension: format::EXTENSION,
+        header_member: format::HEADER_MEMBER,
+        header: format::header(),
+    });
+}
+
 impl Bridge {
     pub fn new() -> Self {
+        register_file_format();
         let mut session = Session::new();
         // The interface is dark: new files get FigCraft's dark page, as in its dark theme.
         session.set_ui_dark(true);
@@ -209,7 +221,8 @@ impl Bridge {
 
     /// Run any engine command; the interface's only way to change the design.
     pub fn run(&mut self, id: &str, params: &Value) -> Result<Value, String> {
-        let out = self.session.execute(id, params).map_err(|e| e.to_string());
+        // The engine's messages in StudCraft's words (`studcraft_core::brand`).
+        let out = self.session.execute(id, params).map_err(|e| studcraft_core::brand::text(&e.to_string()));
         self.keep_ui_requests();
         self.follow_document();
         out

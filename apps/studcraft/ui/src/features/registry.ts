@@ -2,6 +2,7 @@
 // removing one is that folder and its line here (see `src/app/feature.ts` for what one can add).
 
 import type { Feature } from "@/app/feature"
+import { about } from "./about"
 import { canvas } from "./canvas"
 import { connections } from "./connections"
 import { contextMenu } from "./context-menu"
@@ -34,4 +35,5 @@ export const registry: Feature[] = [
   contextMenu,
   textEdit,
   measureRuns,
+  about,
 ]

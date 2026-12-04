@@ -6,7 +6,7 @@ import { useEffect } from "react"
 
 import { onCloseRequested } from "@/bridge"
 import { onUiRequest } from "@/app/store"
-import { closeFile, newFile, openFile, quit, saveAs, save } from "@/app/files"
+import { closeFile, importFile, newFile, openFile, quit, saveAs, save } from "@/app/files"
 import { UnsavedDialog } from "./unsaved"
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))
@@ -16,6 +16,7 @@ export function FileRoot() {
     const stops = [
       onUiRequest("dialog.saveAs", () => void saveAs()),
       onUiRequest("dialog.open", () => void openFile()),
+      onUiRequest("dialog.import", () => void importFile()),
       onUiRequest("dialog.unsaved", (d) => void closeFile(typeof d.index === "number" ? d.index : undefined)),
     ]
     // Ctrl+S, Ctrl+Shift+S, Ctrl+O, Ctrl+N anywhere but the canvas (it sends its keys to the engine).

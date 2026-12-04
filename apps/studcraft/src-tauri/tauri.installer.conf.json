@@ -6,12 +6,12 @@
     "targets": ["nsis"],
     "publisher": "StudCraft",
     "shortDescription": "Design Roblox interfaces on a real design canvas",
-    "copyright": "StudCraft. Built on FigCraft (MIT or Apache-2.0).",
+    "copyright": "StudCraft. Includes open-source software: see the licenses folder.",
     "resources": {
       "../../../studcraft.toml": "studcraft.toml",
       "../../../skills/": "skills/",
       "../../../rules/": "rules/",
-      "../examples/shop.figcraft": "examples/shop.figcraft",
+      "../examples/shop.studcraft": "examples/shop.studcraft",
       "../../../LICENSE-MIT": "licenses/LICENSE-MIT",
       "../../../LICENSE-APACHE": "licenses/LICENSE-APACHE",
       "../../../NOTICE": "licenses/NOTICE"

@@ -562,7 +562,7 @@ fn write(b: &mut Bridge, t: &Target, paint: &Paint, live: bool) -> Result<(), St
 pub(crate) fn write_color(b: &mut Bridge, cmd: &str, params: &Value, color: Option<Color>, live: bool) -> Result<(), String> {
     if live {
         let _ = b.session.begin_interaction("Color");
-        let out = b.session.execute(cmd, params).map(|_| ()).map_err(|e| e.to_string());
+        let out = b.session.execute(cmd, params).map(|_| ()).map_err(|e| studcraft_core::brand::text(&e.to_string()));
         b.keep_ui_requests();
         return out;
     }

@@ -48,7 +48,9 @@ pub(crate) fn write(path: &str, _bytes: &[u8]) -> Result<()> {
 }
 
 pub(super) fn ext(path: &str) -> String {
-    std::path::Path::new(path).extension().and_then(std::ffi::OsStr::to_str).unwrap_or("").to_ascii_lowercase()
+    let e = std::path::Path::new(path).extension().and_then(std::ffi::OsStr::to_str).unwrap_or("").to_ascii_lowercase();
+    // STUDCRAFT: an app's own extension (`.studcraft`) is the native file, read and written as `.figcraft` is.
+    if figcraft_format::app_format::is_native_extension(&e) { "figcraft".into() } else { e }
 }
 
 pub(super) fn file_stem(path: &str) -> String {

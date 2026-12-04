@@ -24,6 +24,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use studcraft_bridge::{ActionSection, Bridge, Click, ContextMenu, Design, Drop, FieldEdit, Layer, Rows};
+use studcraft_core::format;
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, FilePath};
@@ -94,6 +95,8 @@ fn main() {
             open_path,
             open_bytes,
             open_dialog,
+            import_dialog,
+            recent_files,
             save,
             save_as_dialog,
             quit,
@@ -153,7 +156,7 @@ fn with<T>(app: &AppHandle, engine: &Engine, kept: &prefs::Kept, f: impl FnOnce(
 /// The interface checks it reached the Rust side.
 #[tauri::command]
 fn ping() -> String {
-    format!("StudCraft Beta {} (FigCraft engine)", env!("CARGO_PKG_VERSION"))
+    format!("StudCraft Beta {}", env!("CARGO_PKG_VERSION"))
 }
 
 #[derive(Serialize)]
@@ -163,17 +166,16 @@ struct Example {
 }
 
 /// Example files: the ones the setup put in the `examples` folder beside the installed app, else
-/// (a developer's build) FigCraft's heaviest example and the shop from the checkout.
+/// (a developer's build) FigCraft's heaviest example and the shop from the checkout. Their names
+/// never say FigCraft: people see StudCraft only.
 #[tauri::command]
 fn examples() -> Vec<Example> {
     if let Some(shipped) = shipped_examples() {
         return shipped;
     }
     let app = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
-    let files = [
-        ("Ridgeline app (FigCraft example)", app.join("../../examples/ridgeline-app.figcraft")),
-        ("Shop (StudCraft test file)", app.join("examples/shop.figcraft")),
-    ];
+    let files =
+        [("Ridgeline app (example)", app.join("../../examples/ridgeline-app.figcraft")), ("Shop (example)", app.join("examples/shop.studcraft"))];
     files
         .into_iter()
         .filter_map(|(name, path)| {
@@ -183,14 +185,14 @@ fn examples() -> Vec<Example> {
         .collect()
 }
 
-/// The `.figcraft` files in the `examples` folder beside the app, named after the file ("shop" is
+/// The StudCraft files in the `examples` folder beside the app, named after the file ("shop" is
 /// "Shop (example)"); `None` without that folder.
 fn shipped_examples() -> Option<Vec<Example>> {
     let dir = std::env::current_exe().ok()?.parent()?.join("examples");
     let mut found: Vec<Example> = std::fs::read_dir(dir)
         .ok()?
         .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("figcraft")))
+        .filter(|p| p.extension().and_then(|x| x.to_str()).is_some_and(format::is_design_file))
         .filter_map(|p| {
             let stem = p.file_stem()?.to_string_lossy().replace(['-', '_'], " ");
             let mut letters = stem.chars();
@@ -224,13 +226,38 @@ fn open_dialog(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs:
         .dialog()
         .file()
         .set_title("Open")
-        .add_filter("Design files", &["figcraft", "fig", "json", "penpot", "sketch", "xd", "svg"])
+        .add_filter(format::LABEL, &[format::EXTENSION])
+        .add_filter("Other design files", OTHER_DESIGN_FILES)
+        // Files from before StudCraft had its own extension open from here (or Recent files).
         .add_filter("All files", &["*"])
         .blocking_pick_file()
         .and_then(path_of);
     let Some(path) = picked else { return Ok(None) };
     with(&app, &engine, &kept, |b| b.open_path(&path)).map(Some)
 }
+
+/// Import (`file.import`) a file chosen in the system's Open dialog into the active file: another
+/// StudCraft file's pages, a design from another app, or a picture. `None`: nothing was chosen.
+#[tauri::command(async)]
+fn import_dialog(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>) -> Result<Option<Value>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Import")
+        .add_filter(format::LABEL, &[format::EXTENSION])
+        .add_filter("Pictures", PICTURES)
+        .add_filter("Other design files", OTHER_DESIGN_FILES)
+        .add_filter("All files", &["*"])
+        .blocking_pick_file()
+        .and_then(path_of);
+    let Some(path) = picked else { return Ok(None) };
+    with(&app, &engine, &kept, |b| b.run("file.import", &json!({ "path": path }))).map(Some)
+}
+
+/// Other apps' design files the engine opens and imports (best effort, with notes).
+const OTHER_DESIGN_FILES: &[&str] = &["fig", "sketch", "penpot", "xd", "json", "svg"];
+/// Pictures `file.import` places as image layers.
+const PICTURES: &[&str] = &["png", "jpg", "jpeg", "webp", "gif", "svg"];
 
 /// What a save did: `saved` false when the Save as dialog was cancelled.
 #[derive(Serialize)]
@@ -269,7 +296,7 @@ fn save_as_dialog(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, pre
         .file()
         .set_title("Save as")
         .set_file_name(name)
-        .add_filter("StudCraft design", &["figcraft"])
+        .add_filter(format::LABEL, &[format::EXTENSION])
         .blocking_save_file()
         .and_then(path_of);
     let Some(path) = picked else { return Ok(Saved { saved: false, result: Value::Null }) };
@@ -329,6 +356,12 @@ fn layer_drop(engine: State<'_, Engine>, drop: Drop) -> Result<Value, String> {
 #[tauri::command(async)]
 fn run(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, id: String, params: Value) -> Result<Value, String> {
     with(&app, &engine, &kept, |b| b.run(&id, &params))
+}
+
+/// The recent files, named as StudCraft shows them (no `.studcraft`, and no old extension).
+#[tauri::command(async)]
+fn recent_files(engine: State<'_, Engine>) -> Result<Value, String> {
+    engine.lock()?.recent_files()
 }
 
 /// The Actions palette's rows for a search on a tab ("all", "assets", "plugins").

@@ -19,6 +19,7 @@
 //! [`rest`] imports the public REST API file JSON; [`fig`] imports `.fig` files (best effort).
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+pub mod app_format; // STUDCRAFT: an app's own extension and file header
 pub mod dtcg;
 pub mod fig;
 #[cfg(not(target_arch = "wasm32"))]

@@ -194,11 +194,13 @@ pub fn agents_test() -> Result<String, String> {
     Ok(format!("Works: an agent reached this window and read {items} skills and rules"))
 }
 
-/// Open the agent folder (`agents`) or the skills and rules folder (`skills`) in Explorer.
+/// Open the agent folder (`agents`), the skills and rules folder (`skills`) or the folder with
+/// the open-source licence files (`licenses`) in Explorer.
 #[tauri::command(async)]
 pub fn open_folder(engine: State<'_, Engine>, agents: State<'_, Arc<Agents>>, which: String) -> Result<(), String> {
     let path = match which.as_str() {
         "agents" => agents.status().folder.ok_or("no agent folder on this computer")?,
+        "licenses" => licenses_folder().ok_or("the license files were not found")?,
         "skills" => {
             let list = engine.lock()?.run("studcraft.skills.list", &json!({ "include_disabled": true }))?;
             list["root"].as_str().ok_or("no skills folder was found")?.to_owned()
@@ -207,4 +209,24 @@ pub fn open_folder(engine: State<'_, Engine>, agents: State<'_, Arc<Agents>>, wh
     };
     std::fs::create_dir_all(&path).map_err(|e| format!("can't make {path}: {e}"))?;
     Command::new("explorer").arg(&path).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// The folder with the licence files (`LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`): `licenses`
+/// beside the installed app, else (a developer's build) the checkout's root, where they are.
+fn licenses_folder() -> Option<String> {
+    let installed = std::env::current_exe().ok()?.parent()?.join("licenses");
+    let dir = if installed.is_dir() { installed } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..") };
+    let dir = std::fs::canonicalize(dir).ok().filter(|d| d.join("LICENSE-MIT").is_file())?;
+    Some(dir.to_string_lossy().trim_start_matches(r"\\?\").to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_licence_files_are_found() {
+        let dir = super::licenses_folder().unwrap_or_default();
+        for f in ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"] {
+            assert!(std::path::Path::new(&dir).join(f).is_file(), "{f} in {dir:?}");
+        }
+    }
 }

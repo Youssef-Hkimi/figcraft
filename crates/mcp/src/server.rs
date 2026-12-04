@@ -72,6 +72,8 @@ pub struct Server {
     agent: String,
     /// STUDCRAFT: the app an agent is told it works in, `(id, title)` (see [`Server::named`]).
     product: Option<(&'static str, &'static str)>,
+    /// STUDCRAFT: the app's own file extension, said for `.figcraft` (see [`Server::file_extension`]).
+    extension: Option<&'static str>,
 }
 
 /// The backend as the MCP client's AI agent: `engine.execute` carries its name (`agent`).
@@ -136,7 +138,7 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 
 impl Server {
     pub fn new(backend: Box<dyn Backend>) -> Self {
-        Self { backend, initialized: false, roots: None, agent: String::new(), product: None }
+        Self { backend, initialized: false, roots: None, agent: String::new(), product: None, extension: None }
     }
 
     /// Confine the files every request reads and writes to `roots` (see
@@ -151,6 +153,13 @@ impl Server {
     /// (the instructions and the tool, resource and prompt descriptions).
     pub fn named(mut self, id: &'static str, title: &'static str) -> Self {
         self.product = Some((id, title));
+        self
+    }
+
+    /// STUDCRAFT: the app's own file extension (`studcraft`), said for `.figcraft` in the same
+    /// fixed texts as [`Server::named`]'s title.
+    pub fn file_extension(mut self, extension: &'static str) -> Self {
+        self.extension = Some(extension);
         self
     }
 
@@ -263,7 +272,10 @@ impl Server {
             info.insert("name".into(), json!(id));
             info.insert("title".into(), json!(title));
         }
-        let text = serde_json::to_string(&v).unwrap_or_default().replace("FigCraft", title);
+        let mut text = serde_json::to_string(&v).unwrap_or_default().replace("FigCraft", title);
+        if let Some(ext) = self.extension {
+            text = text.replace(".figcraft", &format!(".{ext}"));
+        }
         serde_json::from_str(&text).unwrap_or(v)
     }
 

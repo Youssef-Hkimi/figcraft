@@ -93,7 +93,9 @@ fn command_sections(q: &str) -> Vec<ActionSection> {
         if group == Some("Plugins") {
             continue;
         }
-        let label = menu.map_or(english, |m| m.label);
+        // The engine's wording in StudCraft's words ("About FigCraft" is "About StudCraft").
+        let label = studcraft_core::brand::text(menu.map_or(english, |m| m.label));
+        let label = label.as_str();
         let same = same_label(label);
         if menu.is_some() {
             menu_labels.insert(same);
@@ -124,10 +126,11 @@ fn recent_row(key: &str, q: &str) -> Option<ActionRow> {
     let id = key.strip_prefix("command:")?;
     let spec = find_command(id);
     let english = MENU.iter().find(|m| m.id == id).map(|m| m.label).or_else(|| spec.map(|s| s.label)).unwrap_or(id);
-    if !available(id) || !matches(&q.to_lowercase(), english, &format!("{english} {id}")) {
+    let label = studcraft_core::brand::text(english);
+    if !available(id) || !matches(&q.to_lowercase(), &label, &format!("{english} {id}")) {
         return None;
     }
-    Some(command_row(id, english))
+    Some(command_row(id, &label))
 }
 
 /// The file's components and styles matching `q` (FigCraft's Assets tab).

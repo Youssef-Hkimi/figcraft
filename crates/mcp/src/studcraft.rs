@@ -65,13 +65,16 @@ mod tests {
             let out = s.handle(json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": {}})).unwrap_or_default();
             serde_json::to_string(&out).unwrap_or_default()
         };
-        let mut named = crate::Server::headless().named("studcraft", "StudCraft");
+        let mut named = crate::Server::headless().named("studcraft", "StudCraft").file_extension("studcraft");
         let mut plain = crate::Server::headless();
         for method in ["initialize", "tools/list", "prompts/list"] {
             let (n, p) = (ask(&mut named, method), ask(&mut plain, method));
             assert!(p.contains("FigCraft"), "{method}: FigCraft's own server says FigCraft");
             assert!(!n.contains("FigCraft") && n.contains("StudCraft"), "{method}: {n:.300}");
         }
+        // Its tools save and open the app's own files.
+        let (n, p) = (ask(&mut named, "tools/list"), ask(&mut plain, "tools/list"));
+        assert!(p.contains(".figcraft") && !n.contains(".figcraft") && n.contains(".studcraft"), "{n:.300}");
     }
 
     /// Every `studcraft.*` command the agent-facing text names (the server's instructions line and

@@ -84,7 +84,13 @@ fn available(id: &str) -> bool {
 
 fn item(id: &str, label: &str) -> MenuEntry {
     let shortcut = keymap::primary(id, Platform::current()).map(pretty).unwrap_or_default();
-    MenuEntry::Item { id: id.into(), label: label.into(), shortcut, enabled: available(id), why: not_in_studcraft(id).map(Into::into) }
+    MenuEntry::Item {
+        id: id.into(),
+        label: studcraft_core::brand::text(label),
+        shortcut,
+        enabled: available(id),
+        why: not_in_studcraft(id).map(Into::into),
+    }
 }
 
 fn is_section(n: &Node) -> bool {

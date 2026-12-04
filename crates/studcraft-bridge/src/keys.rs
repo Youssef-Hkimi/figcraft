@@ -136,14 +136,14 @@ impl Bridge {
         // A feature StudCraft hides (`studcraft.toml`): said, not run.
         if !self.shown(id) {
             let label = MENU.iter().find(|m| m.id == id).map_or(id, |m| m.label.trim_end_matches(['…', '.']));
-            self.note(&format!("{label} is turned off in StudCraft"));
+            self.note(&format!("{} is turned off in StudCraft", studcraft_core::brand::text(label)));
             return Ok(None);
         }
         // A key for the interface's own part (Actions, a panel, a dialog): the interface does it,
         // or says it isn't in StudCraft yet.
         if find_command(id).is_none() {
             // Its menu name, so the interface can say what isn't there yet.
-            let label = MENU.iter().find(|m| m.id == id).map(|m| m.label.trim_end_matches(['…', '.']));
+            let label = MENU.iter().find(|m| m.id == id).map(|m| studcraft_core::brand::text(m.label.trim_end_matches(['…', '.'])));
             self.ui.push(UiRequest { kind: id.into(), data: json!({ "label": label }) });
             return Ok(Some(id.into()));
         }
@@ -152,9 +152,13 @@ impl Bridge {
             self.note(why);
             return Ok(None);
         }
-        // Open needs a file chosen first: the interface shows its dialog, as FigCraft's does.
-        if id == "file.open" {
-            self.ui.push(UiRequest { kind: "dialog.open".into(), data: json!({}) });
+        // Open and Import need a file chosen first: the interface shows its dialog, as FigCraft's does.
+        if let Some(dialog) = match id {
+            "file.open" => Some("dialog.open"),
+            "file.import" => Some("dialog.import"),
+            _ => None,
+        } {
+            self.ui.push(UiRequest { kind: dialog.into(), data: json!({}) });
             return Ok(Some(id.into()));
         }
         self.run(id, &json!({}))?;

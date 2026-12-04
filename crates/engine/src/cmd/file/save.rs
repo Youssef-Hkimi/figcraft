@@ -223,7 +223,7 @@ fn save_to(s: &mut Session, path: Option<String>, overwrite: bool) -> Result<Val
         let ds = s.docs.get(i).ok_or(EngineError::NoDocument)?;
         let bytes = FileSnapshot::of(ds).encode()?;
         // The download can still be refused: the caller marks the file saved once it was delivered.
-        let name = format!("{}.figcraft", ds.doc.name);
+        let name = format!("{}.{}", ds.doc.name, figcraft_format::app_format::native_extension()); // STUDCRAFT: the app's extension
         return Ok(json!({"name": name, "bytes": bytes.len(), "data": base64::engine::general_purpose::STANDARD.encode(&bytes)}));
     };
     check_destination(s, i, &path, overwrite)?;
@@ -422,7 +422,11 @@ pub(super) fn save(s: &mut Session, p: &Value) -> Result<Value> {
             s.request_ui("dialog.saveAs", json!({}));
             Err(EngineError::Disabled("file.save".into(), "the saved path ends in .fig: choose Save as or pass `path`".into()))
         }
-        Some(path) => save_to(s, Some(path), overwrite),
+        Some(path) => match moved_to_app_extension(s, &path) {
+            Some(Ok(new_path)) => save_to(s, Some(new_path), false),
+            Some(Err(e)) => Err(e),
+            None => save_to(s, Some(path), overwrite),
+        },
         None => {
             s.request_ui("dialog.saveAs", json!({}));
             Err(EngineError::Disabled("file.save".into(), "the file has no path yet: pass `path`".into()))
@@ -430,11 +434,29 @@ pub(super) fn save(s: &mut Session, p: &Value) -> Result<Value> {
     }
 }
 
+/// STUDCRAFT: an app with its own extension saves a file opened from `.figcraft` as
+/// `<name>.<its extension>` beside it (the old file stays as it was). `None`: save where it is.
+/// When that name is taken by another file, Save as is asked for instead of writing over it.
+fn moved_to_app_extension(s: &mut Session, path: &str) -> Option<Result<String>> {
+    let app = figcraft_format::app_format::registered()?;
+    let old = std::path::Path::new(path);
+    if !old.extension().and_then(std::ffi::OsStr::to_str).is_some_and(|e| e.eq_ignore_ascii_case("figcraft")) {
+        return None;
+    }
+    let new_path = old.with_extension(app.extension).to_string_lossy().into_owned();
+    if crate::file_access::exists(&new_path) {
+        s.request_ui("dialog.saveAs", json!({}));
+        return Some(Err(EngineError::Disabled("file.save".into(), format!("{} already exists: choose Save as", file_stem(&new_path)))));
+    }
+    Some(Ok(new_path))
+}
+
 pub(super) fn save_as(s: &mut Session, p: &Value) -> Result<Value> {
     match string(p, "path") {
         Some(mut path) => {
             if ext(&path).is_empty() {
-                path.push_str(".figcraft");
+                path.push('.');
+                path.push_str(figcraft_format::app_format::native_extension()); // STUDCRAFT: the app's extension
             }
             save_to(s, Some(path), false)
         }

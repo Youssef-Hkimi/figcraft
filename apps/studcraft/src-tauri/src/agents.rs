@@ -264,7 +264,9 @@ fn write_switch(on: bool) -> std::io::Result<()> {
 /// `studcraft-app mcp`: FigCraft's MCP server on stdio, reaching the open StudCraft window.
 pub fn serve_mcp() -> i32 {
     eprintln!("StudCraft MCP server on stdio: it works in the open StudCraft window");
-    let mut server = figcraft_mcp::Server::new(Box::new(Window { app: control_app(), attached: None })).named("studcraft", APP_NAME);
+    let mut server = figcraft_mcp::Server::new(Box::new(Window { app: control_app(), attached: None }))
+        .named("studcraft", APP_NAME)
+        .file_extension(studcraft_core::format::EXTENSION);
     let (stdin, stdout) = (std::io::stdin(), std::io::stdout());
     match server.serve(stdin.lock(), stdout.lock()) {
         Ok(()) => 0,

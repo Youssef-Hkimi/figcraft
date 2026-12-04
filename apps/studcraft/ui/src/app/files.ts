@@ -85,6 +85,13 @@ export async function openFile() {
   if (done) opened(true, true)
 }
 
+/** The system's Import dialog: another StudCraft file's pages, a picture or another app's design,
+ * added to the active file. */
+export async function importFile() {
+  const done = await attempt("Import", () => engine().importDialog())
+  if (done) opened(true)
+}
+
 /** A recent file, by its path. One that is gone leaves the list. */
 export async function openRecent(path: string) {
   const done = await attempt("Open", () => engine().run("file.openRecent", { path }))

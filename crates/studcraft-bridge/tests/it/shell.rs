@@ -8,7 +8,7 @@ use studcraft_bridge::{Bridge, Click, Drop, Keys};
 fn temp_file(name: &str) -> String {
     let dir = std::env::temp_dir().join(format!("studcraft-bridge-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    dir.join(format!("{name}.figcraft")).to_string_lossy().into_owned()
+    dir.join(format!("{name}.studcraft")).to_string_lossy().into_owned()
 }
 
 fn asked(b: &mut Bridge, kind: &str) -> bool {

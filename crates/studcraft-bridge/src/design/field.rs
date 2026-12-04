@@ -204,7 +204,7 @@ impl Bridge {
                     return self.run(&cmd, &params).map(|_| ());
                 }
                 let _ = self.session.begin_interaction("Edit");
-                let out = self.session.execute(&cmd, &params).map(|_| ()).map_err(|x| x.to_string());
+                let out = self.session.execute(&cmd, &params).map(|_| ()).map_err(|x| studcraft_core::brand::text(&x.to_string()));
                 if *done {
                     self.scrub = None;
                     let _ = self.session.commit_interaction();
@@ -250,7 +250,7 @@ impl Bridge {
         for (id, v) in values {
             let (cmd, params) = e.command(Some(&doc), None, &json!([id.0]), v);
             if let Err(x) = self.session.execute(&cmd, &params) {
-                out = Err(x.to_string());
+                out = Err(studcraft_core::brand::text(&x.to_string()));
             }
         }
         let _ = self.session.commit_interaction();

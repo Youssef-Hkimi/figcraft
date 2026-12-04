@@ -13,4 +13,5 @@ This file shows the format of a StudCraft rule. It is an example, not a real rul
 
 A rule is one file `rules/<name>.md`: the same frontmatter as a skill (with `kind: rule`), then
 the rule text. Rules are short statements an agent must follow while it works, for example
-"every button is at least 44 pixels tall on mobile".
+"every button is at least 44 pixels tall on mobile". Call the app StudCraft and its design files
+StudCraft files (`.studcraft`).

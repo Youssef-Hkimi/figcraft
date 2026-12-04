@@ -1,12 +1,14 @@
-//! StudCraft core: the feature registry, the `studcraft.toml` settings and Roblox mode's devices,
-//! limits and checks.
+//! StudCraft core: the feature registry, the `studcraft.toml` settings, Roblox mode's devices,
+//! limits and checks, StudCraft's file format and its wording for engine text.
 //!
 //! Everything StudCraft adds to FigCraft is a feature: one module plus one line in
 //! [`features::REGISTRY`]. Settings, not code, decide what is hidden: `studcraft.toml` lists the
 //! FigCraft features and StudCraft features to hide, and FigCraft code is never deleted.
 
+pub mod brand;
 pub mod commands;
 pub mod features;
+pub mod format;
 pub mod roblox;
 pub mod settings;
 

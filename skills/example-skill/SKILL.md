@@ -24,3 +24,5 @@ lines) is the frontmatter:
 
 Below the frontmatter go the instructions. Longer material goes in `references/`; an agent reads
 it only when needed, with `studcraft.skills.get {name, reference: "notes.md"}`.
+
+Write about the app as StudCraft and its design files as StudCraft files (`.studcraft`).

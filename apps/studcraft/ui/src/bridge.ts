@@ -593,6 +593,9 @@ export interface Engine {
   open(file: Example | { name: string; bytes: Uint8Array }): Promise<Opened>
   /** The system's Open dialog, then `file.open`; `null` when nothing was chosen. */
   openDialog(): Promise<Opened | null>
+  /** `file.import` of a file chosen in the system's Import dialog (StudCraft files, pictures, other
+   * design files) into the active file; null when nothing was chosen. */
+  importDialog(): Promise<Record<string, unknown> | null>
   /** `file.save`; a file with no place yet goes through the system's Save dialog. */
   save(): Promise<Saved>
   /** `file.saveAs` to a place chosen in the system's Save dialog. */
@@ -649,7 +652,7 @@ export interface Engine {
   agentRemove(id: AgentApp["id"]): Promise<AgentApp>
   /** An agent's whole way in, tested; what it found. */
   agentsTest(): Promise<string>
-  openFolder(which: "agents" | "skills"): Promise<void>
+  openFolder(which: "agents" | "skills" | "licenses"): Promise<void>
   skills(): Promise<{ root: string | null; items: SkillItem[]; warnings: string[] }>
   reloadSkills(): Promise<{ loaded: number; warnings: string[] }>
   /** What an agent reads first (`studcraft.agent.instructions`). */
@@ -798,6 +801,7 @@ export function connect(): Engine {
         ? invoke<Opened>("open_path", { path: file.path })
         : invoke<Opened>("open_bytes", { name: file.name, bytes: Array.from(file.bytes) }),
     openDialog: () => invoke<Opened | null>("open_dialog"),
+    importDialog: () => invoke<Record<string, unknown> | null>("import_dialog"),
     save: () => invoke<Saved>("save"),
     saveAs: () => invoke<Saved>("save_as_dialog"),
     quit: () => invoke("quit"),
@@ -809,7 +813,7 @@ export function connect(): Engine {
     layerKey: (key, shift, filter) => invoke<boolean>("layer_key", { key, shift, filter }),
     layerDrop: (drop) => invoke("layer_drop", { drop }),
     openFiles: () => invoke<OpenFile[]>("run", { id: "doc.list", params: {} }),
-    recentFiles: async () => (await invoke<{ files: RecentFile[] }>("run", { id: "file.openRecent", params: {} })).files,
+    recentFiles: async () => (await invoke<{ files: RecentFile[] }>("recent_files")).files,
     pages: () => invoke<PageEntry[]>("run", { id: "page.list", params: {} }),
     run: (id, params) => invoke("run", { id, params }),
     actions: (query, tab) => invoke<ActionSection[]>("actions", { query, tab }),

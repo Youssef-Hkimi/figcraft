@@ -18,11 +18,18 @@ under Git tag `egui-attempt`; don't bring it back without asking.
    full `cargo xtask ci` only before a Git checkpoint.
 5. `cargo xtask layers` (register new crates in `xtask/src/layers.rs`); integration tests in
    `tests/it/main.rs`.
-6. No Mac/Linux work. Keep `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`; credit FigCraft in About and
-   README; no ArtCraft/FigCraft branding.
+6. No Mac/Linux work. Keep `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` (shipped in the install's
+   `licenses` folder); credit FigCraft in About → Open-source licenses and the README only; no
+   ArtCraft/FigCraft logos or branding.
 7. FigCraft's guide rule 11 ("Rust only, no Tauri or webview") is deliberately overridden by the
    owner's plan for StudCraft's own app; it still holds for FigCraft's crates.
 8. Adding, changing or removing a feature: [`docs/how-to-change.md`](docs/how-to-change.md).
+9. People see only **StudCraft**: never put "FigCraft" or `.figcraft` in text the interface, its
+   dialogs or its examples show. Files are StudCraft files (`.studcraft`, "StudCraft file";
+   `studcraft_core::format`); `.figcraft` files from before still open and are saved as
+   `.studcraft`. Engine text that reaches the screen (errors, menu and palette labels) passes
+   through `studcraft_core::brand::text` in the bridge. FigCraft is named only in About →
+   Open-source licenses (`features/about/licenses.ts`) and in developer docs.
 
 ## Base, remotes, toolchain
 - Frozen base: FigCraft `main` at `28824a8886cd1ab0ba1250138dacd1d36d47d02a`.
@@ -56,7 +63,7 @@ FigCraft (summary of its guide, `docs/figcraft-agent-guide.md`, and `docs/archit
 StudCraft
 | Where | What |
 |---|---|
-| `crates/studcraft-core` (L2) | `REGISTRY` (feature list, empty), `studcraft.toml` settings (`is_shown`, `set_hidden`, `reload`), `search_roots`, `init()`; `roblox.rs`: devices, insets, limits, `check` |
+| `crates/studcraft-core` (L2) | `REGISTRY` (feature list, empty), `studcraft.toml` settings (`is_shown`, `set_hidden`, `reload`), `search_roots`, `init()`; `roblox.rs`: devices, insets, limits, `check`; `format.rs`: the `.studcraft` file format and its header; `brand.rs`: engine text in StudCraft's words |
 | `crates/studcraft-skills` (L2) | Loads `skills/*/SKILL.md` and `rules/*.md` (frontmatter list; full text on request), `init()` |
 | `crates/studcraft-export` (L2) | Frame → Roblox instance tree → Luau or plugin JSON; `check.rs` device checks |
 | `crates/studcraft-bridge` (L6) | The bridge to the engine: `Bridge` (open, view, `render`, pointer, keys, overlay, `tick`) and one module per area (`layers.rs`, `toolbar.rs`, `actions.rs`, `keys.rs`, `design/`, `context_menu/`, `text_edit/`, `clipboard.rs`, `hiding.rs`, `view_mode.rs`, `roblox/`, `library.rs`). Details: [`docs/bridge.md`](docs/bridge.md) |
@@ -74,12 +81,12 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 `run` is an engine command id). Tests: bridge = `crates/studcraft-bridge/tests/it/`, app = `apps/studcraft/src-tauri/src/`.
 | Feature | Folder | Registration | Engine commands it uses | Tests |
 |---|---|---|---|---|
-| Home | `home` | `home` | recent files (`file.openRecent`), `gallery`, `thumbnail`, `agents_status`, `reveal` | app `prefs.rs`, `library.rs` |
+| Home | `home` | `home` | `recent_files` (`file.openRecent`, StudCraft names), `gallery`, `thumbnail`, `agents_status`, `reveal` | app `prefs.rs`, `library.rs` |
 | Canvas | `canvas` | `canvas` | `tick` (`pointer`, `key`, `mods`, `pan`, `zoom`, `fit`, `resize`, `labels`); bridge `overlay.rs` | bridge `canvas.rs`, `interactions.rs`, `previews.rs` |
 | Gallery | `gallery` | `gallery` | `gallery`, `thumbnail` (`src/app/cards.ts`), `reveal`; bridge `library.rs` | bridge `studcraft.rs`; app `library.rs` |
 | Style | `style` | `style` | `styles`, `style_description`, `style_save`; bridge `library.rs` | bridge `studcraft.rs`; app `library.rs` |
 | Connections | `connections` | `connections` | `agents_set`, `agent_apps`, `agent_setup`, `agent_remove`, `agents_test`, `open_folder`, `studcraft.skills.*` | app `agents.rs`, `connect.rs`, `control.rs`; `studcraft-skills` |
-| File | `file` | `file` | `open_path`, `open_bytes`, `open_dialog`, `save`, `save_as_dialog`, `quit`, `doc.list` (`src/app/files.ts`) | bridge `shell.rs`; app `prefs.rs` |
+| File | `file` | `file` | `open_path`, `open_bytes`, `open_dialog`, `import_dialog`, `save`, `save_as_dialog`, `quit`, `doc.list` (`src/app/files.ts`); `.studcraft` files (`studcraft_core::format`) | bridge `shell.rs`, `branding.rs`; app `prefs.rs` |
 | View and Edit | `view-mode` | `viewMode` | `tick` (`view`); bridge `view_mode.rs` | bridge `studcraft.rs` |
 | Send to Studio | `send-to-studio` | `sendToStudio` | `roblox_report`, `studio_save`, `studio_copy_luau`, `studio_plugin`, `studio_install_plugin` | bridge `studcraft.rs`; app `studio.rs`; `studcraft-export` |
 | Layers | `layers` | `layers` | `layer_rows`, `layer_click`, `layer_open`, `layer_key`, `layer_drop`, `object.*`, `select.set`; bridge `layers.rs` | bridge `shell.rs` |
@@ -88,6 +95,7 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 | Toolbar | `toolbar` | `toolbar` | `actions`, `run_action`, `tick` (`tool`, `mode`), `tool.place`, `vector.edit.*`; bridge `toolbar.rs`, `actions.rs`, `keys.rs` | bridge `toolbar.rs`, `keys.rs`, `previews.rs` |
 | Right-click menu | `context-menu` | `contextMenu` | `context_menu`, `context_menu_run`, `context_menu_select`; bridge `context_menu/`, `clipboard.rs` | bridge `context_menu.rs`; app `clipboard.rs` |
 | Text editing | `text-edit` | `textEdit` | `tick` (`text`, `preedit`, `commit`, `key`); bridge `text_edit/` | bridge `text_edit.rs`, `design_text.rs` |
+| About | `about` | `about` | `ping` (version), `open_folder` (`licenses`); answers `dialog.about` (`help.about`); list in `licenses.ts` | app `connect.rs` |
 | Speed meter | `measure` | `measureRuns` | `open_path`, `node.set`, `edit.undo` (scripted runs, off unless the app is started for them) | none |
 
 ## Commands added (`crates/engine/src/studcraft.rs`)
@@ -115,18 +123,20 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 | `crates/engine/src/lib.rs`, `src/session/new.rs` | `Session.studcraft_view` (View mode), off by default |
 | `crates/engine/src/sharing/live.rs`, `src/sharing/live/events.rs` | `STUDCRAFT_VIEW` reason; `live_read_only` also refuses edits in View mode |
 | `README.md`, `CLAUDE.md`, `AGENTS.md` | StudCraft header and FigCraft credit; "read STUDCRAFT.md first"; FigCraft's `AGENTS.md` moved to `docs/figcraft-agent-guide.md` |
+| `crates/format/src/app_format.rs` (new), `lib.rs`, `version_store.rs`, `thumbnail.rs` | an app registers its own extension and header (`studcraft.json`), written into every saved archive; the thumbnail reader knows the extension. Nothing registered (FigCraft's own app): unchanged |
+| `crates/engine/src/cmd/file/load.rs`, `save.rs` | `ext()` reads the app's extension as the native file; Save as without an extension and downloads use it; a file opened from `.figcraft` is saved as `<name>.studcraft` beside it (Save as is asked when that name is taken) |
+| `crates/mcp/src/server.rs`, `studcraft.rs` | `Server::file_extension`: a named server's tool texts say `.studcraft` for `.figcraft` |
 
 `crates/ui-egui`, `apps/figcraft`, `apps/figcraft-cli`, `apps/figcraft-web`, `assets/` and
 `ATTRIBUTION.md` are identical to the frozen base.
 
 ## Current step
-**Build plan v2 is done**: step 9 (the Windows installer and `docs/beta-checklist.md`) was approved
-by the owner (commit `a21754216`). `npm run installer` in `apps/studcraft` makes
-`target/release/bundle/nsis/StudCraft Beta_<version>_x64-setup.exe`. Next step not decided;
-Settings are still in no step (asked, not decided).
+**App experience pack** (`docs/plan-app-experience.md`): Part A (StudCraft branding and the
+`.studcraft` format) built on branch `app-experience-a`, waiting for the owner's review; Part B
+(B1-B6) later, one task per session. Build plan v2 is done (installer: `npm run installer` in
+`apps/studcraft`).
 
 ## Progress log (last 10; full log in [`docs/progress-archive.md`](docs/progress-archive.md))
-- 2026-12-04: step 1 decided: way A (engine inside the Tauri app); way B removed.
 - 2026-12-04: step 2: app shell from prototype v4, file flows, recent files, layers panel.
 - 2026-12-04: step 3: FigCraft's canvas overlay rules ported (`overlay.rs`), modifiers, edge pan; 8 bridge tests.
 - 2026-12-04: step 4: toolbar, Actions palette, canvas keys (`toolbar.rs`, `actions.rs`, `keys.rs`); 17 bridge tests.
@@ -136,3 +146,4 @@ Settings are still in no step (asked, not decided).
 - 2026-12-04: step 8: Roblox mode, devices, View/Edit, Send to Studio, agents, Gallery, Style, Home.
 - 2026-12-04: step 9: Windows installer (`npm run installer`), `docs/beta-checklist.md`; plan v2 done.
 - 2026-12-04: token cut: short `CLAUDE.md`, FigCraft's guide to `docs/`, Feature map, `docs/how-to-change.md`.
+- 2026-12-04: app experience Part A: `.studcraft` files with a header, StudCraft wording for engine text, About page with open-source licenses, Import dialog.

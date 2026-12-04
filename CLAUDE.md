@@ -34,3 +34,6 @@ that feature's folder. Don't explore the rest of the codebase.
 10. Tokens: grep the symbol and read line ranges, never the codebase wide. Build and test only what
     changed; long logs: first error only; same problem after three tries: stop and explain.
 11. Each decision: one dated line in `docs/decisions.md`.
+12. People see only StudCraft: the app and its files are "StudCraft" and `.studcraft`; never show
+    "FigCraft" or `.figcraft` (engine text goes through `studcraft_core::brand::text`). FigCraft is
+    named only in About → Open-source licenses and where an agent needs it to find engine code.
