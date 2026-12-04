@@ -689,6 +689,18 @@ export interface Engine {
   iconDelete(id: string): Promise<void>
   /** Icons whose names match every word of `query` (all packs, or `pack`). */
   iconSearch(query: string, pack?: string | null, limit?: number): Promise<IconRef[]>
+  /** Home: the recent files with their last change. */
+  recentCards(): Promise<RecentCard[]>
+  /** The picture the engine saved inside a file (a PNG data URL), `null` without one. */
+  fileThumbnail(path: string): Promise<string | null>
+  /** Rename a file on disk (refused while it's open); its new path. */
+  fileRename(path: string, name: string): Promise<string>
+  /** Copy a file next to itself; the copy's path. */
+  fileDuplicate(path: string): Promise<string>
+  /** Show the file in its folder. */
+  fileShow(path: string): Promise<void>
+  /** Open a starter template as a new, unsaved file called `name`. */
+  openTemplate(path: string, name: string): Promise<Opened>
 }
 
 /** One icon, with a picture to show (`url`). */
@@ -718,6 +730,16 @@ export interface UserSettings {
   onboardingDone: boolean
   /** First-time tips already shown (`canvas`, `gallery`, `style`, `connections`). */
   tipsSeen: string[]
+  /** Home: files pinned at the top (paths). */
+  pinned: string[]
+}
+
+/** A recent file on Home: `modified` in seconds since 1970 (`null`: unknown). */
+export interface RecentCard {
+  path: string
+  name: string
+  exists: boolean
+  modified: number | null
 }
 
 /** One Actions palette row: `hint` is its shortcut. */
@@ -909,6 +931,12 @@ export function connect(): Engine {
     iconImport: (how, name, rights) => invoke<IconPackCard | null>("icon_import", { how, name, rights }),
     iconRename: (id, name) => invoke<IconPackCard>("icon_rename", { id, name }),
     iconDelete: (id) => invoke("icon_delete", { id }),
+    recentCards: async () => (await invoke<{ files: RecentCard[] }>("recent_cards")).files,
+    fileThumbnail: (path) => invoke<string | null>("file_thumbnail", { path }),
+    fileRename: (path, name) => invoke<string>("file_rename", { path, name }),
+    fileDuplicate: (path) => invoke<string>("file_duplicate", { path }),
+    fileShow: (path) => invoke("file_show", { path }),
+    openTemplate: (path, name) => invoke<Opened>("open_template", { path, name }),
     iconSearch: (query, pack, limit) => invoke<IconRef[]>("icon_search", { query, pack: pack ?? null, limit: limit ?? null }),
   }
 }

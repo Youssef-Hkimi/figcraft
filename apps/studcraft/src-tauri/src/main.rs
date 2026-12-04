@@ -13,6 +13,7 @@ mod clipboard;
 mod connect;
 mod control;
 mod fonts;
+mod home;
 mod icons;
 mod library;
 mod prefs;
@@ -155,7 +156,13 @@ fn main() {
             icons::icon_import,
             icons::icon_rename,
             icons::icon_delete,
-            icons::icon_search
+            icons::icon_search,
+            home::recent_cards,
+            home::file_thumbnail,
+            home::file_rename,
+            home::file_duplicate,
+            home::file_show,
+            home::open_template
         ])
         .run(tauri::generate_context!());
     if let Err(e) = built {

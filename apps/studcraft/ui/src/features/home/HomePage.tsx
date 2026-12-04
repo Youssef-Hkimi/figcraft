@@ -1,43 +1,38 @@
-// Home (prototype v4's layout): start a file, open one, and the open, recent and example files.
-// Everything opens through FigCraft's engine (`app/files.ts`).
+// Home: start a file (blank or from a template), the agent strip, the open file's newest screens,
+// and a file browser of pinned and recent files with the pictures saved in them, plus templates.
+// Everything opens through the engine (`app/files.ts`).
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { ArrowRight, Bot, File, FileX, FolderOpen, Frame, Plus, ScrollText, Sparkles } from "lucide-react"
+import { ArrowRight, Bot, ChevronDown, File, FilePlus2, FolderOpen, Frame, Plus, ScrollText, Search, Sparkles, X } from "lucide-react"
 
-import { examples, type Example } from "@/bridge"
+import { examples, type Example, type RecentCard } from "@/bridge"
 import { BrandMark } from "@/components/brand-mark"
 import { CardPicture } from "@/components/card-picture"
 import { StatusDot } from "@/components/status-dot"
 import { PageMotion } from "@/components/page-motion"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ago, copyInstructions, useAgentsStatus } from "@/app/agents"
 import { useCards } from "@/app/cards"
-import { newFile, openExample, openFile, openRecent, switchTo, useFiles } from "@/app/files"
+import { newFile, openFile, openTemplate, switchTo, useFiles } from "@/app/files"
 import { go } from "@/app/nav"
-import { getState, loop } from "@/app/store"
-import { useApp } from "@/app/store"
+import { useSettings } from "@/app/settings"
+import { getState, loop, useApp } from "@/app/store"
+import { CardGrid, FileCard, TemplateCard } from "./FileCards"
 
 function SectionHead({ id, title, count, children }: { id: string; title: string; count?: number; children?: ReactNode }) {
   return (
-    <div className="flex min-h-7 items-center gap-2">
-      <h2 id={id} className="text-sm font-semibold">
+    <div className="flex min-h-9 flex-wrap items-center gap-2">
+      <h2 id={id} className="text-base font-semibold">
         {title}
       </h2>
-      {count !== undefined && count > 0 && <span className="rounded-full bg-muted px-1.5 py-px text-xs font-medium text-muted-foreground tabular-nums">{count}</span>}
+      {count !== undefined && count > 0 && <span className="rounded-full bg-muted px-2 py-px text-xs font-medium text-muted-foreground tabular-nums">{count}</span>}
       {children}
     </div>
-  )
-}
-
-/** The folder a path is in, for a second line. */
-const folderOf = (path: string | null) => (path ? path.replace(/[\\/][^\\/]*$/, "") : "Not saved yet")
-
-function FileTile({ icon: Icon = File }: { icon?: typeof File }) {
-  return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-xl border bg-background text-muted-foreground">
-      <Icon className="size-4" />
-    </span>
   )
 }
 
@@ -56,7 +51,7 @@ function AgentStrip() {
           <StatusDot state={!s.on ? "none" : s.connected > 0 ? "pass" : "none"} />
           {state}
         </p>
-        <p className="truncate text-xs text-muted-foreground">{s.lastAction ? `Last action: ${s.lastAction}` : "Set an agent up on the Connections page, then ask it to design a screen."}</p>
+        <p className="truncate text-[13px] text-muted-foreground">{s.lastAction ? `Last action: ${s.lastAction}` : "Set an agent up on the Connections page, then ask it to design a screen."}</p>
       </div>
       <Button size="sm" variant="outline" onClick={() => void copyInstructions()}>
         <ScrollText data-icon="inline-start" />
@@ -82,11 +77,11 @@ function NewestScreens() {
   return (
     <section aria-labelledby="home-screens" className="space-y-3">
       <SectionHead id="home-screens" title="Newest screens">
-        <Link to="/gallery" className="ml-auto text-xs text-muted-foreground hover:text-foreground">
+        <Link to="/gallery" className="ml-auto text-sm text-muted-foreground hover:text-foreground">
           Gallery
         </Link>
       </SectionHead>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {screens.map((c) => (
           <li key={c.id}>
             <button type="button" onClick={() => void open(c.id)} className="lift w-full rounded-2xl border bg-card p-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
@@ -104,18 +99,89 @@ function NewestScreens() {
   )
 }
 
+/** New file: blank, or from a starter template. */
+function NewFileButton({ templates }: { templates: Example[] }) {
+  return (
+    <div className="flex">
+      <Button onClick={() => void newFile()} className="rounded-r-none">
+        <Plus data-icon="inline-start" />
+        New file
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button aria-label="New file from a template" className="rounded-l-none border-l border-primary-foreground/20 px-2" />}>
+          <ChevronDown />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-60">
+          <DropdownMenuItem onClick={() => void newFile()}>
+            <FilePlus2 />
+            Blank file
+          </DropdownMenuItem>
+          {templates.length > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Start from a template</DropdownMenuLabel>
+                {templates.map((t) => (
+                  <DropdownMenuItem key={t.path} onClick={() => void openTemplate(t)}>
+                    <Sparkles />
+                    {t.name.replace(/\s*\(example\)$/i, "")}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+
+/** The recent files with their last change (`null` while reading). */
+function useRecent(): RecentCard[] | null {
+  const engine = useApp((s) => s.engine)
+  const files = useApp((s) => s.files)
+  const [list, setList] = useState<RecentCard[] | null>(null)
+  useEffect(() => {
+    if (!engine) return
+    let live = true
+    engine
+      .recentCards()
+      .then((r) => live && setList(r))
+      .catch(() => live && setList([]))
+    return () => {
+      live = false
+    }
+  }, [engine, files])
+  return list
+}
+
 export function HomePage() {
   const file = useApp((s) => s.file)
-  const { open, recent } = useFiles()
-  const [samples, setSamples] = useState<Example[]>([])
+  const { open } = useFiles()
+  const recent = useRecent()
+  const pinnedPaths = useSettings((s) => s.pinned)
+  const [templates, setTemplates] = useState<Example[]>([])
+  const [query, setQuery] = useState("")
   useEffect(() => {
     examples()
-      .then(setSamples)
-      .catch(() => setSamples([]))
+      .then(setTemplates)
+      .catch(() => setTemplates([]))
   }, [])
 
+  const { pinned, rest } = useMemo(() => {
+    const pins = pinnedPaths ?? []
+    const all = recent ?? []
+    const byPath = new Map(all.map((f) => [f.path, f]))
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    const match = (f: RecentCard) => words.every((w) => f.name.toLowerCase().includes(w))
+    const pinnedCards = pins.map((p) => byPath.get(p) ?? { path: p, name: p.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, ""), exists: false, modified: null })
+    return { pinned: pinnedCards.filter(match), rest: all.filter((f) => !pins.includes(f.path)).filter(match) }
+  }, [recent, pinnedPaths, query])
+
+  const nothing = recent !== null && recent.length === 0 && (pinnedPaths ?? []).length === 0
+
   return (
-    <PageMotion className="mx-auto w-full max-w-6xl space-y-8 px-6 pt-8 pb-12">
+    <PageMotion className="mx-auto w-full max-w-6xl space-y-10 px-8 pt-8 pb-16">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="flex min-w-0 items-center gap-4">
           <BrandMark className="size-12" />
@@ -125,10 +191,7 @@ export function HomePage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void newFile()}>
-            <Plus data-icon="inline-start" />
-            New file
-          </Button>
+          <NewFileButton templates={templates} />
           <Button variant="outline" onClick={() => void openFile()}>
             <FolderOpen data-icon="inline-start" />
             Open…
@@ -144,83 +207,106 @@ export function HomePage() {
 
       <AgentStrip />
 
-      <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0 space-y-8">
-          {file && <NewestScreens />}
-          <section aria-labelledby="home-open" className="space-y-3">
-            <SectionHead id="home-open" title="Open files" count={open.length} />
-            {open.length === 0 ? (
-              <p className="rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">No file is open. Start a new one or open one.</p>
-            ) : (
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {open.map((f) => (
-                  <li key={f.id}>
-                    <button
-                      type="button"
-                      onClick={() => void switchTo(f.index)}
-                      className="lift flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-                    >
-                      <FileTile />
-                      <span className="grid min-w-0 flex-1 leading-tight">
-                        <span className="truncate text-sm font-medium">{f.name}</span>
-                        <span className="truncate text-xs text-muted-foreground">{f.dirty ? "Unsaved changes" : folderOf(f.path)}</span>
-                      </span>
-                      <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+      {file && <NewestScreens />}
 
-          <section aria-labelledby="home-recent" className="space-y-3">
-            <SectionHead id="home-recent" title="Recent files" count={recent.length} />
-            {recent.length === 0 ? (
-              <p className="rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Files you open or save show up here.</p>
-            ) : (
-              <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-                {recent.map((f) => (
-                  <li key={f.path}>
-                    <button
-                      type="button"
-                      onClick={() => void openRecent(f.path)}
-                      title={f.path}
-                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
-                    >
-                      <FileTile icon={f.exists ? File : FileX} />
-                      <span className="grid min-w-0 flex-1 leading-tight">
-                        <span className="truncate font-medium">{f.name}</span>
-                        <span className="truncate text-xs text-muted-foreground">{f.exists ? folderOf(f.path) : "File not found"}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+      {open.length > 1 && (
+        <section aria-labelledby="home-open" className="space-y-3">
+          <SectionHead id="home-open" title="Open files" count={open.length} />
+          <div className="flex flex-wrap gap-2">
+            {open.map((f) => (
+              <Button key={f.id} variant="outline" size="sm" onClick={() => void switchTo(f.index)}>
+                <File data-icon="inline-start" />
+                {f.name}
+                {f.dirty && <span className="size-1.5 rounded-full bg-foreground/60" aria-label="Unsaved changes" />}
+                <ArrowRight data-icon="inline-end" className="text-muted-foreground" />
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
 
-        <aside className="space-y-8">
-          <section aria-labelledby="home-examples" className="space-y-3">
-            <SectionHead id="home-examples" title="Examples" count={samples.length} />
-            <ul className="space-y-2">
-              {samples.map((s) => (
-                <li key={s.path}>
-                  <button
-                    type="button"
-                    onClick={() => void openExample(s)}
-                    className="lift flex w-full items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-                  >
-                    <FileTile icon={Sparkles} />
-                    <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
-                  </button>
-                </li>
+      {nothing ? (
+        <Empty className="rounded-3xl border border-dashed py-16">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Sparkles />
+            </EmptyMedia>
+            <EmptyTitle>Start your first game screen</EmptyTitle>
+            <EmptyDescription>Start with a blank file or a template. Files you open or save show up here with a picture of their canvas.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent className="flex-row flex-wrap justify-center">
+            <Button onClick={() => void newFile()}>
+              <Plus />
+              New file
+            </Button>
+            <Button variant="outline" onClick={() => void openFile()}>
+              <FolderOpen />
+              Open…
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <section aria-labelledby="home-files" className="space-y-4">
+          <SectionHead id="home-files" title="Your files" count={recent === null ? undefined : pinned.length + rest.length}>
+            <div className="relative ml-auto w-full max-w-xs">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search files" aria-label="Search files" className="h-9 pl-9" />
+              {query && (
+                <Button variant="ghost" size="icon-sm" aria-label="Clear the search" className="absolute top-1/2 right-1 -translate-y-1/2" onClick={() => setQuery("")}>
+                  <X />
+                </Button>
+              )}
+            </div>
+          </SectionHead>
+          {recent === null ? (
+            <CardGrid>
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} className="space-y-2 rounded-2xl border p-2">
+                  <Skeleton className="aspect-[16/10] rounded-xl" />
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
               ))}
-              {samples.length === 0 && <li className="text-sm text-muted-foreground">No example files on this computer.</li>}
-            </ul>
-          </section>
-        </aside>
-      </div>
+            </CardGrid>
+          ) : pinned.length + rest.length === 0 ? (
+            <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">No file is called “{query}”.</p>
+          ) : (
+            <div className="space-y-8">
+              {pinned.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-medium text-muted-foreground">Pinned</h3>
+                  <CardGrid>
+                    {pinned.map((f) => (
+                      <FileCard key={f.path} file={f} pinned />
+                    ))}
+                  </CardGrid>
+                </div>
+              )}
+              {rest.length > 0 && (
+                <div className="space-y-3">
+                  {pinned.length > 0 && <h3 className="text-sm font-medium text-muted-foreground">Recent</h3>}
+                  <CardGrid>
+                    {rest.map((f) => (
+                      <FileCard key={f.path} file={f} pinned={false} />
+                    ))}
+                  </CardGrid>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {templates.length > 0 && (
+        <section aria-labelledby="home-templates" className="space-y-4">
+          <SectionHead id="home-templates" title="Start from a template" />
+          <CardGrid>
+            {templates.map((t) => (
+              <TemplateCard key={t.path} template={t} />
+            ))}
+          </CardGrid>
+        </section>
+      )}
     </PageMotion>
   )
 }

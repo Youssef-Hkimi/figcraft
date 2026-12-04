@@ -104,6 +104,13 @@ export async function openExample(example: Example) {
   if (done) opened(true, true)
 }
 
+/** A starter template as a new file that isn't saved anywhere yet. */
+export async function openTemplate(example: Example) {
+  const name = example.name.replace(/\s*\(example\)$/i, "")
+  const done = await attempt("New file", () => engine().openTemplate(example.path, name))
+  if (done) opened(true, true)
+}
+
 /** Show an open file (by its place among the open files). */
 export async function switchTo(index: number, show = true) {
   await attempt("Switch file", () => engine().run("doc.switch", { index }))

@@ -54,6 +54,8 @@ pub struct UserSettings {
     pub onboarding_done: bool,
     /// The first-time tips already shown (`canvas`, `gallery`, `style`, `connections`).
     pub tips_seen: Vec<String>,
+    /// Home: files pinned at the top (paths).
+    pub pinned: Vec<String>,
 }
 
 impl Default for UserSettings {
@@ -68,6 +70,7 @@ impl Default for UserSettings {
             auto_update: true,
             onboarding_done: false,
             tips_seen: Vec::new(),
+            pinned: Vec::new(),
         }
     }
 }
