@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Serialize;
 use serde_json::{Value, json};
-use studcraft_bridge::{Bridge, Click, Drop, Layer, Rows};
+use studcraft_bridge::{ActionSection, Bridge, Click, Drop, Layer, Rows};
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, FilePath};
@@ -86,6 +86,8 @@ fn main() {
             layer_key,
             layer_drop,
             run,
+            actions,
+            run_action,
             startup,
             save_report
         ])
@@ -260,6 +262,18 @@ fn layer_drop(engine: State<'_, Engine>, drop: Drop) -> Result<Value, String> {
 #[tauri::command(async)]
 fn run(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, id: String, params: Value) -> Result<Value, String> {
     with(&app, &engine, &kept, |b| b.run(&id, &params))
+}
+
+/// The Actions palette's rows for a search on a tab ("all", "assets", "plugins").
+#[tauri::command(async)]
+fn actions(engine: State<'_, Engine>, query: String, tab: String) -> Result<Vec<ActionSection>, String> {
+    Ok(engine.lock()?.actions(&query, &tab))
+}
+
+/// Run an Actions palette row (it becomes the first recent, kept with the preferences).
+#[tauri::command(async)]
+fn run_action(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, key: String) -> Result<(), String> {
+    with(&app, &engine, &kept, |b| b.run_action(&key))
 }
 
 /// Started to measure step 1 by itself: `STUDCRAFT_MEASURE` names the folder for the results.

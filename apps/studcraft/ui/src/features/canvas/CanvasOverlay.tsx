@@ -1,14 +1,114 @@
 // What FigCraft's canvas draws above the picture (crates/ui-egui/src/canvas/overlays.rs,
-// outline.rs, measure_overlay.rs, frame_labels.rs): hover and selection outlines, the transform box
-// and its handles, the size label, shape handles, constraint lines, drop indicators, smart guides
-// with their distance labels, the marquee and frame names. What shows and where comes from the
-// bridge; this only draws it, and places the labels (it measures their text).
+// builder.rs, outline.rs, measure_overlay.rs, frame_labels.rs): hover and selection outlines, the
+// transform box and its handles, the size label, shape handles, constraint lines, drop indicators,
+// smart guides with their distance labels, the marquee, frame names, and the drawing tools'
+// previews (pen, pencil, vector edit points, shape builder regions, crosshair, lasso, brush). What
+// shows and where comes from the bridge; this only draws it, and places the labels (it measures
+// their text).
 
-import type { FrameLabel, Line, Overlay, Pt, Quad } from "@/bridge"
+import type { BezHandle, FrameLabel, Hatch, Knot, Line, Overlay, Pt, Quad, Tone, VectorLayer, WidthMark } from "@/bridge"
 import { type Box, placeLabels } from "./place"
 import { fitText, textWidth } from "./text"
 
 const pts = (q: Pt[]) => q.map(([x, y]) => `${x},${y}`).join(" ")
+
+/** Lines as one SVG path. */
+const lines = (ls: [Pt, Pt][]) => ls.map(([a, b]) => `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`).join("")
+/** Closed polygons as one SVG path. */
+const closed = (ps: Pt[][]) => ps.filter((p) => p.length > 0).map((p) => `M${p.map(([x, y]) => `${x} ${y}`).join("L")}Z`).join("")
+const cubic = ([a, b, c, d]: [Pt, Pt, Pt, Pt]) => `M${a[0]} ${a[1]}C${b[0]} ${b[1]} ${c[0]} ${c[1]} ${d[0]} ${d[1]}`
+
+const TONE_FILL: Record<Tone, string> = { white: "fill-canvas-handle", accent: "fill-canvas-accent" }
+const TONE_STROKE: Record<Tone, string> = { white: "stroke-canvas-handle", accent: "stroke-canvas-accent" }
+
+/** FigCraft's halos: white at 150, 160 and 200 of 255, under lines that must read on any fill. */
+const HALO = { edge: 0.59, bar: 0.63, hatch: 0.78 }
+
+/** A round marker of the tools' previews (points, handle ends, attach points). */
+function KnotMark({ k }: { k: Knot }) {
+  return (
+    <circle
+      cx={k.at[0]}
+      cy={k.at[1]}
+      r={k.r}
+      strokeWidth={k.ring}
+      fill={k.fill ? undefined : "none"}
+      fillOpacity={k.fill_alpha}
+      strokeOpacity={k.edge_alpha}
+      className={`${k.fill ? TONE_FILL[k.fill] : ""} ${TONE_STROKE[k.edge]}`}
+    />
+  )
+}
+
+/** A Bezier handle: the line from its point, then its end (FigCraft's `bezier_handle`). */
+function Handle({ h }: { h: BezHandle }) {
+  return (
+    <g>
+      <line x1={h.from[0]} y1={h.from[1]} x2={h.end.at[0]} y2={h.end.at[1]} strokeWidth={1} className="stroke-canvas-accent" />
+      <KnotMark k={h.end} />
+    </g>
+  )
+}
+
+/** An area about to be filled, merged or removed: hatch lines and outlines, each on a white halo
+ * (FigCraft's `hatched`). */
+function Hatched({ h }: { h: Hatch }) {
+  const tone = h.danger ? "stroke-destructive" : "stroke-canvas-accent"
+  const d = lines(h.lines)
+  const outline = closed(h.polys)
+  return (
+    <g fill="none" strokeLinejoin="round">
+      <path d={d} strokeWidth={3} strokeOpacity={HALO.hatch} className="stroke-canvas-handle" />
+      <path d={d} strokeWidth={1.25} className={tone} />
+      <path d={outline} strokeWidth={4} strokeOpacity={HALO.hatch} className="stroke-canvas-handle" />
+      <path d={outline} strokeWidth={2} className={tone} />
+    </g>
+  )
+}
+
+/** One layer in vector edit mode (FigCraft's `vector_overlay`). */
+function Vector({ l }: { l: VectorLayer }) {
+  return (
+    <g>
+      {l.face && <Hatched h={l.face} />}
+      {l.regions.length > 0 && <path d={lines(l.regions)} fill="none" strokeWidth={1.4} className="stroke-canvas-accent" />}
+      {l.segments.map((s, i) => (
+        <path key={i} d={cubic(s.c)} fill="none" strokeWidth={s.w} className="stroke-canvas-accent" />
+      ))}
+      {l.handles.map((h, i) => (
+        <Handle key={i} h={h} />
+      ))}
+      {l.knots.map((k, i) => (
+        <KnotMark key={i} k={k} />
+      ))}
+      {l.rubber && <line x1={l.rubber[0][0]} y1={l.rubber[0][1]} x2={l.rubber[1][0]} y2={l.rubber[1][1]} strokeWidth={1} strokeDasharray="4 3" className="stroke-canvas-accent" />}
+    </g>
+  )
+}
+
+/** A Variable width point: its bar across the stroke, handles and point (FigCraft's `width_overlay`). */
+function Width({ m }: { m: WidthMark }) {
+  const [a, b] = m.bar
+  return (
+    <g>
+      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={3} strokeOpacity={HALO.bar} className="stroke-canvas-handle" />
+      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={1} strokeOpacity={m.alpha} className="stroke-canvas-accent" />
+      {m.knots.map((k, i) => (
+        <KnotMark key={i} k={k} />
+      ))}
+    </g>
+  )
+}
+
+/** The placement crosshair: four ticks around a small ring (FigCraft's `crosshair_overlay`). */
+function Crosshair({ at: [x, y] }: { at: Pt }) {
+  return (
+    <g fill="none" strokeWidth={1.5} className="stroke-canvas-accent">
+      <path d={`M${x - 12} ${y}h9m6 0h9M${x} ${y - 12}v9m0 6v9`} />
+      <circle cx={x} cy={y} r={3} />
+    </g>
+  )
+}
 
 /** A white-text pill (FigCraft's `pill`: semibold, 4 by 2 padding, radius 3). */
 function pillSize(text: string, size: number): [number, number] {
@@ -172,6 +272,9 @@ export function CanvasOverlay({ o }: { o: Overlay | null }) {
         <path key={i} d={p.d} fill="none" strokeWidth={1} opacity={0.6} className={outline(p.component)} />
       ))}
       {o.drop_target && <path d={o.drop_target.d} fill="none" strokeWidth={1} className={outline(o.drop_target.component)} />}
+      {o.attach.map((k, i) => (
+        <KnotMark key={i} k={k} />
+      ))}
       {o.insert_line && <line x1={o.insert_line[0][0]} y1={o.insert_line[0][1]} x2={o.insert_line[1][0]} y2={o.insert_line[1][1]} strokeWidth={2} className="stroke-canvas-accent" />}
       {o.drop_cell && (
         <g>
@@ -179,6 +282,12 @@ export function CanvasOverlay({ o }: { o: Overlay | null }) {
           <rect {...rectOf(o.drop_cell)} rx={2} fill="none" strokeWidth={1.5} strokeDasharray="4 3" className="stroke-canvas-accent" />
         </g>
       )}
+      {o.vector.map((l, i) => (
+        <Vector key={i} l={l} />
+      ))}
+      {o.width.map((m, i) => (
+        <Width key={i} m={m} />
+      ))}
       {o.outlines.map((d, i) => (
         <path key={i} d={d} fill="none" strokeWidth={1} className={tone} />
       ))}
@@ -214,8 +323,39 @@ export function CanvasOverlay({ o }: { o: Overlay | null }) {
         const [x, y] = o.readout.at
         return <Pill box={{ x: o.readout.centred ? x - w / 2 : x, y, w, h }} text={o.readout.text} size={11} fill={pill} />
       })()}
+      {o.builder && (
+        <g>
+          <path d={closed(o.builder.edges)} fill="none" strokeWidth={2.5} strokeOpacity={HALO.edge} strokeLinejoin="round" className="stroke-canvas-handle" />
+          <path d={closed(o.builder.edges)} fill="none" strokeWidth={1} strokeLinejoin="round" className="stroke-canvas-accent" />
+          {o.builder.hatch.map((h, i) => (
+            <Hatched key={i} h={h} />
+          ))}
+        </g>
+      )}
       <Guides guides={o.guides} box={o.measure_box} avoid={size} />
       {o.marquee && <rect {...rectOf(o.marquee)} strokeWidth={1} className="fill-canvas-accent/10 stroke-canvas-accent" />}
+      {/* The pencil's stroke is drawn in the document colour it will have, not a theme colour. */}
+      {o.ink && <polyline points={pts(o.ink.points)} fill="none" stroke={o.ink.color} strokeWidth={o.ink.width} strokeLinejoin="round" strokeLinecap="round" />}
+      {o.pen && (
+        <g>
+          {o.pen.handles.map((h, i) => (
+            <Handle key={i} h={h} />
+          ))}
+          {o.pen.anchors.map((k, i) => (
+            <KnotMark key={i} k={k} />
+          ))}
+          {o.pen.rubber && <path d={cubic(o.pen.rubber)} fill="none" strokeWidth={1} className="stroke-canvas-accent" />}
+        </g>
+      )}
+      {o.band && <line x1={o.band[0][0]} y1={o.band[0][1]} x2={o.band[1][0]} y2={o.band[1][1]} strokeWidth={1.5} className="stroke-canvas-accent" />}
+      {o.crosshair && <Crosshair at={o.crosshair} />}
+      {o.brush && (
+        <g fill="none">
+          <circle cx={o.brush.at[0]} cy={o.brush.at[1]} r={o.brush.r} strokeWidth={3} className="stroke-canvas-handle" />
+          <circle cx={o.brush.at[0]} cy={o.brush.at[1]} r={o.brush.r} strokeWidth={1.5} className="stroke-canvas-accent" />
+        </g>
+      )}
+      {o.lasso.length > 1 && <path d={closed([o.lasso])} fill="none" strokeWidth={1} strokeDasharray="4 3" className="stroke-canvas-accent" />}
     </svg>
   )
 }

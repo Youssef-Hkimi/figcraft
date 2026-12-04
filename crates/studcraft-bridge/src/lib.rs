@@ -6,34 +6,38 @@
 //! The interface never changes the design itself: every change is an engine command or the engine's
 //! pointer tools. Both hosts wrap this one type: the Tauri Rust side (way A) and WebAssembly (way B).
 
+mod actions;
 mod control;
 mod file;
+mod keys;
 mod labels;
 mod layers;
 mod overlay;
 mod pixels;
 mod size;
 mod tick;
+mod toolbar;
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use base64::Engine as _;
 use figcraft_doc::{Document, NodeId};
-use figcraft_engine::keymap::{Context, Mods, Platform};
 use figcraft_engine::tools::{PointerEvent, PointerKind};
-use figcraft_engine::{Session, UiRequest, find_command};
+use figcraft_engine::{Session, UiRequest};
 use figcraft_render::{Options, Retained, View, Work};
 use serde::Serialize;
 use serde_json::{Value, json};
 use web_time::Instant;
 
+pub use actions::{ActionRow, ActionSection};
 pub use file::FileState;
 pub use labels::Label;
 pub use layers::{Click, Drop, LayerRow, Rows};
 pub use overlay::{Dot, Line, Outline, Overlay, Readout};
 pub use pixels::{Held, exposed, origin_px};
 pub use tick::{Input, Reply, pack, to_text};
+pub use toolbar::{EditTool, Tool, ToolGroup, Toolbar};
 
 /// A rendered frame for the interface. `areas` say where `rgba`'s pixels go in an image of
 /// `width`×`height` device pixels whose top-left is page point `origin`; with `shift`, first move
@@ -118,6 +122,10 @@ pub struct Bridge {
     pressed: bool,
     /// When the edge pan last moved the view (it goes on while the pointer stays in the zone).
     autopan_at: Option<Instant>,
+    /// The toolbar's own state (each group's last tool, Draw mode).
+    toolbar: toolbar::State,
+    /// The first of two number keys typed for an exact opacity, and when.
+    opacity_digit: Option<(u32, Instant)>,
 }
 
 impl Default for Bridge {
@@ -146,6 +154,8 @@ impl Bridge {
             last_pointer: None,
             pressed: false,
             autopan_at: None,
+            toolbar: toolbar::State::default(),
+            opacity_digit: None,
         }
     }
 
@@ -187,6 +197,11 @@ impl Bridge {
             }
             None => false,
         }
+    }
+
+    /// Tell the person something short (the interface shows it as a note).
+    pub fn note(&mut self, text: &str) {
+        self.ui.push(UiRequest { kind: "note".into(), data: json!({ "text": text }) });
     }
 
     /// The engine's requests since the last call (oldest first).
@@ -460,25 +475,6 @@ impl Bridge {
         true
     }
 
-    /// A key on the canvas (`key` as the browser names it: "Delete", "ArrowLeft", "r"…): the
-    /// command FigCraft's keymap binds to it, when that is an engine command. Returns its id, or
-    /// `None` for keys bound to nothing or to the interface.
-    pub fn key(&mut self, key: &str, keys: Keys) -> Result<Option<String>, String> {
-        let mods = Mods { shift: keys.shift, alt: keys.alt, cmd: keys.ctrl || keys.meta, ctrl: keys.ctrl };
-        let name = browser_key(key);
-        let Some(binding) = figcraft_engine::keymap::lookup(Platform::Other, Context::Canvas, &name, mods) else { return Ok(None) };
-        if find_command(binding.id).is_none() {
-            return Ok(None);
-        }
-        // Open needs a file chosen first: the interface shows its dialog, as FigCraft's does.
-        if binding.id == "file.open" {
-            self.ui.push(UiRequest { kind: "dialog.open".into(), data: json!({}) });
-            return Ok(Some(binding.id.to_string()));
-        }
-        self.run(binding.id, &json!({}))?;
-        Ok(Some(binding.id.to_string()))
-    }
-
     /// The current page's layers, depth-first, down to `max_depth` levels (0: top level only).
     pub fn layers(&self, max_depth: usize) -> Vec<Layer> {
         let Ok(ds) = self.session.ds() else { return vec![] };
@@ -524,18 +520,5 @@ fn page_color(page: &figcraft_doc::Node) -> Option<String> {
     match &page.kind {
         figcraft_doc::NodeKind::Page { background, .. } => Some(background.to_hex()),
         _ => None,
-    }
-}
-
-/// The browser's key name in the keymap's spelling.
-fn browser_key(key: &str) -> String {
-    match key {
-        "ArrowLeft" => "Left".into(),
-        "ArrowRight" => "Right".into(),
-        "ArrowUp" => "Up".into(),
-        "ArrowDown" => "Down".into(),
-        "Escape" => "Esc".into(),
-        " " => "Space".into(),
-        k => k.to_string(),
     }
 }

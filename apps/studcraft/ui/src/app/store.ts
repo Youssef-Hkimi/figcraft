@@ -4,8 +4,9 @@
 // this only keeps what the last tick reported.
 
 import { useSyncExternalStore } from "react"
+import { toast } from "sonner"
 
-import { connect, type Engine, type FileState, type UiRequest } from "@/bridge"
+import { connect, type Engine, type FileState, type Toolbar, type UiRequest } from "@/bridge"
 import { Loop } from "@/app/loop"
 
 export interface AppState {
@@ -21,6 +22,8 @@ export interface AppState {
   accent: string
   /** Changes whenever the open or recent files may have (opened, closed, saved, renamed). */
   files: number
+  /** The canvas toolbar as the engine last described it. */
+  toolbar: Toolbar | null
 }
 
 type UiHandler = (data: Record<string, unknown>) => void
@@ -37,6 +40,7 @@ let state: AppState = {
   background: "transparent",
   accent: "#00875f",
   files: 0,
+  toolbar: null,
 }
 const subscribers = new Set<() => void>()
 const handlers = new Map<string, UiHandler>()
@@ -77,6 +81,7 @@ export function start() {
       } else if (t.file && t.file.page !== state.file?.page) {
         patch.file = t.file
       }
+      if (t.toolbar) patch.toolbar = t.toolbar
       set(patch)
       for (const r of t.ui) answer(r)
     })
@@ -92,7 +97,20 @@ export function start() {
 function answer(r: UiRequest) {
   const fn = handlers.get(r.kind)
   if (fn) fn(r.data ?? {})
-  else console.info("engine asked for", r.kind, "(not handled yet)")
+  else if (r.kind === "note") toast(String(r.data?.text ?? ""))
+  else {
+    // Never nothing: say the part asked for isn't in StudCraft yet.
+    console.info("engine asked for", r.kind, "(not handled yet)")
+    const label = typeof r.data?.label === "string" ? r.data.label : nameOf(r.kind)
+    toast(`${label} is not in StudCraft yet`)
+  }
+}
+
+/** A request's kind as words: "dialog.exportSettings" → "Export settings". */
+function nameOf(kind: string): string {
+  const last = kind.split(".").pop() ?? kind
+  const words = last.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 /** Answer the engine's `kind` requests (one handler per kind). Returns the function that stops. */

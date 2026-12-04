@@ -1,7 +1,8 @@
 //! What the interface draws on top of the picture, ported from FigCraft's canvas overlay
-//! (`crates/ui-egui/src/canvas/overlays.rs`, `outline.rs` and `measure_overlay.rs`, the spec). The
-//! rules for what shows and when live here; the interface only draws the shapes, in screen pixels
-//! (logical pixels from the viewport's top-left), and places the guide labels (it measures text).
+//! (`crates/ui-egui/src/canvas/overlays.rs`, `builder.rs`, `outline.rs` and `measure_overlay.rs`,
+//! the spec). The rules for what shows and when live here; the interface only draws the shapes, in
+//! screen pixels (logical pixels from the viewport's top-left), and places the guide labels (it
+//! measures text).
 
 use std::ops::Not;
 use std::sync::Arc;
@@ -9,10 +10,11 @@ use std::sync::Arc;
 use figcraft_doc::{Document, HConstraint, NodeId, NodeKind, VConstraint};
 use figcraft_engine::arc_handles::ArcHandle;
 use figcraft_engine::shape_handles::ShapeHandle;
-use figcraft_engine::tools::{SMALL_BOX_PX, ToolId, box_sides_px, locked_in, scale_anchor_point, selection_box, selection_frame};
+use figcraft_engine::tools::{PENCIL_STROKE, SMALL_BOX_PX, ToolId, box_sides_px, locked_in, scale_anchor_point, selection_box, selection_frame};
+use figcraft_engine::vectoredit::{EditOverlay, VHit, VTool, VectorEdit};
 use figcraft_engine::{DocState, Session, ViewState};
 use figcraft_geom::kurbo::{BezPath, PathEl};
-use figcraft_geom::{Affine, Point};
+use figcraft_geom::{Affine, Point, Rect};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -66,6 +68,149 @@ pub struct Overlay {
     pub cursor: Value,
     /// Name labels of top-level frames and sections.
     pub labels: Vec<Label>,
+    /// The connector tool's attach points on the object under the pointer (the one its end is at
+    /// larger and see-through).
+    pub attach: Vec<Knot>,
+    /// Vector edit mode: each edited layer, the other layers first, the active one last. Several
+    /// selected points get the transform box in `selection` (no handles, the size label).
+    pub vector: Vec<VectorLayer>,
+    /// Vector edit mode, Variable width tool: the width points (and a faint one where a drag
+    /// would add one).
+    pub width: Vec<WidthMark>,
+    /// Shape builder: every region's edges and the hovered or collected regions.
+    pub builder: Option<Builder>,
+    /// Pen: the path in progress.
+    pub pen: Option<PenPreview>,
+    /// Pencil (and marker): the stroke being drawn, in its colour and weight.
+    pub ink: Option<Ink>,
+    /// A straight 1.5 px band: a selected connector's end being dragged, from its other end to
+    /// the pointer (also the vector pen's band, over its dashed one, as FigCraft draws it).
+    pub band: Option<[Pt; 2]>,
+    /// The placement crosshair: where Enter puts the next shape or frame.
+    pub crosshair: Option<Pt>,
+    /// Vector edit mode: the eraser brush under the pointer.
+    pub brush: Option<Circle>,
+    /// Vector edit mode: the lasso being drawn (closed back to its start, dashed).
+    pub lasso: Vec<Pt>,
+}
+
+/// One of the two paints the tools' previews use: white, or the overlay's accent green.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Tone {
+    White,
+    Accent,
+}
+
+fn opaque(a: &f64) -> bool {
+    *a >= 1.0
+}
+
+/// A round marker of the tools' previews: a circle of radius `r` filled with `fill` (none: a ring
+/// only), ringed `ring` wide (centred on `r`) in `edge`; `fill_alpha` and `edge_alpha` fade them
+/// (1 when left out).
+#[derive(Clone, Debug, Serialize)]
+pub struct Knot {
+    pub at: Pt,
+    pub r: f64,
+    pub ring: f64,
+    pub fill: Option<Tone>,
+    pub edge: Tone,
+    #[serde(skip_serializing_if = "opaque")]
+    pub fill_alpha: f64,
+    #[serde(skip_serializing_if = "opaque")]
+    pub edge_alpha: f64,
+}
+
+impl Knot {
+    /// A point or handle end: white (the accent when `on`, selected), ringed 1 px in the accent.
+    fn point(at: Pt, r: f64, on: bool) -> Self {
+        Knot { at, r, ring: 1.0, fill: Some(if on { Tone::Accent } else { Tone::White }), edge: Tone::Accent, fill_alpha: 1.0, edge_alpha: 1.0 }
+    }
+}
+
+/// A Bezier handle: a 1 px accent line from its point `from` to its end, and the end's knot
+/// (FigCraft's `bezier_handle`).
+#[derive(Clone, Debug, Serialize)]
+pub struct BezHandle {
+    pub from: Pt,
+    pub end: Knot,
+}
+
+/// A cubic segment (start, two controls, end) drawn `w` wide.
+#[derive(Clone, Debug, Serialize)]
+pub struct Segment {
+    pub c: [Pt; 4],
+    pub w: f64,
+}
+
+/// Polygons hatched and outlined: an area about to be filled, merged or removed (FigCraft's
+/// `hatched`). `lines`: 45° lines 6 px apart inside the polygons (even-odd), drawn 1.25 px on a
+/// 3 px white halo; the polygons' outlines 2 px on a 4 px halo; `danger`: in the danger colour
+/// (releasing removes them) instead of the accent.
+#[derive(Clone, Debug, Serialize)]
+pub struct Hatch {
+    pub lines: Vec<[Pt; 2]>,
+    pub polys: Vec<Vec<Pt>>,
+    pub danger: bool,
+}
+
+/// One layer in vector edit mode (FigCraft's `vector_overlay`), drawn in this order.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct VectorLayer {
+    /// The closed area under the paint bucket (the active layer only).
+    pub face: Option<Hatch>,
+    /// The selected regions and the hovered one: hatch lines (1.4 px accent; the active layer).
+    pub regions: Vec<[Pt; 2]>,
+    /// The segments: 1.5 px, 2.5 hovered, 3 selected.
+    pub segments: Vec<Segment>,
+    pub handles: Vec<BezHandle>,
+    /// The points (the pen's anchor ringed), then the point a press would add to the outline.
+    pub knots: Vec<Knot>,
+    /// The band a cut or the pen draws (dashed, 1 px; the active layer).
+    pub rubber: Option<[Pt; 2]>,
+}
+
+/// A width point (FigCraft's `width_overlay`): the bar across the stroke (1 px accent at `alpha`
+/// on a 3 px white halo), its two handles and the point on the path.
+#[derive(Clone, Debug, Serialize)]
+pub struct WidthMark {
+    pub bar: [Pt; 2],
+    pub alpha: f64,
+    pub knots: Vec<Knot>,
+}
+
+/// The shape builder's regions (FigCraft's `builder_overlay`): every region's edges (1 px accent
+/// on a 2.5 px white halo), then the hovered or collected regions hatched, one per region.
+#[derive(Clone, Debug, Serialize)]
+pub struct Builder {
+    pub edges: Vec<Vec<Pt>>,
+    pub hatch: Vec<Hatch>,
+}
+
+/// The Pen's path in progress (FigCraft's `pen_overlay`), drawn in this order: the handles shaping
+/// the segments at the pen, the placed anchors, and the segment a click would make (1 px; a cubic,
+/// straight when its controls sit on its ends).
+#[derive(Clone, Debug, Serialize)]
+pub struct PenPreview {
+    pub handles: Vec<BezHandle>,
+    pub anchors: Vec<Knot>,
+    pub rubber: Option<[Pt; 4]>,
+}
+
+/// A stroke being drawn: its points, colour (`#RRGGBB` or `#RRGGBBAA`, the document's) and width.
+#[derive(Clone, Debug, Serialize)]
+pub struct Ink {
+    pub points: Vec<Pt>,
+    pub color: String,
+    pub width: f64,
+}
+
+/// A circle (the eraser brush: a 1.5 px accent ring on a 3 px white one).
+#[derive(Clone, Debug, Serialize)]
+pub struct Circle {
+    pub at: Pt,
+    pub r: f64,
 }
 
 /// A layer's outline as SVG path data.
@@ -129,6 +274,15 @@ fn screen(v: &ViewState, p: Point) -> Pt {
 /// Two decimals are plenty for screen pixels (and keep the reply small).
 fn r2(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
+}
+
+fn round([x, y]: Pt) -> Pt {
+    [r2(x), r2(y)]
+}
+
+/// Page point `[x, y]` on screen, rounded (the previews can send many points).
+fn at(v: &ViewState, [x, y]: [f64; 2]) -> Pt {
+    round(screen(v, Point::new(x, y)))
 }
 
 /// `path` as SVG path data.
@@ -241,10 +395,28 @@ fn build(s: &Session, cache: &mut Option<OutlineCache>) -> Overlay {
     }
     o.insert_line = ov.insert_line.map(|[x0, y0, x1, y1]| [screen(v, Point::new(x0, y0)), screen(v, Point::new(x1, y1))]);
     o.drop_cell = ov.drop_cell.map(|r| rect(v, r));
+    // The connector tool's attach points; the one its end is at is a larger see-through ring, so
+    // the end's cap shows inside it.
+    o.attach = ov
+        .attach
+        .iter()
+        .map(|&(p, on)| {
+            let k = Knot { ring: 1.5, ..Knot::point(at(v, p), 4.0, false) };
+            if on { Knot { r: 7.0, fill: Some(Tone::Accent), fill_alpha: 0.25, ..k } } else { k }
+        })
+        .collect();
+    vector_edit(s, ds, &mut o);
     // The selection, unless text or a vector is being edited (they draw their own).
     if !sel.is_empty() && ds.text_edit.is_none() && ds.vector_edit.is_none() {
         o.outlines = selection_outlines(ds, cache);
         selection_overlay(s, ds, &mut o);
+    }
+    o.builder = builder(s, v);
+    pen(s, v, &mut o);
+    o.crosshair = s.crosshair().filter(|_| tool.tool.draws_shape()).map(|p| at(v, [p.x, p.y]));
+    o.brush = ov.brush.map(|[x, y, r]| Circle { at: at(v, [x, y]), r: r2(r * v.zoom) });
+    if ov.lasso.len() > 1 {
+        o.lasso = ov.lasso.iter().map(|p| at(v, *p)).collect();
     }
     // Smart guides and measurements.
     o.measure_box = ov.measure_box.map(|r| rect(v, r));
@@ -442,4 +614,245 @@ fn constraint_lines(doc: &Document, v: &ViewState, sel: &[NodeId]) -> Vec<Line> 
         }
     }
     out
+}
+
+/// Vector edit mode: each edited layer's segments, handles and points (the other layers first, the
+/// hover only on its own layer), then the Variable width tool's marks or the transform box around
+/// several selected points (FigCraft's `overlays`, its vector edit block).
+fn vector_edit(s: &Session, ds: &DocState, o: &mut Overlay) {
+    let Some(ve) = ds.vector_edit.as_ref() else { return };
+    let (doc, v) = (&ds.doc, &ds.view);
+    let Some(active) = figcraft_engine::vectoredit::overlay(doc, ve) else { return };
+    let ov = &s.tool.overlay;
+    // The Variable width tool shows width points in place of the path's points.
+    let width_tool = ve.tool == VTool::Width;
+    let hover_on = |id| ov.vector_hover.filter(|_| ov.vector_hover_on.unwrap_or(ve.id) == id);
+    for part in &ve.others {
+        if let Some(po) = figcraft_engine::vectoredit::overlay(doc, &ve.view(part)) {
+            o.vector.push(vector_layer(s, v, &po, !width_tool, hover_on(part.id), false));
+        }
+    }
+    o.vector.push(vector_layer(s, v, &active, !width_tool, hover_on(ve.id), true));
+    if width_tool {
+        o.width = width_marks(s, ds, ve);
+    } else if let Some(c) = s.vector_edit_box() {
+        // The box around several selected points draws no corner handles: they would read as
+        // points. Its corners and edges still scale the points when dragged.
+        o.selection = Some(c.map(|p| screen(v, p)));
+        o.boxed = true;
+        o.handles = 0;
+        let label = format!("{} × {}", size::fmt((c[1] - c[0]).hypot()), size::fmt((c[3] - c[0]).hypot()));
+        o.size_text = s.prefs.show_dimensions.then_some(label);
+    }
+}
+
+/// One layer in vector edit mode: its segments, and with `points` its handles and points with the
+/// `hover`ed part; for the `active` layer also the paint bucket's area, the hatched regions, the
+/// point a press would add and the dashed band (FigCraft's `vector_overlay`).
+fn vector_layer(s: &Session, v: &ViewState, eo: &EditOverlay, points: bool, hover: Option<VHit>, active: bool) -> VectorLayer {
+    let ov = &s.tool.overlay;
+    let sp = |p: &[f64; 2]| at(v, *p);
+    let mut l = VectorLayer::default();
+    if active {
+        // Paint bucket target: hatched like a fill to come.
+        if !ov.face.is_empty() {
+            l.face = Some(hatched(ov.face.iter().map(|poly| poly.iter().map(sp).collect()).collect(), false));
+        }
+        let clip = Rect::new(0.0, 0.0, v.vw, v.vh);
+        l.regions = s.vector_region_hatch(view_affine(v), Some(clip)).into_iter().map(|[a, b]| [round([a.x, a.y]), round([b.x, b.y])]).collect();
+    }
+    let hover_seg = match hover {
+        Some(VHit::Segment { seg, .. }) => Some(seg),
+        _ => None,
+    };
+    l.segments = eo
+        .segments
+        .iter()
+        .enumerate()
+        .map(|(i, seg)| {
+            let w = if eo.selected_segments.contains(&i) {
+                3.0
+            } else if hover_seg == Some(i) {
+                2.5
+            } else {
+                1.5
+            };
+            Segment { c: seg.map(|p| sp(&p)), w }
+        })
+        .collect();
+    if !points {
+        return l;
+    }
+    for h in &eo.handles {
+        let hovered = hover == Some(VHit::Handle { seg: h.seg, start: h.start });
+        let on = eo.selected_handles.contains(&(h.seg, h.start));
+        l.handles.push(BezHandle { from: sp(&h.vertex), end: Knot::point(sp(&h.handle), if hovered { 4.5 } else { 3.5 }, on) });
+    }
+    for (i, p) in eo.vertices.iter().enumerate() {
+        let c = sp(p);
+        let hovered = matches!(hover, Some(VHit::Vertex { index }) if index == i);
+        // A 7 px square (9 hovered) rounded into a circle, its 1 px ring inside it.
+        l.knots.push(Knot::point(c, if hovered { 4.0 } else { 3.0 }, eo.selected_vertices.contains(&i)));
+        if eo.anchor == Some(i) {
+            l.knots.push(Knot { fill: None, ..Knot::point(c, 7.5, false) });
+        }
+    }
+    // The point a press would add to the outline: the pen's ghost anchor where it is over a
+    // segment, or a segment's midpoint under the Move tool (which grows and fills once the pointer
+    // is on it, when a press adds it).
+    if let Some(a) = ov.vector_add.filter(|_| active) {
+        let c = at(v, a.at);
+        l.knots.push(match (a.midpoint, a.on) {
+            (true, true) => Knot { at: c, r: 5.5, ring: 1.2, fill: Some(Tone::Accent), edge: Tone::White, fill_alpha: 1.0, edge_alpha: 1.0 },
+            (true, false) => {
+                Knot { at: c, r: 3.5, ring: 1.2, fill: Some(Tone::White), edge: Tone::Accent, fill_alpha: 190.0 / 255.0, edge_alpha: 0.7 }
+            }
+            (false, _) => Knot { fill_alpha: 160.0 / 255.0, edge_alpha: 0.8, ..Knot::point(c, 3.0, false) },
+        });
+    }
+    l.rubber = ov.rubber.filter(|_| active).map(|[x0, y0, x1, y1]| [at(v, [x0, y0]), at(v, [x1, y1])]);
+    l
+}
+
+/// Variable width tool: each width point on the path with a bar across the stroke to its two
+/// width handles (the selected point filled), and a faint preview where a drag would add one
+/// (FigCraft's `width_overlay`).
+fn width_marks(s: &Session, ds: &DocState, ve: &VectorEdit) -> Vec<WidthMark> {
+    use figcraft_doc::WidthSide;
+    use figcraft_engine::vectoredit::{WHit, WidthHandle, width_handles, width_preview};
+    let (doc, v) = (&ds.doc, &ds.view);
+    let hover = s.tool.overlay.width_hover;
+    let mark = |h: &WidthHandle, ghost: bool| {
+        let alpha = if ghost { 0.5 } else { 1.0 };
+        let (c, a, b) = (at(v, h.at), at(v, h.sides[0]), at(v, h.sides[1]));
+        let mut knots = Vec::with_capacity(3);
+        for (e, side) in [(a, WidthSide::Right), (b, WidthSide::Left)] {
+            let grab = !ghost && hover == Some(WHit::Handle { index: h.index, side });
+            knots.push(Knot { edge_alpha: alpha, ..Knot::point(e, if grab { 4.5 } else { 3.5 }, false) });
+        }
+        let on = !ghost && ve.width_point == Some(h.index);
+        let hovered = !ghost && hover == Some(WHit::Point { index: h.index });
+        knots.push(Knot { edge_alpha: alpha, ..Knot::point(c, if hovered { 5.0 } else { 4.0 }, on) });
+        WidthMark { bar: [a, b], alpha, knots }
+    };
+    let mut out: Vec<WidthMark> = width_handles(doc, ve, v.zoom).iter().map(|h| mark(h, false)).collect();
+    if let Some(WHit::Path { t, .. }) = hover {
+        out.extend(width_preview(doc, ve, t, v.zoom).iter().map(|h| mark(h, true)));
+    }
+    out
+}
+
+/// Shape builder: every region's edges, and the hovered or collected regions hatched (in the
+/// danger colour when releasing removes them) (FigCraft's `builder_overlay`).
+fn builder(s: &Session, v: &ViewState) -> Option<Builder> {
+    if s.tool.tool != ToolId::ShapeBuilder {
+        return None;
+    }
+    let arr = figcraft_engine::shapebuilder::current(s)?;
+    let ov = &s.tool.overlay;
+    let polys = |r: &figcraft_engine::shapebuilder::Region| -> Vec<Vec<Pt>> {
+        r.polys.iter().filter_map(|poly| clean_poly(poly.iter().map(|p| screen(v, *p)))).map(|p| p.into_iter().map(round).collect()).collect()
+    };
+    let edges = arr.regions.iter().flat_map(polys).collect();
+    let hatch = ov.builder_regions.iter().filter_map(|i| arr.regions.get(*i)).map(|r| hatched(polys(r), ov.builder_remove)).collect();
+    Some(Builder { edges, hatch })
+}
+
+/// The Pen's path in progress, or the stroke the Pencil (or marker) is drawing, or a connector
+/// end's band (FigCraft's `pen_overlay`).
+fn pen(s: &Session, v: &ViewState, o: &mut Overlay) {
+    let tool = &s.tool;
+    let ov = &tool.overlay;
+    let band = |[x0, y0, x1, y1]: [f64; 4]| [at(v, [x0, y0]), at(v, [x1, y1])];
+    if ov.pen.is_empty() {
+        // A selected connector's end being dragged: from its other end to the pointer (one being
+        // drawn shows itself, previewed in the document).
+        o.band = ov.rubber.map(band);
+        return;
+    }
+    let points: Vec<Pt> = ov.pen.iter().map(|p| at(v, *p)).collect();
+    let ink = match tool.tool {
+        // The stroke it will make, in its colour and weight: white over a dark page or frame, as
+        // the stroke will be, or the ink chosen.
+        ToolId::Pencil => Some((ov.pen_color.unwrap_or(PENCIL_STROKE.0), tool.pencil_ink.weight)),
+        ToolId::Marker => {
+            let (color, weight, opacity) = tool.board.ink_style(false);
+            Some((color.with_alpha(color.a * opacity), weight))
+        }
+        _ => None,
+    };
+    if let Some((color, weight)) = ink {
+        let width = weight * v.zoom;
+        // The pencil's line is at least a point when zoomed out.
+        let width = if tool.tool == ToolId::Pencil { width.max(1.0) } else { width };
+        o.ink = Some(Ink { points, color: color.to_css_hex(), width: r2(width) });
+        return;
+    }
+    let handles =
+        ov.pen_handles.iter().map(|&[x0, y0, x1, y1]| BezHandle { from: at(v, [x0, y0]), end: Knot::point(at(v, [x1, y1]), 3.5, false) }).collect();
+    let anchors = points.into_iter().map(|p| Knot::point(p, 3.5, false)).collect();
+    // The segment a click would make: along the last anchor's out handle, if it has one.
+    let rubber = ov.rubber.map(band).map(|[a, b]| [a, ov.rubber_handle.map_or(a, |h| at(v, h)), b, b]);
+    o.pen = Some(PenPreview { handles, anchors, rubber });
+}
+
+/// Polygons (screen) hatched and outlined: an area about to be filled, merged or removed.
+fn hatched(polys: Vec<Vec<Pt>>, danger: bool) -> Hatch {
+    Hatch { lines: hatch(&polys, 6.0), polys, danger }
+}
+
+/// 45° hatch lines `gap` apart inside polygons (even-odd), in screen space (FigCraft's `hatch`).
+fn hatch(polys: &[Vec<Pt>], gap: f64) -> Vec<[Pt; 2]> {
+    use std::f64::consts::FRAC_1_SQRT_2 as K;
+    // Rotate so the hatch is horizontal, scan, rotate back.
+    let rot = |p: &Pt| [(p[0] + p[1]) * K, (p[1] - p[0]) * K];
+    let back = |x: f64, y: f64| round([(x - y) * K, (x + y) * K]);
+    let edges: Vec<(Pt, Pt)> = polys
+        .iter()
+        .flat_map(|poly| {
+            let pts: Vec<Pt> = poly.iter().map(rot).collect();
+            let n = pts.len();
+            (0..n).filter_map(move |k| Some((*pts.get(k)?, *pts.get((k + 1) % n)?)))
+        })
+        .collect();
+    let (y0, y1) = edges.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), (a, b)| (lo.min(a[1]).min(b[1]), hi.max(a[1]).max(b[1])));
+    let mut out = Vec::new();
+    if !(y0.is_finite() && y1.is_finite()) || (y1 - y0) / gap > 4000.0 {
+        return out;
+    }
+    let mut y = (y0 / gap).ceil() * gap;
+    while y < y1 {
+        let mut xs: Vec<f64> = edges
+            .iter()
+            .filter(|(a, b)| (a[1] <= y && y < b[1]) || (b[1] <= y && y < a[1]))
+            .map(|(a, b)| a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]))
+            .collect();
+        xs.sort_by(f64::total_cmp);
+        for pair in xs.chunks_exact(2) {
+            if let [a, b] = pair {
+                out.push([back(*a, y), back(*b, y)]);
+            }
+        }
+        y += gap;
+    }
+    out
+}
+
+/// A region contour in screen space, ready to draw: non-finite and repeated points dropped (the
+/// last point back at the first, the points a sliver doubles back on) and sub-pixel slivers left
+/// out, since they're invisible anyway (FigCraft's `clean_poly`).
+fn clean_poly(points: impl IntoIterator<Item = Pt>) -> Option<Vec<Pt>> {
+    let near = |a: &Pt, b: &Pt| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.01;
+    let mut out: Vec<Pt> = Vec::new();
+    for q in points {
+        if !(q[0].is_finite() && q[1].is_finite()) || out.last().is_some_and(|l| near(l, &q)) {
+            continue;
+        }
+        out.push(q);
+    }
+    if out.len() > 1 && out.first().zip(out.last()).is_some_and(|(f, l)| near(f, l)) {
+        out.pop();
+    }
+    let twice_area: f64 = out.iter().zip(out.iter().cycle().skip(1)).map(|(a, b)| a[0] * b[1] - b[0] * a[1]).sum();
+    (out.len() > 2 && twice_area.abs() > 0.4).then_some(out)
 }

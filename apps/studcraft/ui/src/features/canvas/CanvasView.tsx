@@ -215,7 +215,7 @@ export function CanvasView({ loop, background, accent }: Props) {
           return
         }
         if (MODIFIERS.has(e.key)) return
-        loop.push({ t: "key", key: e.key, keys: keysOf(e) })
+        loop.push({ t: "key", key: e.key, keys: keysOf(e), repeat: e.repeat })
       }}
       onKeyUp={(e) => {
         e.stopPropagation()

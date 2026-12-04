@@ -8,3 +8,12 @@ mod shell;
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod interactions;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod toolbar;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod previews;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod keys;

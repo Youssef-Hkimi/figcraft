@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{Bridge, FileState, Frame, Keys, LabelBox, Overlay};
+use crate::{Bridge, FileState, Frame, Keys, LabelBox, Overlay, Toolbar};
 use figcraft_engine::UiRequest;
 
 /// One input event, in the order it happened.
@@ -32,13 +32,24 @@ pub enum Input {
         key: String,
         #[serde(default)]
         keys: Keys,
+        /// The key is held and the system repeats it.
+        #[serde(default)]
+        repeat: bool,
     },
     /// The modifier keys changed (with the pointer still).
     Mods { keys: Keys },
     /// The frame name labels as drawn.
     Labels { boxes: Vec<LabelBox> },
-    /// The interface lost its image: send the next one whole.
+    /// The interface lost its image: send the next one whole (and the toolbar).
     Reset,
+    /// A tool picked on the toolbar; `group`: from that group's flyout, which remembers it.
+    Tool {
+        tool: String,
+        #[serde(default)]
+        group: Option<String>,
+    },
+    /// The toolbar's mode switcher: "draw" or "design".
+    Mode { mode: String },
     /// Fit the content in the view (`view.zoomFit`), after the inputs before it (a new canvas's size).
     Fit,
 }
@@ -69,6 +80,8 @@ pub struct Reply {
     /// Tick again at the next screen refresh even with no input (a drag held at the canvas's edge
     /// keeps panning).
     pub again: bool,
+    /// The toolbar, when it changed since the last tick.
+    pub toolbar: Option<Toolbar>,
 }
 
 impl Bridge {
@@ -93,7 +106,7 @@ impl Bridge {
                     Ok(())
                 }
                 Input::Pointer { kind, x, y, keys } => self.pointer(kind, *x, *y, *keys),
-                Input::Key { key, keys } => self.key(key, *keys).map(|ran| reply.ran.extend(ran)),
+                Input::Key { key, keys, repeat } => self.key(key, *keys, *repeat).map(|ran| reply.ran.extend(ran)),
                 Input::Mods { keys } => self.modifiers(*keys),
                 Input::Labels { boxes } => {
                     self.set_labels(boxes);
@@ -101,8 +114,11 @@ impl Bridge {
                 }
                 Input::Reset => {
                     self.reset_image();
+                    self.resend_toolbar();
                     Ok(())
                 }
+                Input::Tool { tool, group } => self.choose_tool(tool, group.as_deref()),
+                Input::Mode { mode } => self.set_mode(mode),
                 Input::Fit => self.run("view.zoomFit", &serde_json::json!({})).map(|_| ()),
             };
             if let Err(e) = out {
@@ -118,6 +134,7 @@ impl Bridge {
         reply.accent = self.accent();
         reply.selection = self.selection();
         reply.file = self.file();
+        reply.toolbar = self.toolbar_changed();
         reply.ui = self.take_ui_requests();
         reply.ms = t0.elapsed().as_secs_f64() * 1000.0;
         reply

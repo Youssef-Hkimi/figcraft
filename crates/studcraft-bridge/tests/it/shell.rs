@@ -35,7 +35,7 @@ fn saving_a_new_file_asks_for_a_place_then_saves_there_and_opens_again() {
     // Ctrl+S after an edit saves to the same place without asking.
     b.run("node.create", &json!({ "type": "ellipse", "x": 60, "y": 0, "width": 40, "height": 40 })).unwrap();
     assert!(b.file().unwrap().unsaved);
-    b.key("s", Keys { ctrl: true, ..Keys::default() }).unwrap();
+    b.key("s", Keys { ctrl: true, ..Keys::default() }, false).unwrap();
     assert!(!b.file().unwrap().unsaved, "Ctrl+S saved");
     assert!(!asked(&mut b, "dialog.saveAs"), "and asked nothing");
 

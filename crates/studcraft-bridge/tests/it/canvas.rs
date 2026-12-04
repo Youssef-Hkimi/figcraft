@@ -114,10 +114,10 @@ fn keys_go_through_figcrafts_keymap() {
     b.run("select.none", &json!({})).unwrap();
     b.run("select.add", &json!({ "ids": [id] })).unwrap();
     let before = b.layers(0).len();
-    let ran = b.key("Delete", Keys::default()).unwrap();
+    let ran = b.key("Delete", Keys::default(), false).unwrap();
     assert!(ran.is_some(), "Delete is bound to an engine command");
     assert!(b.layers(0).len() < before, "the layer is gone");
-    assert_eq!(b.key("F13", Keys::default()).unwrap(), None, "an unbound key does nothing");
+    assert_eq!(b.key("F13", Keys::default(), false).unwrap(), None, "an unbound key does nothing");
 }
 
 #[test]

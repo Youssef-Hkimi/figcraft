@@ -214,7 +214,7 @@ export function LayersPanel() {
     // Everything else is FigCraft's keymap, as on the canvas (Delete, Ctrl+G, Escape…).
     e.stopPropagation()
     if (!e.key.startsWith("F")) e.preventDefault()
-    loop.push({ t: "key", key: e.key, keys: keysOf(e) })
+    loop.push({ t: "key", key: e.key, keys: keysOf(e), repeat: e.repeat })
   }
 
   /** Rename the next (or previous) row: Tab moves the rename, wrapping at the end. */

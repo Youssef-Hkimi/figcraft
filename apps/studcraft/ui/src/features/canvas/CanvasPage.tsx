@@ -55,12 +55,32 @@ export function CanvasPage() {
     }
   }, [uid])
 
+  // The canvas takes the keyboard when a file opens or this page shows, so FigCraft's shortcuts
+  // work at once (as in FigCraft), unless a text field has it.
+  useEffect(() => {
+    if (uid === null) return
+    const a = document.activeElement
+    if (a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || (a instanceof HTMLElement && a.isContentEditable)) return
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="application"][aria-label="Canvas"]')?.focus({ preventScroll: true }))
+  }, [uid])
+
   return (
     <div className="flex min-h-0 flex-1">
       {slot("canvasPanel", "left").map(({ id, element: Panel }) => (
         <Panel key={id} />
       ))}
-      <div className="relative min-w-0 flex-1">{uid === null ? <NoFile /> : <CanvasView loop={loop} background={background} accent={accent} />}</div>
+      <div className="relative min-w-0 flex-1">
+        {uid === null ? (
+          <NoFile />
+        ) : (
+          <>
+            <CanvasView loop={loop} background={background} accent={accent} />
+            {slot("canvasOverlay").map(({ id, element: Over }) => (
+              <Over key={id} />
+            ))}
+          </>
+        )}
+      </div>
       {slot("canvasPanel", "right").map(({ id, element: Panel }) => (
         <Panel key={id} />
       ))}

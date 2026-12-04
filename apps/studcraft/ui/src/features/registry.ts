@@ -11,5 +11,6 @@ import { home } from "./home"
 import { layers } from "./layers"
 import { measureRuns } from "./measure"
 import { style } from "./style"
+import { toolbar } from "./toolbar"
 
-export const registry: Feature[] = [home, canvas, gallery, style, connections, file, layers, designPanel, measureRuns]
+export const registry: Feature[] = [home, canvas, gallery, style, connections, file, layers, designPanel, toolbar, measureRuns]

@@ -18,6 +18,8 @@ export interface Feature {
     order: number
     element: ComponentType
   }
+  /** Something floating over the canvas on the Canvas page while a file is open (the toolbar). */
+  canvasOverlay?: { order: number; element: ComponentType }
   /** A panel beside the canvas on the Canvas page. */
   canvasPanel?: { side: "left" | "right"; order: number; element: ComponentType }
   /** Buttons in the top bar, right side (every page). */

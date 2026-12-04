@@ -21,12 +21,16 @@ export type Input =
   | { t: "pan"; dx: number; dy: number }
   | { t: "zoom"; f: number; x: number; y: number }
   | { t: "pointer"; kind: PointerKind; x: number; y: number; keys: Keys }
-  | { t: "key"; key: string; keys: Keys }
+  | { t: "key"; key: string; keys: Keys; repeat?: boolean }
   /** The modifier keys changed with the pointer still (Shift, Alt count at once). */
   | { t: "mods"; keys: Keys }
   /** The frame name labels as drawn: a press on one is on its frame. */
   | { t: "labels"; boxes: LabelBox[] }
   | { t: "reset" }
+  /** A tool picked on the toolbar; from a group's flyout, the group remembers it. */
+  | { t: "tool"; tool: string; group?: string }
+  /** The toolbar's mode switcher. */
+  | { t: "mode"; mode: "draw" | "design" }
   /** Fit the content in the view, after the inputs before it. */
   | { t: "fit" }
 
@@ -63,6 +67,61 @@ export interface Dot {
   centre?: boolean
 }
 
+/** One of the two paints the tools' previews use: white, or the overlay's accent green. */
+export type Tone = "white" | "accent"
+
+/** A round marker of the tools' previews: radius `r`, filled with `fill` (null: a ring only),
+ * ringed `ring` wide in `edge`; `fill_alpha` and `edge_alpha` fade them (1 when left out). */
+export interface Knot {
+  at: Pt
+  r: number
+  ring: number
+  fill: Tone | null
+  edge: Tone
+  fill_alpha?: number
+  edge_alpha?: number
+}
+
+/** A Bezier handle: a 1 px accent line from its point to its end's knot. */
+export interface BezHandle {
+  from: Pt
+  end: Knot
+}
+
+/** Polygons hatched (45° lines) and outlined; `danger`: in the danger colour, else the accent. */
+export interface Hatch {
+  lines: [Pt, Pt][]
+  polys: Pt[][]
+  danger: boolean
+}
+
+/** One layer in vector edit mode, drawn in this order. */
+export interface VectorLayer {
+  face: Hatch | null
+  /** The selected and hovered regions' hatch lines. */
+  regions: [Pt, Pt][]
+  /** Cubic segments (start, two controls, end) and their stroke width. */
+  segments: { c: [Pt, Pt, Pt, Pt]; w: number }[]
+  handles: BezHandle[]
+  knots: Knot[]
+  /** The dashed band. */
+  rubber: [Pt, Pt] | null
+}
+
+/** A width point: the bar across the stroke (accent at `alpha`), its handles and its point. */
+export interface WidthMark {
+  bar: [Pt, Pt]
+  alpha: number
+  knots: Knot[]
+}
+
+/** The Pen's path in progress: handles, anchors and the segment a click would make (a cubic). */
+export interface PenPreview {
+  handles: BezHandle[]
+  anchors: Knot[]
+  rubber: [Pt, Pt, Pt, Pt] | null
+}
+
 /** What to draw on top of the picture, in CSS pixels from the canvas's top-left. The rules for
  * what shows (FigCraft's canvas overlay) are the bridge's; this only draws. */
 export interface Overlay {
@@ -96,6 +155,25 @@ export interface Overlay {
   marquee: [number, number, number, number] | null
   cursor: unknown
   labels: FrameLabel[]
+  /** The connector tool's attach points. */
+  attach: Knot[]
+  /** Vector edit mode: the other edited layers, then the active one. */
+  vector: VectorLayer[]
+  /** Variable width tool: the width points. */
+  width: WidthMark[]
+  /** Shape builder: every region's edges, and the hovered or collected regions hatched. */
+  builder: { edges: Pt[][]; hatch: Hatch[] } | null
+  pen: PenPreview | null
+  /** Pencil: the stroke being drawn, in its own colour (the document's) and width. */
+  ink: { points: Pt[]; color: string; width: number } | null
+  /** A straight 1.5 px band (a connector end being dragged). */
+  band: [Pt, Pt] | null
+  /** The placement crosshair. */
+  crosshair: Pt | null
+  /** The eraser brush. */
+  brush: { at: Pt; r: number } | null
+  /** The lasso (closed back to its start). */
+  lasso: Pt[]
 }
 
 /** A top-level frame's or section's name label: text from `corner` along `angle` (radians). */
@@ -166,7 +244,35 @@ export interface Tick {
   ms: number
   /** Tick again at the next refresh even with no input (a drag held at the edge keeps panning). */
   again: boolean
+  /** The toolbar, when it changed. */
+  toolbar: Toolbar | null
 }
+
+/** A tool as the toolbar shows it; `keys`: its shortcut as FigCraft writes it ("" when none). */
+export interface ToolInfo {
+  id: string
+  label: string
+  keys: string
+  /** Why StudCraft can't use it yet (shown greyed), if so. */
+  off: string | null
+}
+
+/** One button of the toolbar and its flyout (no flyout when `tools` is empty). */
+export interface ToolGroup {
+  key: string
+  name: string
+  /** The tool the button shows and picks. */
+  shown: ToolInfo
+  active: boolean
+  tools: ToolInfo[]
+}
+
+/** The toolbar to draw (studcraft-bridge `toolbar.rs`, FigCraft's rules). */
+export type Toolbar =
+  | { bar: "main"; groups: ToolGroup[]; tool: string; mode: "draw" | "design"; places: boolean }
+  | { bar: "edit"; tools: { id: string; label: string; tip: string; active: boolean }[]; done: string }
+  | { bar: "builder"; remove: boolean; hint: string; done: string }
+  | { bar: "view"; tools: ToolInfo[]; tool: string; label: string; why: string }
 
 export interface Layer {
   id: string
@@ -299,6 +405,25 @@ export interface Engine {
   pages(): Promise<PageEntry[]>
   /** Any engine command by id: the same ids as FigCraft's menus, shortcuts and MCP. */
   run(id: string, params: Record<string, unknown>): Promise<unknown>
+  /** The Actions palette's sections for a search (FigCraft's palette rules, in the bridge). */
+  actions(query: string, tab: ActionTab): Promise<ActionSection[]>
+  /** Run an Actions row; it becomes the first recent. */
+  runAction(key: string): Promise<void>
+}
+
+/** One Actions palette row: `hint` is its shortcut. */
+export interface ActionRow {
+  key: string
+  label: string
+  hint: string
+}
+
+/** The Actions palette's tabs. */
+export type ActionTab = "all" | "assets" | "plugins"
+
+export interface ActionSection {
+  name: string
+  rows: ActionRow[]
 }
 
 /** Example files the Rust side found (FigCraft's examples and StudCraft's shop). */
@@ -369,5 +494,7 @@ export function connect(): Engine {
     recentFiles: async () => (await invoke<{ files: RecentFile[] }>("run", { id: "file.openRecent", params: {} })).files,
     pages: () => invoke<PageEntry[]>("run", { id: "page.list", params: {} }),
     run: (id, params) => invoke("run", { id, params }),
+    actions: (query, tab) => invoke<ActionSection[]>("actions", { query, tab }),
+    runAction: (key) => invoke("run_action", { key }),
   }
 }
