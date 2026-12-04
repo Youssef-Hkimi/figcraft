@@ -86,6 +86,7 @@ fn same_layer_ok(from: &str, to: &str) -> bool {
             | ("figcraft-agent", "figcraft-mcp")
             | ("figcraft-ui-egui", "figcraft-agent")
             | ("studcraft-skills", "studcraft-core") // STUDCRAFT: skills use core's search roots
+            | ("studcraft-export", "studcraft-core") // STUDCRAFT: export uses Roblox mode's devices and checks
             | ("figcraft-ui-egui", "studcraft-ui") // STUDCRAFT: the UI draws with StudCraft's look
     )
 }

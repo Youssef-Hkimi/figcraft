@@ -3,7 +3,7 @@ name = "studcraft-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "StudCraft core: the feature registry and the studcraft.toml settings (hidden FigCraft features and switches)"
+description = "StudCraft core: the feature registry, the studcraft.toml settings (hidden FigCraft features and switches) and Roblox mode (devices, limits, checks)"
 
 [lints]
 workspace = true
@@ -12,3 +12,4 @@ workspace = true
 serde = { workspace = true }
 toml = "1"
 log = { workspace = true }
+serde_json = { workspace = true }

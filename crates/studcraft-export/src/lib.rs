@@ -3,6 +3,7 @@
 //! size constraints), written as a Luau build script (`luau`) or as JSON for the Studio plugin
 //! (`json`). Both are printed from one tree (`tree`), so they always agree.
 
+pub mod check;
 pub mod commands;
 mod convert;
 pub mod json;

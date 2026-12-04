@@ -18,6 +18,10 @@ pub struct Settings {
     /// Feature or command ids to hide (`hidden = ["board", "proto"]`). Hidden, never deleted.
     #[serde(default)]
     pub hidden: Vec<String>,
+    /// Roblox mode: the Design panel's device check and the Frame tool's Roblox devices. Off
+    /// without a settings file, so FigCraft (and its own tests) stays as it is.
+    #[serde(default)]
+    pub roblox: bool,
 }
 
 impl Settings {
@@ -46,6 +50,22 @@ impl Settings {
     pub fn is_enabled(&self, id: &str) -> bool {
         !self.hidden.iter().any(|h| id == h || id.strip_prefix(h.as_str()).is_some_and(|rest| rest.starts_with('.')))
     }
+
+    /// Hide `id` (adds it once) or show it again (removes the entry itself; a broader entry that
+    /// hides it stays, so showing `board.grid` while `board` is hidden changes nothing).
+    pub fn set_hidden(&mut self, id: &str, hidden: bool) {
+        let id = id.trim();
+        if id.is_empty() {
+            return;
+        }
+        if hidden {
+            if !self.hidden.iter().any(|h| h == id) {
+                self.hidden.push(id.to_string());
+            }
+        } else {
+            self.hidden.retain(|h| h != id);
+        }
+    }
 }
 
 /// Where `studcraft.toml` is: `$STUDCRAFT_TOML`, else the first `studcraft.toml` in the current
@@ -54,6 +74,12 @@ impl Settings {
 pub fn find_file() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os(ENV_VAR) {
         return Some(PathBuf::from(p));
+    }
+    // A test program (`target/<profile>/deps/`, or `…/build/<crate>/<hash>/out/` with cargo's
+    // newer layout) tests FigCraft as it is: the repository's Roblox mode would hide what
+    // FigCraft's own UI tests click. `$STUDCRAFT_TOML` still applies.
+    if std::env::current_exe().ok().and_then(|e| e.parent().and_then(|d| d.file_name()).map(|n| n == "deps" || n == "out")).unwrap_or(false) {
+        return None;
     }
     search_roots().into_iter().map(|d| d.join(FILE_NAME)).find(|p| p.is_file())
 }

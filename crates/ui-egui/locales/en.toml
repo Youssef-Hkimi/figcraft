@@ -2371,3 +2371,8 @@ name = "English"
 "Waiting for the server to confirm…" = "Waiting for the server to confirm…"
 "With the key of a server you run, see every file on it, those published with the key included. Stop sharing keeps a file on the server; Remove from server deletes it for everyone." = "With the key of a server you run, see every file on it, those published with the key included. Stop sharing keeps a file on the server; Remove from server deletes it for everyone."
 "{n} changes not saved to the server yet" = { one = "{n} change not saved to the server yet", other = "{n} changes not saved to the server yet" }
+# STUDCRAFT: Roblox mode (phase 4).
+"Roblox" = "Roblox"
+"Roblox devices" = "Roblox devices"
+"Passes on every device" = "Passes on every device"
+"The export can't convert exactly" = "The export can't convert exactly"

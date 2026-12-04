@@ -26,6 +26,7 @@ craft-docpath = { workspace = true }
 craft-control = { workspace = true }
 figcraft-plugin = { workspace = true }
 # STUDCRAFT: the studcraft.* commands (crates/engine/src/studcraft.rs).
+studcraft-core = { workspace = true }
 studcraft-skills = { workspace = true }
 studcraft-export = { workspace = true }
 serde = { workspace = true }

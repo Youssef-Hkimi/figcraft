@@ -19,8 +19,9 @@ use figcraft_geom::{Point, Rect};
 
 use crate::tree::{Inst, Prop};
 
-/// Share of the screen the root may take (width, height) before its aspect ratio is kept.
-pub const ROOT_FILL: (f64, f64) = (0.92, 0.9);
+/// Share of the screen the root may take (width, height) before its aspect ratio is kept. One
+/// value with Roblox mode's device check, so the check sees what the export builds.
+pub const ROOT_FILL: (f64, f64) = studcraft_core::roblox::ROOT_FILL;
 /// Deepest layer nesting exported; deeper layers are left out with a warning.
 const MAX_DEPTH: usize = 64;
 /// Roblox allows at most 20 keypoints in a ColorSequence or NumberSequence.

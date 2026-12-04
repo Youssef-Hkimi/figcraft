@@ -21,7 +21,7 @@ pub(super) fn appearance(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[N
             (if visible { Icon::Eye } else { Icon::EyeOff }, crate::shortcuts::tip(tr("Show/Hide"), "object.toggleVisible")),
             (Icon::Variable, tr("Apply variable to visibility")),
             (Icon::Blend, tr("Blend mode")),
-        ],
+        ][..if crate::studcraft::shown("layer.blend") { 3 } else { 2 }], // STUDCRAFT: blend modes hidden
         false,
     );
     if hdr == Some(0) {
@@ -158,8 +158,9 @@ pub(super) fn appearance(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[N
         }
     }
     let blend = common(doc, sel, |n| n.blend);
-    let show_blend = ui.data(|d| d.get_temp::<bool>(Id::unique("blend_open"))).unwrap_or(false)
-        || blend.is_some_and(|b| !matches!(b, BlendMode::Normal | BlendMode::PassThrough));
+    let show_blend = crate::studcraft::shown("layer.blend") // STUDCRAFT: blend modes hidden
+        && (ui.data(|d| d.get_temp::<bool>(Id::unique("blend_open"))).unwrap_or(false)
+            || blend.is_some_and(|b| !matches!(b, BlendMode::Normal | BlendMode::PassThrough)));
     if show_blend {
         widgets::sublabels(ui, tr("Blend mode"), None);
         row(ui, 32.0, |ui| {

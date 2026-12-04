@@ -383,7 +383,9 @@ fn recents(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     let (mut new_file, mut new_board, mut open) = (false, false, false);
     ui.horizontal_wrapped(|ui| {
         new_file = action_card(ui, t, Icon::PenNib, tr("New design file"), tr("Start from a blank canvas"));
-        new_board = action_card(ui, t, Icon::Board, tr("New board"), tr("Sticky notes, shapes and connectors"));
+        if crate::studcraft::shown("file.newBoard") {
+            new_board = action_card(ui, t, Icon::Board, tr("New board"), tr("Sticky notes, shapes and connectors")); // STUDCRAFT: boards hidden
+        }
         open = action_card(ui, t, Icon::Page, tr("Open file"), tr("Open .figcraft, .svg or images"));
     });
     if new_file || new_board {

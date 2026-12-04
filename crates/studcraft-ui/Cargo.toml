@@ -10,6 +10,7 @@ workspace = true
 
 [dependencies]
 egui = { workspace = true }
+studcraft-core = { workspace = true }
 
 [dev-dependencies]
 egui = { workspace = true, features = ["default_fonts"] }

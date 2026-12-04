@@ -233,3 +233,38 @@ fn command_returns_matching_luau_and_json() {
     assert!(roblox(&d, root, &json!({"colour": 1})).is_err(), "unknown params are refused");
     assert!(roblox(&d, root, &json!({"format": "json"})).unwrap().get("code").is_none());
 }
+
+// Roblox mode's device check (`studcraft.roblox.check`).
+
+#[test]
+fn the_check_sees_what_the_export_keeps_relative_to_the_screen() {
+    let (mut d, root) = doc_with_root(1920.0, 1080.0);
+    let buy = frame(&mut d, root, "BuyButton", 40.0, 30.0, 200.0, 80.0);
+    let hidden = frame(&mut d, root, "Secret", 0.0, 0.0, 50.0, 50.0);
+    d.get_mut(hidden).unwrap().visible = false;
+    let label = text(&mut d, root, "Title", "Shop", 18.0);
+    let (w, h, items) = studcraft_export::check::items(&d, root).unwrap();
+    assert_eq!((w, h), (1920.0, 1080.0));
+    assert!(items.first().is_some_and(|i| i.id == root.0 && i.depth == 0 && !i.clickable), "the root comes first");
+    let b = items.iter().find(|i| i.id == buy.0).unwrap();
+    assert!(b.clickable && b.rect.x < 100.0 && b.rect.y < 100.0, "relative to the screen, not the page");
+    assert!(items.iter().all(|i| i.id != hidden.0), "hidden layers aren't exported, so aren't checked");
+    assert!(items.iter().find(|i| i.id == label.0).is_some_and(|i| i.text == Some(18.0)));
+}
+
+#[test]
+fn the_check_reports_each_device_and_what_the_exporter_cant_convert() {
+    let (mut d, root) = doc_with_root(1920.0, 1080.0);
+    frame(&mut d, root, "BuyButton", 860.0, 500.0, 200.0, 80.0);
+    let card = frame(&mut d, root, "Card", 100.0, 100.0, 300.0, 300.0);
+    d.get_mut(card).unwrap().effects.push(Effect::of_type("layerBlur").unwrap());
+    let out = studcraft_export::check::run(&d, root, &json!({})).unwrap();
+    let devices = out["devices"].as_array().unwrap();
+    assert!(devices.len() >= 3, "PC, phone and console");
+    assert_eq!(out["passed"], false, "the button is too small on a phone");
+    assert!(out["export"].as_array().unwrap().iter().any(|w| w.as_str().is_some_and(|w| w.contains("Card"))), "the blur is reported");
+    let only_pc = studcraft_export::check::run(&d, root, &json!({"devices": ["pc"]})).unwrap();
+    assert_eq!(only_pc["devices"].as_array().unwrap().len(), 1);
+    assert!(studcraft_export::check::run(&d, root, &json!({"devices": ["watch"]})).is_err());
+    assert!(studcraft_export::check::run(&d, root, &json!({"device": "pc"})).is_err(), "unknown parameters are refused");
+}

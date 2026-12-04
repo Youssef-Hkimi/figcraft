@@ -190,7 +190,7 @@ fn main_width(groups: &[Group], board: bool) -> f32 {
     let tools: f32 = groups.iter().map(|g| TOOL_CELL + if g.has_flyout() { FLYOUT_GAP + FLYOUT_W } else { 0.0 }).sum();
     // The end, and the gaps that aren't a group's own: after Actions and after the divider (and
     // between a board's two buttons, which the end counts as one item).
-    let (end, gaps) = if board { (2.0 * TOOL_CELL, 3.0) } else { (5.0 * TOOL_CELL, 2.0) };
+    let (end, gaps) = if board { (2.0 * TOOL_CELL, 3.0) } else { (crate::studcraft::modes(5.0) * TOOL_CELL, 2.0) }; // STUDCRAFT: hidden modes
     PAD * 2.0 + tools + (groups.len() as f32 + gaps) * GAP + TOOL_CELL + DIVIDER + end
 }
 
@@ -338,10 +338,13 @@ fn mode_switcher(app: &mut FigApp, ui: &mut Ui, x: f32, cy: f32, t: &Tokens) {
             crate::RightTab::Inspect => 4,
         }
     };
-    let seg = Rect::from_min_size(pos2(x, cy - TOOL_CELL / 2.0), vec2(modes.len() as f32 * TOOL_CELL, TOOL_CELL));
+    // STUDCRAFT: the Prototype mode goes when `proto` is hidden in studcraft.toml.
+    let order: Vec<usize> = (0..modes.len()).filter(|i| *i != 2 || crate::studcraft::shown("proto")).collect();
+    let seg = Rect::from_min_size(pos2(x, cy - TOOL_CELL / 2.0), vec2(order.len() as f32 * TOOL_CELL, TOOL_CELL));
     ui.painter().rect_filled(seg, CornerRadius::same(5), t.field);
-    for (i, (icon, tip)) in modes.iter().enumerate() {
-        let r = Rect::from_min_size(pos2(seg.min.x + i as f32 * TOOL_CELL, seg.min.y), vec2(TOOL_CELL, TOOL_CELL));
+    for (slot, &i) in order.iter().enumerate() {
+        let (icon, tip) = &modes[i];
+        let r = Rect::from_min_size(pos2(seg.min.x + slot as f32 * TOOL_CELL, seg.min.y), vec2(TOOL_CELL, TOOL_CELL));
         let resp = ui.interact(r, ui.scope_id().with(("mode", i)), Sense::click()).on_hover_text(*tip);
         a11y::toggle(&resp, tip, i == active);
         if i == active {
@@ -752,7 +755,7 @@ mod tests {
             }
             x += TOOL_CELL + GAP; // Actions
             x += DIVIDER + GAP; // the divider
-            let end = if board { 2.0 * TOOL_CELL + GAP } else { 5.0 * TOOL_CELL };
+            let end = if board { 2.0 * TOOL_CELL + GAP } else { crate::studcraft::modes(5.0) * TOOL_CELL }; // STUDCRAFT: hidden modes
             assert!((x + end - (pill.max.x - PAD)).abs() < 0.01, "board {board}: {} vs {}", x + end, pill.max.x - PAD);
         }
     }

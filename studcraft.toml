@@ -1,6 +1,27 @@
 # StudCraft settings (read by crates/studcraft-core at startup).
 # Settings, not code: hide FigCraft or StudCraft features here; never delete FigCraft code.
 # An entry hides that id and every id under it ("board" hides "board.grid").
+# Hidden means hidden from menus, the Actions palette and the panels; agents can still run the
+# commands. `hidden = []` shows everything FigCraft has. Ids: docs/hiding.md.
+# Change it while the app runs: studcraft.settings.hide / studcraft.settings.reload.
 # A broken file logs a warning and the app starts with the defaults (nothing hidden).
 
-hidden = []
+# Roblox mode: the Design panel's device check and the Frame tool's Roblox devices.
+# Without this file the app is FigCraft as it is (that's what FigCraft's own tests see).
+roblox = true
+
+# What Roblox GUI can't use.
+hidden = [
+    "proto",                     # prototyping: the Prototype tab and proto.* commands
+    "file.exportPrototypeHtml",
+    "collab",                    # live sessions: File > Join/Publish, the Share button
+    "board",                     # boards (whiteboard files)
+    "file.newBoard",
+    "effect.layerBlur",          # blur and glass: Roblox GUI can't draw them
+    "effect.backgroundBlur",
+    "effect.glass",
+    "effect.noise",
+    "effect.texture",
+    "layer.blend",               # blend modes
+    "frame.figcraftPresets",     # the Frame tool's phone/desktop sizes (Roblox devices stay)
+]
