@@ -48,3 +48,23 @@ and a side-by-side screenshot with FigCraft on the same selection.
 ## Not in this step
 - Prototype and Inspect tabs, comments, variables and styles editors, component properties
   beyond what FigCraft's Design panel shows inline (they come with the features that need them).
+
+## Result (2026-12-04)
+- All 14 sections built, plus the Scale tool's section, vector points and the Frame tool's
+  presets. Built in parallel, one module per section (`design/<section>.rs`,
+  `sections/<Section>.tsx`, `design-model/<section>.ts`, `tests/it/design_<group>.rs`).
+- Checked side by side with FigCraft on the same selections: rectangle (with stroke and effect),
+  frame, auto layout frame added with +, ellipse (arc), mixed selection, text, nothing selected,
+  the colour picker, the font picker, vector points, the Scale tool, Effects, Selection colours,
+  Layout grid and Export added with +. Rows, order, Mixed and greyed rows match; icons are
+  lucide's closest.
+- By hand in the running app: typed maths (`100*2`), Shift+Up, Escape, leaving a field, a label
+  scrub and picking a font each land as one undo step; the panel's model comes back in 1-2 ms.
+- Bugs found and fixed: a typed value was committed twice (Enter, then the blur that follows),
+  leaving an empty undo step, and Escape committed what was typed instead of dropping it, in all
+  seven text fields (shared `useDraft` now); a Points field called a React hook after an early
+  return.
+- Left greyed or out (with the reason in the panel): variables (binding, choosing, page modes),
+  editing styles and library styles, the eyedropper, font downloads, component property editors,
+  image fills on text ranges, Prototype. Small known gaps: the colour picker's AA/AAA choice isn't
+  saved; FigCraft's "apply variable" hover buttons on fields aren't drawn.

@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Serialize;
 use serde_json::{Value, json};
-use studcraft_bridge::{ActionSection, Bridge, Click, Drop, Layer, Rows};
+use studcraft_bridge::{ActionSection, Bridge, Click, Design, Drop, FieldEdit, Layer, Rows};
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, FilePath};
@@ -88,6 +88,10 @@ fn main() {
             run,
             actions,
             run_action,
+            design,
+            design_act,
+            export_dialog,
+            field,
             startup,
             save_report
         ])
@@ -274,6 +278,56 @@ fn actions(engine: State<'_, Engine>, query: String, tab: String) -> Result<Vec<
 #[tauri::command(async)]
 fn run_action(app: AppHandle, engine: State<'_, Engine>, kept: State<'_, prefs::Kept>, key: String) -> Result<(), String> {
     with(&app, &engine, &kept, |b| b.run_action(&key))
+}
+
+/// What the design panel shows for the selection.
+#[tauri::command(async)]
+fn design(engine: State<'_, Engine>) -> Result<Design, String> {
+    Ok(engine.lock()?.design())
+}
+
+/// A design panel number field's edit (typed, stepped or scrubbed), with FigCraft's field maths.
+/// A design panel section's action (`design_act` in the bridge): an edit its panel makes, or a
+/// lookup it needs.
+#[tauri::command(async)]
+fn design_act(engine: State<'_, Engine>, section: String, name: String, params: Value) -> Result<Value, String> {
+    engine.lock()?.design_act(&section, &name, &params)
+}
+
+/// The design panel's Export buttons (FigCraft's `export_panel.rs` `export_layers`, `save_one`,
+/// `export_files`): one file through the system's Save dialog, several into a folder picked in its
+/// folder dialog. What is exported, and how, is the bridge's (`design/export.rs` `plan`, `save`,
+/// `write`); this only asks where. Returns what to say after; `None` when nothing was exported (no
+/// file to export, or the dialog was cancelled).
+#[tauri::command(async)]
+fn export_dialog(app: AppHandle, engine: State<'_, Engine>, params: Value) -> Result<Option<String>, String> {
+    let plan = engine.lock()?.design_act("export", "plan", &params)?;
+    // The engine stays free while the dialog is open (an agent may be working).
+    let dialog = app.dialog().file().set_title("Export");
+    let (step, args) = match plan["kind"].as_str() {
+        Some("file") => {
+            let ext = plan["ext"].as_str().unwrap_or("png");
+            let picked = dialog
+                .set_file_name(plan["name"].as_str().unwrap_or_default())
+                .add_filter(plan["label"].as_str().unwrap_or(ext), &[ext])
+                .blocking_save_file()
+                .and_then(path_of);
+            let Some(path) = picked else { return Ok(None) };
+            ("save", json!({ "params": plan["params"], "path": path }))
+        }
+        Some("folder") => {
+            let Some(dir) = dialog.blocking_pick_folder().and_then(path_of) else { return Ok(None) };
+            ("write", json!({ "params": plan["params"], "dir": dir }))
+        }
+        _ => return Ok(None),
+    };
+    let said = engine.lock()?.design_act("export", step, &args)?;
+    Ok(said.as_str().map(str::to_owned))
+}
+
+#[tauri::command(async)]
+fn field(engine: State<'_, Engine>, edit: FieldEdit) -> Result<(), String> {
+    engine.lock()?.field(&edit)
 }
 
 /// Started to measure step 1 by itself: `STUDCRAFT_MEASURE` names the folder for the results.

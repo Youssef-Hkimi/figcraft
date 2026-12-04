@@ -6,6 +6,23 @@
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 
+import type { Page } from "./design-model/page"
+import type { Header } from "./design-model/header"
+import type { SectionNode } from "./design-model/section-node"
+import type { Scale } from "./design-model/scale"
+import type { Points } from "./design-model/points"
+import type { Layout } from "./design-model/layout"
+import type { Shape } from "./design-model/shape"
+import type { Appearance } from "./design-model/appearance"
+import type { Modes } from "./design-model/modes"
+import type { Typography } from "./design-model/typography"
+import type { Paints } from "./design-model/paints"
+import type { Stroke } from "./design-model/stroke"
+import type { Effects } from "./design-model/effects"
+import type { SelectionColors } from "./design-model/selection-colors"
+import type { Grids } from "./design-model/grids"
+import type { Export } from "./design-model/export"
+
 export interface Keys {
   shift: boolean
   alt: boolean
@@ -409,6 +426,16 @@ export interface Engine {
   actions(query: string, tab: ActionTab): Promise<ActionSection[]>
   /** Run an Actions row; it becomes the first recent. */
   runAction(key: string): Promise<void>
+  /** What the design panel shows for the selection. */
+  design(): Promise<Design>
+  /** A design panel number field's edit. */
+  field(edit: FieldEdit): Promise<void>
+  /** A design panel section's action (`section`: its bridge module, `design/<section>.rs`). */
+  designAct(section: string, name: string, params: Record<string, unknown>): Promise<unknown>
+  /** The design panel's Export buttons (`design/export.rs`): one file through the system's Save
+   * dialog, several into a folder picked in its folder dialog; what to say after, or `null` when
+   * nothing was exported (no file, or the dialog was cancelled). */
+  exportDialog(params: { ids: string[] } | { page: true }): Promise<string | null>
 }
 
 /** One Actions palette row: `hint` is its shortcut. */
@@ -417,6 +444,68 @@ export interface ActionRow {
   label: string
   hint: string
 }
+
+/** How a number field changed (studcraft-bridge `design/field.rs`). */
+export type FieldHow =
+  | { t: "typed"; text: string }
+  | { t: "step"; steps: number; big: boolean }
+  | { t: "scrub"; dx: number; rise: number; shift?: boolean; alt?: boolean; done?: boolean }
+
+/** A number field's edit: `node.set` on `ids` of `key`, with FigCraft's field maths. */
+export interface FieldEdit {
+  ids: string[]
+  key: string
+  value: number | null
+  scale?: number
+  step?: number
+  percent?: boolean
+  min?: number
+  max?: number
+  how: FieldHow
+}
+
+/** The Position section (null values: Mixed). */
+export interface Position {
+  nested: boolean
+  in_instance: boolean
+  can_align: boolean
+  align_why: string | null
+  distribute: boolean
+  can_tidy: boolean
+  x: number | null
+  y: number | null
+  rotation: number | null
+  parent_auto_layout: boolean
+  absolute: boolean | null
+  in_frame: boolean
+  horizontal: string | null
+  vertical: string | null
+}
+
+/** What the design panel shows (studcraft-bridge `design/`), in FigCraft's order; each section's
+ * model is in `design-model/` (null: the section doesn't show). */
+export interface Design {
+  ids: string[]
+  page: Page | null
+  header: Header | null
+  sectionNode: SectionNode | null
+  scale: Scale | null
+  points: Points | null
+  layout: Layout | null
+  shape: Shape | null
+  appearance: Appearance | null
+  modes: Modes | null
+  typography: Typography | null
+  fill: Paints | null
+  stroke: Stroke | null
+  effects: Effects | null
+  selectionColors: SelectionColors | null
+  grids: Grids | null
+  export: Export | null
+  position: Position | null
+}
+export type { Page, Header, SectionNode, Scale, Points, Layout, Shape, Appearance, Modes, Typography, Paints, Stroke, Effects, SelectionColors, Grids, Export }
+
 
 /** The Actions palette's tabs. */
 export type ActionTab = "all" | "assets" | "plugins"
@@ -496,5 +585,9 @@ export function connect(): Engine {
     run: (id, params) => invoke("run", { id, params }),
     actions: (query, tab) => invoke<ActionSection[]>("actions", { query, tab }),
     runAction: (key) => invoke("run_action", { key }),
+    design: () => invoke<Design>("design"),
+    field: (edit) => invoke("field", { edit }),
+    designAct: (section, name, params) => invoke("design_act", { section, name, params }),
+    exportDialog: (params) => invoke<string | null>("export_dialog", { params }),
   }
 }

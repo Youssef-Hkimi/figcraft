@@ -17,3 +17,24 @@ mod previews;
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod keys;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod design;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod design_effects;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod design_export;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod design_header;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod design_layout;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod design_paints;
+
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod design_text;

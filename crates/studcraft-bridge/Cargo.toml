@@ -14,6 +14,9 @@ figcraft-render = { workspace = true }
 figcraft-doc = { workspace = true }
 figcraft-geom = { workspace = true }
 figcraft-color = { workspace = true }
+figcraft-text = { workspace = true }
+figcraft-layout = { workspace = true }
+figcraft-pathops = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 base64 = { workspace = true }

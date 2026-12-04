@@ -84,7 +84,7 @@ StudCraft
 | `crates/studcraft-core` (L2) | `REGISTRY` (feature list, empty), `studcraft.toml` settings (`is_shown`, `set_hidden`, `reload`), `search_roots`, `init()`; `roblox.rs`: devices, insets, limits, `check` |
 | `crates/studcraft-skills` (L2) | Loads `skills/*/SKILL.md` and `rules/*.md` (frontmatter list; full text on request), `init()` |
 | `crates/studcraft-export` (L2) | Frame → Roblox instance tree → Luau or plugin JSON; `check.rs` device checks |
-| `crates/studcraft-bridge` (L6) | The bridge to the engine: `Bridge` opens a file (path or bytes), view (resize, pan, zoom), `render` → `Frame` (whole, or a shift + uncovered strips on a pan, or patches after an edit; straight-alpha sRGB RGBA), `pointer`, `key` (FigCraft's keymap), `overlay` (`overlay.rs`: FigCraft's canvas overlay rules ported: shape outlines, hover, transform box and handles, size label, constraint lines, shape and arc handles, drop indicators, smart guides and measuring, marquee, frame name labels), `modifiers` (a modifier key re-sends the pointer), `set_labels` (the drawn label boxes, for presses on labels), `autopan` (a drag held at the edge pans), `accent`, `layers`, `run`; `tick` = one screen refresh, packed (4-byte JSON length, JSON, pixels), with the active file (`file.rs`) and the engine's UI requests (`dialog.saveAs`, `dialog.unsaved`); `layers.rs`: FigCraft's layers panel rules ported (rows, open/closed, Shift range anchor, reveal, arrow keys, drop); `toolbar.rs`: FigCraft's floating toolbar model (groups, each group's last tool, Draw mode, the vector edit and shape builder pills, tools refused with a reason), sent with a tick only when it changed; `actions.rs`: FigCraft's Actions palette (recents, commands by menu, search, the Assets tab's components and styles; engine commands only); `keys.rs`: FigCraft's canvas keys (vector edit and shape builder keys first, Escape steps out before it deselects, Delete ends a pen path, Enter places a shape or edits the selection, arrows nudge, resize, rotate or pan, number keys set opacity, held keys don't repeat commands) |
+| `crates/studcraft-bridge` (L6) | The bridge to the engine: `Bridge` opens a file (path or bytes), view (resize, pan, zoom), `render` → `Frame` (whole, or a shift + uncovered strips on a pan, or patches after an edit; straight-alpha sRGB RGBA), `pointer`, `key` (FigCraft's keymap), `overlay` (`overlay.rs`: FigCraft's canvas overlay rules ported: shape outlines, hover, transform box and handles, size label, constraint lines, shape and arc handles, drop indicators, smart guides and measuring, marquee, frame name labels), `modifiers` (a modifier key re-sends the pointer), `set_labels` (the drawn label boxes, for presses on labels), `autopan` (a drag held at the edge pans), `accent`, `layers`, `run`; `tick` = one screen refresh, packed (4-byte JSON length, JSON, pixels), with the active file (`file.rs`) and the engine's UI requests (`dialog.saveAs`, `dialog.unsaved`); `layers.rs`: FigCraft's layers panel rules ported (rows, open/closed, Shift range anchor, reveal, arrow keys, drop); `toolbar.rs`: FigCraft's floating toolbar model (groups, each group's last tool, Draw mode, the vector edit and shape builder pills, tools refused with a reason), sent with a tick only when it changed; `actions.rs`: FigCraft's Actions palette (recents, commands by menu, search, the Assets tab's components and styles; engine commands only); `keys.rs`: FigCraft's canvas keys (vector edit and shape builder keys first, Escape steps out before it deselects, Delete ends a pen path, Enter places a shape or edits the selection, arrows nudge, resize, rotate or pan, number keys set opacity, held keys don't repeat commands); `design/`: FigCraft's Design panel ported, one module per section (`Bridge::design` lays them out in FigCraft's order with Mixed as `None`; `field.rs`: FigCraft's number field maths, typed, stepped and scrubbed as one undo step; `<section>.<key>` fields and `design_act` actions per module; fonts through `figcraft-text`, layout through `figcraft-layout`, brushes through `figcraft-pathops`) |
 | `studio-plugin/` | Roblox Studio import plugin (`StudCraftImport.server.luau`) and the shop example |
 | `skills/`, `rules/`, `studcraft.toml` | Example skill and rule; settings (no file = plain FigCraft) |
 | `apps/studcraft/` | A Cargo workspace of its own (FigCraft's ci never builds it): `src-tauri/` (window, engine commands, `control.rs`: FigCraft's control channel for agents, `fonts.rs`: installed fonts), `prefs.rs`: StudCraft's own `prefs.json` (recent files), native Open/Save dialogs in `main.rs`), `ui/` (React + shadcn; `src/bridge.ts` is the only door to the engine; `src/app/` the shell: store, sidebar, top bar, file actions; features in `src/features/*`, listed once in `src/features/registry.ts`), `tools/look.mjs` (screenshots, clicks, gestures in parts and the accessibility tree of the running app over WebView2 remote debugging), `examples/shop.figcraft` |
@@ -120,13 +120,15 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 `ATTRIBUTION.md` are identical to the frozen base.
 
 ## Current step
-**Step 4, the canvas toolbar, built; waiting at the step 4 gate** for the owner (plan
-[`docs/plan-step-4.md`](docs/plan-step-4.md)). FigCraft's floating toolbar at the bottom of the
-canvas: tool groups with their flyouts (each remembers its last tool), Actions (Ctrl+K), Draw and
-Design modes, the vector edit and shape builder pills, the drawing previews (pen, pencil, shapes,
-brush, lasso, width), and FigCraft's canvas keys. Text, Comment, Prototype, Animation and Inspect
-show greyed with the reason. Next: step 5 (design panel), drafted in
-[`docs/plan-step-5.md`](docs/plan-step-5.md), when the owner starts it.
+**Step 5, the design panel, built; waiting at the step 5 gate** for the owner (plan
+[`docs/plan-step-5.md`](docs/plan-step-5.md)). Every section of FigCraft's Design panel, in its
+order, with its rows, Mixed values, greyed reasons and commands: header, Position, Layout and auto
+layout, arc and points, Appearance, variable modes, Typography with the font picker and type
+settings, Fill and Stroke with the colour picker, Effects, Selection colours, Layout grids, Export,
+the page section, the Scale tool and vector points, and the frame presets for the Frame tool.
+What StudCraft can't do yet (binding variables, editing styles, the eyedropper, font downloads,
+component property editors, Prototype) shows greyed with the reason. Next: step 6 (right-click
+menu) when the owner starts it.
 
 ## Progress log
 - 2026-12-04: phases 1-4 (egui plan): foundation crates and skills commands; Roblox export and
@@ -162,3 +164,11 @@ show greyed with the reason. Next: step 5 (design panel), drafted in
   slot; tool refusals and unbuilt interface keys show a note; the canvas takes the keyboard when a
   file opens. 17 new bridge tests; side by side with FigCraft (flyout, ellipse, pen and Escape,
   edit pill, shape builder, palette, Draw mode).
+- 2026-12-04: step 5 (design panel): `studcraft-bridge/src/design/` (the `Design` model, FigCraft's
+  field maths and scrubbing, one module per section with its own fields and actions) and the
+  interface's `features/design-panel` (`fields.tsx` shared widgets, `sections/*`, `color/` the
+  colour picker), section models in `ui/src/design-model/`. 39 new bridge tests; side by side with
+  FigCraft on a rectangle, frame, auto layout frame, ellipse, mixed selection, text, nothing
+  selected, the colour picker, effects, grids and export. Bug hunt: a typed value was committed
+  twice (an empty undo step) and Escape kept what was typed; fixed in every text field
+  (`useDraft`).

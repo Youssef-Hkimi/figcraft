@@ -8,6 +8,7 @@
 
 mod actions;
 mod control;
+mod design;
 mod file;
 mod keys;
 mod labels;
@@ -31,6 +32,10 @@ use serde_json::{Value, json};
 use web_time::Instant;
 
 pub use actions::{ActionRow, ActionSection};
+pub use design::{
+    Appearance, Design, Effects, Export, FieldEdit, Grids, Header, How, Layout, Modes, Page, Paints, Points, Position, Scale, SectionNode,
+    SelectionColors, Shape, Stroke, Typography,
+};
 pub use file::FileState;
 pub use labels::Label;
 pub use layers::{Click, Drop, LayerRow, Rows};
@@ -126,6 +131,8 @@ pub struct Bridge {
     toolbar: toolbar::State,
     /// The first of two number keys typed for an exact opacity, and when.
     opacity_digit: Option<(u32, Instant)>,
+    /// A design panel field being scrubbed (where it began, how far it moved).
+    scrub: Option<design::Scrub>,
 }
 
 impl Default for Bridge {
@@ -156,6 +163,7 @@ impl Bridge {
             autopan_at: None,
             toolbar: toolbar::State::default(),
             opacity_digit: None,
+            scrub: None,
         }
     }
 
