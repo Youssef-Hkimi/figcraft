@@ -1,0 +1,57 @@
+# StudCraft's own app: a Tauri window (src-tauri) around the React + shadcn interface (ui).
+# A workspace of its own, so FigCraft's `cargo xtask ci` stays as it was and never needs the
+# interface built; it uses FigCraft's crates and StudCraft's crates by path.
+[workspace]
+resolver = "3"
+members = ["src-tauri", "engine-wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+
+# The same rules as FigCraft's workspace: no unsafe code, no crashes.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+needless_range_loop = "allow"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+
+# FigCraft's build profiles (its Cargo.toml), so the engine runs as fast here as in its own app.
+[profile.dev]
+opt-level = 0
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.dev.package.figcraft-render]
+opt-level = 1
+
+[profile.dev.package.figcraft-format]
+opt-level = 1
+
+[profile.dev.package.figcraft-plugin]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+debug = "line-tables-only"
+
+# The same library swap as FigCraft's workspace (its Cargo.toml [patch.crates-io]): craft-libs'
+# vendored krilla, which FigCraft's PDF code is written against.
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "d45308b704a4c60e3538c38294b911ba6fa514f0" }

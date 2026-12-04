@@ -6,7 +6,11 @@
 //! The interface never changes the design itself: every change is an engine command or the engine's
 //! pointer tools. Both hosts wrap this one type: the Tauri Rust side (way A) and WebAssembly (way B).
 
+mod control;
+mod labels;
 mod pixels;
+mod size;
+mod tick;
 
 use std::sync::Arc;
 
@@ -20,10 +24,12 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use web_time::Instant;
 
+pub use labels::Label;
 pub use pixels::{Held, exposed, origin_px};
+pub use tick::{Input, Reply, pack, to_text};
 
 /// A rendered frame for the interface. `areas` say where `rgba`'s pixels go in an image of
-/// `width`Ã—`height` device pixels whose top-left is page point `origin`; with `shift`, first move
+/// `width`×`height` device pixels whose top-left is page point `origin`; with `shift`, first move
 /// the held image by that many device pixels (a pan), then draw the areas.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Frame {
@@ -32,7 +38,7 @@ pub struct Frame {
     pub scale: f64,
     pub width: u32,
     pub height: u32,
-    /// Where the image's top-left sits relative to the viewport's, in device pixels (â‰¤ 0: views
+    /// Where the image's top-left sits relative to the viewport's, in device pixels (≤ 0: views
     /// are snapped outwards to whole pixels).
     pub offset: [f64; 2],
     /// The whole image (`areas` is one area covering it).
@@ -48,7 +54,7 @@ pub struct Frame {
 }
 
 /// Modifier keys held during an event.
-#[derive(Clone, Copy, Debug, Default, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, Default, serde::Deserialize, Serialize)]
 pub struct Keys {
     #[serde(default)]
     pub shift: bool,
@@ -66,14 +72,25 @@ pub struct Overlay {
     /// The selection's box (4 corners, rotated with it) and whether it can be resized.
     pub selection: Option<[[f64; 2]; 4]>,
     pub resizable: bool,
+    /// Corner handles to draw (FigCraft's rule): 4, 2 on a line, 0 when locked, in Dev Mode or
+    /// when the box is smaller than its handles on screen.
+    pub handles: u8,
+    /// The size label's text, FigCraft's wording ("120 × 48", "Hug × 48", a line's length).
+    pub size_text: Option<String>,
     /// The selection's size in page units (the size label).
     pub size: Option<[f64; 2]>,
     pub hover: Option<[[f64; 2]; 4]>,
+    /// Outlines in the component purple instead of the green: the selection, the hovered layer
+    /// (component sets and layers in a component or instance, FigCraft's `outline_colour`).
+    pub selection_component: bool,
+    pub hover_component: bool,
     pub marquee: Option<[f64; 4]>,
     /// Snapping guides `[x0, y0, x1, y1]`.
     pub guides: Vec<[f64; 4]>,
     /// The engine's cursor hint.
     pub cursor: Value,
+    /// Name labels of top-level frames and sections.
+    pub labels: Vec<Label>,
 }
 
 /// One row of the layers list.
@@ -92,6 +109,8 @@ pub struct Bridge {
     session: Session,
     retained: Retained,
     held: Option<(Held, usize)>,
+    /// The viewport in logical pixels, kept here so a file opened later fits the real canvas.
+    size: (f64, f64),
     dpr: f64,
     dark: bool,
 }
@@ -104,7 +123,7 @@ impl Default for Bridge {
 
 impl Bridge {
     pub fn new() -> Self {
-        Self { session: Session::new(), retained: Retained::default(), held: None, dpr: 1.0, dark: true }
+        Self { session: Session::new(), retained: Retained::default(), held: None, size: (1200.0, 800.0), dpr: 1.0, dark: true }
     }
 
     /// The engine session (for hosts that also serve it to agents).
@@ -133,12 +152,13 @@ impl Bridge {
     fn open_with(&mut self, params: &Value) -> Result<Value, String> {
         let t0 = Instant::now();
         let out = self.run("file.open", params)?;
-        let (vw, vh) = self.session.ds().map(|d| (d.view.vw, d.view.vh)).unwrap_or((1200.0, 800.0));
+        // The new document's view takes the canvas's size before it fits the content.
+        let (vw, vh) = self.size;
         self.resize(vw, vh, self.dpr);
         let _ = self.run("view.zoomFit", &json!({}));
         self.retained.clear();
         self.held = None;
-        Ok(json!({ "result": out, "ms": t0.elapsed().as_secs_f64() * 1000.0, "background": self.background() }))
+        Ok(json!({ "result": out, "ms": t0.elapsed().as_secs_f64() * 1000.0, "background": self.background(), "accent": self.accent() }))
     }
 
     /// The page's background colour as `#rrggbb` (the renderer leaves it transparent).
@@ -147,12 +167,27 @@ impl Bridge {
         ds.doc.node(ds.page).and_then(page_color).unwrap_or_else(|| "#1e1e1e".into())
     }
 
+    /// The green for overlays on this page, as FigCraft's canvas picks it (`ui-egui` theme.rs,
+    /// `set_canvas_page`): whichever of its two greens contrasts more with the page.
+    pub fn accent(&self) -> &'static str {
+        let (bright, dark) = (figcraft_color::Color::new(0.008, 0.855, 0.588, 1.0), figcraft_color::Color::new(0.0, 0.529, 0.373, 1.0));
+        let page = self.session.ds().ok().and_then(|ds| match &ds.doc.node(ds.page)?.kind {
+            figcraft_doc::NodeKind::Page { background, .. } => Some(*background),
+            _ => None,
+        });
+        match page {
+            Some(p) if bright.contrast(p) > dark.contrast(p) => "#02da96",
+            _ => "#00875f",
+        }
+    }
+
     /// The viewport's size in logical pixels and the device pixel ratio.
     pub fn resize(&mut self, width: f64, height: f64, dpr: f64) {
         self.dpr = if dpr.is_finite() && dpr > 0.0 { dpr } else { 1.0 };
+        self.size = (if width.is_finite() { width.max(1.0) } else { 1.0 }, if height.is_finite() { height.max(1.0) } else { 1.0 });
         if let Ok(ds) = self.session.ds_mut() {
-            ds.view.vw = width.max(1.0);
-            ds.view.vh = height.max(1.0);
+            ds.view.vw = self.size.0;
+            ds.view.vh = self.size.1;
         }
     }
 
@@ -164,9 +199,7 @@ impl Bridge {
     /// Pan by `dx`, `dy` logical pixels (the content follows the pointer).
     pub fn pan(&mut self, dx: f64, dy: f64) {
         if let Ok(ds) = self.session.ds_mut() {
-            let z = ds.view.zoom.max(1e-9);
-            ds.view.cx -= dx / z;
-            ds.view.cy -= dy / z;
+            ds.view.scroll(dx, dy, false);
         }
     }
 
@@ -174,7 +207,8 @@ impl Bridge {
     pub fn zoom_at(&mut self, factor: f64, x: f64, y: f64) {
         if let Ok(ds) = self.session.ds_mut() {
             let z = ds.view.zoom * factor;
-            ds.view.set_zoom_at(z, (x, y));
+            let anchor = ds.view.screen_to_page(x, y);
+            ds.view.set_zoom_at(z, anchor);
         }
     }
 
@@ -278,7 +312,7 @@ impl Bridge {
         }
     }
 
-    /// A key on the canvas (`key` as the browser names it: "Delete", "ArrowLeft", "r"â€¦): the
+    /// A key on the canvas (`key` as the browser names it: "Delete", "ArrowLeft", "r"…): the
     /// command FigCraft's keymap binds to it, when that is an engine command. Returns its id, or
     /// `None` for keys bound to nothing or to the interface.
     pub fn key(&mut self, key: &str, keys: Keys) -> Result<Option<String>, String> {
@@ -304,8 +338,11 @@ impl Bridge {
         };
         let tool = &self.session.tool;
         let editing = ds.text_edit.is_some() || ds.vector_edit.is_some();
-        let selection = if editing { None } else { selection_box(&ds.doc, &ds.selection).map(to_screen) };
+        let page_box = if editing { None } else { selection_box(&ds.doc, &ds.selection) };
+        let selection = page_box.map(to_screen);
         let size = selection_frame(&ds.doc, &ds.selection).map(|(_, w, h)| [w, h]);
+        let is_line = matches!(ds.selection.as_slice(), [id] if ds.doc.node(*id).is_some_and(|n| matches!(n.kind, figcraft_doc::NodeKind::Line)));
+        let size_text = size.map(|[w, h]| if is_line { size::fmt(w) } else { size::dimensions(&ds.doc, &ds.selection, w, h) });
         let hover = ds.hover.filter(|h| !ds.selection.contains(h)).and_then(|h| selection_box(&ds.doc, &[h])).map(to_screen);
         let marquee = tool.overlay.marquee.map(|[x0, y0, x1, y1]| {
             let (a, b) = v.page_to_screen(x0, y0);
@@ -323,7 +360,32 @@ impl Bridge {
             })
             .collect();
         let resizable = selection.is_some() && !ds.selection.iter().any(|i| ds.doc.node(*i).is_some_and(|n| n.locked));
-        Overlay { selection, resizable, size, hover, marquee, guides, cursor: serde_json::to_value(tool.overlay.cursor).unwrap_or(Value::Null) }
+        let tiny = page_box.is_some_and(|b| figcraft_engine::tools::box_sides_px(&b, v.zoom).1 < figcraft_engine::tools::SMALL_BOX_PX);
+        let handles = match () {
+            _ if !resizable || tool.dev_mode => 0,
+            _ if is_line => 2,
+            _ if tiny => 0,
+            _ => 4,
+        };
+        // The focus view labels no frame (its bar names the frame).
+        let labels = if ds.focused().is_some() {
+            Vec::new()
+        } else {
+            labels::labels(&ds.doc, ds.page, &ds.selection, ds.hover, [v.vw, v.vh], |x, y| {
+                let (a, b) = v.page_to_screen(x, y);
+                [a, b]
+            })
+        };
+        let cursor = serde_json::to_value(tool.overlay.cursor).unwrap_or(Value::Null);
+        let purple = |id: &NodeId| {
+            use figcraft_engine::components::{owning_component, owning_instance};
+            matches!(ds.doc.node(*id).map(|n| &n.kind), Some(figcraft_doc::NodeKind::ComponentSet { .. }))
+                || owning_component(&ds.doc, *id).is_some()
+                || owning_instance(&ds.doc, *id).is_some()
+        };
+        let selection_component = ds.selection.iter().any(purple);
+        let hover_component = ds.hover.as_ref().is_some_and(purple);
+        Overlay { selection, resizable, handles, size_text, size, hover, selection_component, hover_component, marquee, guides, cursor, labels }
     }
 
     /// The current page's layers, depth-first, down to `max_depth` levels (0: top level only).

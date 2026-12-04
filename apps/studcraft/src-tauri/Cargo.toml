@@ -1,0 +1,25 @@
+[package]
+name = "studcraft-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "StudCraft Beta: the Tauri window around the React + shadcn interface, running FigCraft's engine through studcraft-bridge"
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+studcraft-bridge = { path = "../../../crates/studcraft-bridge" }
+# The control channel answers with FigCraft's own headless backend (src/control.rs).
+figcraft-engine = { path = "../../../crates/engine" }
+figcraft-mcp = { path = "../../../crates/mcp" }
+# Installed fonts: scanned for way A, listed and read for way B.
+figcraft-text = { path = "../../../crates/text" }
+studcraft-core = { path = "../../../crates/studcraft-core" }
+studcraft-skills = { path = "../../../crates/studcraft-skills" }

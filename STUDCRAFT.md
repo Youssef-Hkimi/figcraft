@@ -84,10 +84,10 @@ StudCraft
 | `crates/studcraft-core` (L2) | `REGISTRY` (feature list, empty), `studcraft.toml` settings (`is_shown`, `set_hidden`, `reload`), `search_roots`, `init()`; `roblox.rs`: devices, insets, limits, `check` |
 | `crates/studcraft-skills` (L2) | Loads `skills/*/SKILL.md` and `rules/*.md` (frontmatter list; full text on request), `init()` |
 | `crates/studcraft-export` (L2) | Frame → Roblox instance tree → Luau or plugin JSON; `check.rs` device checks |
-| `crates/studcraft-bridge` (L6) | The bridge to the engine for both ways: `Bridge` opens a file (path or bytes), view (resize, pan, zoom), `render` → `Frame` (whole, or a shift + uncovered strips on a pan, or patches after an edit; straight-alpha sRGB RGBA), `pointer`, `key` (FigCraft's keymap), `overlay` (selection, handles, hover, marquee, guides, size), `layers`, `run` |
+| `crates/studcraft-bridge` (L6) | The bridge to the engine for both ways: `Bridge` opens a file (path or bytes), view (resize, pan, zoom), `render` → `Frame` (whole, or a shift + uncovered strips on a pan, or patches after an edit; straight-alpha sRGB RGBA), `pointer`, `key` (FigCraft's keymap), `overlay` (selection, handles, hover, marquee, guides, size, frame name labels), `accent`, `layers`, `run`; `tick` = one screen refresh, packed (4-byte JSON length, JSON, pixels) |
 | `studio-plugin/` | Roblox Studio import plugin (`StudCraftImport.server.luau`) and the shop example |
 | `skills/`, `rules/`, `studcraft.toml` | Example skill and rule; settings (no file = plain FigCraft) |
-| `apps/studcraft/` (step 1, planned) | Tauri app: `src-tauri/` (Rust side), `ui/` (React + shadcn, the bridge file) |
+| `apps/studcraft/` | A Cargo workspace of its own (FigCraft's ci never builds it): `src-tauri/` (window, way A commands, `control.rs`: FigCraft's control channel for agents), `engine-wasm/` (way B), `ui/` (React + shadcn; `src/bridge.ts` is the only door to the engine; features in `src/features/*`), `examples/shop.figcraft` |
 | `docs/studcraft-details.md` | Export rules, skills lookup, Roblox limits (sections on the egui look are history) |
 
 The Tauri app must call `studcraft_core::init()` and `studcraft_skills::init()` at startup
@@ -107,13 +107,14 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 ## STUDCRAFT changes in FigCraft files
 | File | Change |
 |---|---|
-| `Cargo.toml` | workspace deps `studcraft-core`, `-skills`, `-export`, `-bridge` |
+| `Cargo.toml` | workspace deps `studcraft-core`, `-skills`, `-export`, `-bridge`; `apps/studcraft` excluded (its own workspace) |
 | `xtask/src/layers.rs` | `STUDCRAFT` layer table (bridge at L6), one `layer.extend` line, skills/export → core allowed |
 | `crates/engine/Cargo.toml`, `src/lib.rs`, `src/cmd.rs` | deps; `mod studcraft;`; `list.extend(crate::studcraft::specs())` |
 | `crates/engine/src/studcraft.rs` | new, StudCraft-owned: the command adapter |
 | `crates/mcp/src/lib.rs`, `resources.rs`, `server.rs`, `studcraft.rs` | skills and rules as MCP resources; one line in the instructions |
 | `crates/mcp/tests/it/protocol.rs` | `resources_and_templates` expects the two StudCraft templates too |
 | `crates/text/build.rs` | Windows test fix: font-pack paths compared as written (`{:?}`) |
+| `crates/text/src/fontdb.rs` | `InstalledFace`, `installed_faces()`: the installed font files listed without touching the db (way B's fonts) |
 | `README.md`, `CLAUDE.md`, `AGENTS.md` | StudCraft header and FigCraft credit; "read STUDCRAFT.md first" |
 
 `crates/ui-egui`, `apps/figcraft`, `apps/figcraft-cli`, `apps/figcraft-web`, `assets/` and
@@ -122,7 +123,8 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 ## Current step
 Cleanup done (commit "Retire egui interface work"). **Step 1, the canvas test**: plan in
 `docs/plan-step-1.md`; way A (engine in the Tauri Rust side) vs way B (engine as WebAssembly in the
-interface). Stop at the gate and wait for the owner's choice. Don't start step 2.
+interface). Built and measured: [`docs/step-1-report.md`](docs/step-1-report.md). Waiting for the
+owner's choice. Don't start step 2.
 
 ## Progress log
 - 2026-12-04: phases 1-4 (egui plan): foundation crates and skills commands; Roblox export and
@@ -131,3 +133,9 @@ interface). Stop at the gate and wait for the owner's choice. Don't start step 2
 - 2026-12-04: build plan v2 adopted. Tagged `egui-attempt`; removed the egui reskin, `studcraft-ui`,
   `studcraft-sections`, the app rebrand and placeholder icon; FigCraft's app back to original.
 - 2026-12-04: step 1 task 1: `studcraft-bridge`; tests on ridgeline: a pan's strips rebuild the same picture as a whole render, a pointer drag moves a layer, a corner radius redraws only patches, Delete goes through FigCraft's keymap.
+- 2026-12-04: step 1 tasks 2-5 written: Tauri app (`apps/studcraft`, its own workspace with
+  FigCraft's krilla patch and build profiles), test screen (canvas + overlay, layers, corner radius,
+  meter, scripted measurement), way A commands, way B crate, control channel for agents.
+- 2026-12-04: step 1 tasks 6-7: installed fonts in both ways (way A scans as FigCraft's app does; way
+  B gets names, then files on demand); shop and ridgeline match FigCraft's app in same-view
+  screenshots; FigCraft's agent server (`mcp --attach`) adds a rectangle live in both ways.

@@ -42,8 +42,11 @@ measuring them on Yosef's PC. No panels, no v4 design. Plan: `vault/Briefs/Build
    all of that works in the window.
 5. **Way B.** `engine-wasm` built for `wasm32-unknown-unknown` with `wasm-bindgen`; same screen,
    same input. Done: same checks as task 4 with the switch on B.
-6. **Fonts.** craft-fonts embedded in both (native and wasm builds read `CRAFT_FONTS_DIR`). Done:
-   text in ridgeline matches FigCraft's app in a side-by-side screenshot.
+6. **Fonts.** craft-fonts embedded in both (native and wasm builds read `CRAFT_FONTS_DIR`), plus the
+   fonts installed on the PC (the shop uses Fredoka): way A scans them at start as FigCraft's app
+   does; way B gets their names from the Rust side and each file when text uses it
+   (`figcraft_text::fontdb::installed_faces`, `// STUDCRAFT:`), as FigCraft's browser build does.
+   Done: text in ridgeline and the shop matches FigCraft's app in a side-by-side screenshot.
 7. **Claude through MCP.** FigCraft's MCP server connected to the running app (way A in-process);
    Claude adds a rectangle and it appears live. Way B: relay if small, otherwise a written note of
    what it needs. Done: a rectangle added from Claude Code shows without reload.
@@ -52,13 +55,15 @@ measuring them on Yosef's PC. No panels, no v4 design. Plan: `vault/Briefs/Build
    own app (`--control`, `ui.screenshot`). Yosef tries both. Done: the report table.
 
 ## Gate (both ways, on Yosef's PC)
-- [ ] Both files look identical to FigCraft's own app.
-- [ ] Zoom and pan smooth (meter close to the screen's refresh rate).
-- [ ] Select, drag and resize follow the mouse with no visible lag.
-- [ ] Typing a corner radius updates the canvas at once.
-- [ ] Claude adds a rectangle through MCP and it appears live.
+- [x] Both files look identical to FigCraft's own app.
+- [ ] Zoom and pan smooth (meter close to the screen's refresh rate): pan yes; zoom 12-30 frames a
+  second in both ways ([report](step-1-report.md)).
+- [x] Select, drag and resize follow the mouse with no visible lag.
+- [x] Typing a corner radius updates the canvas at once.
+- [x] Claude adds a rectangle through MCP and it appears live.
 
 Then report (table, what felt better, recommendation, worries) and **stop for Yosef's choice**.
+Report: [`step-1-report.md`](step-1-report.md).
 
 ## Risks
 - Disk: D: had 7.3 GB free, C: 5.6 GB at the start of step 1; Tauri and wasm builds need several GB.

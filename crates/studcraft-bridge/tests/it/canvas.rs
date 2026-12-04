@@ -119,3 +119,44 @@ fn keys_go_through_figcrafts_keymap() {
     assert!(b.layers(0).len() < before, "the layer is gone");
     assert_eq!(b.key("F13", Keys::default()).unwrap(), None, "an unbound key does nothing");
 }
+
+#[test]
+fn zooming_keeps_the_point_under_the_pointer_in_place() {
+    let mut b = ridgeline();
+    let (_, before) = top_layer(&mut b);
+    let at = b.to_screen(before["x"].as_f64().unwrap(), before["y"].as_f64().unwrap());
+    // Zoom in around the layer's corner: the corner stays under the pointer.
+    b.zoom_at(2.0, at[0], at[1]);
+    let after = b.to_screen(before["x"].as_f64().unwrap(), before["y"].as_f64().unwrap());
+    assert!((after[0] - at[0]).abs() < 1e-6 && (after[1] - at[1]).abs() < 1e-6, "{at:?} -> {after:?}");
+}
+
+#[test]
+fn top_level_frames_get_name_labels_above_them() {
+    let mut b = ridgeline();
+    let labels = b.overlay().labels;
+    assert!(!labels.is_empty());
+    // A top-level frame's label starts at its top-left corner, on screen at the frame's position.
+    let top: Vec<String> = b.layers(0).into_iter().map(|l| l.id).collect();
+    let l = labels.iter().find(|l| l.kind == "frame" && top.contains(&l.id)).unwrap();
+    let n = b.run("node.get", &json!({"id": l.id})).unwrap();
+    let corner = b.to_screen(n["x"].as_f64().unwrap(), n["y"].as_f64().unwrap());
+    assert!((corner[0] - l.corner[0]).abs() < 1e-6 && (corner[1] - l.corner[1]).abs() < 1e-6, "{corner:?} vs {:?} ({n})", l.corner);
+}
+
+#[test]
+fn a_file_opened_before_any_document_fits_the_canvas_size_given_first() {
+    // The interface sends its size before the first file exists; the fit must use it.
+    let mut b = Bridge::new();
+    b.resize(500.0, 300.0, 1.0);
+    b.open_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/ridgeline-app.figcraft")).unwrap();
+    let f = b.render().unwrap();
+    // The picture covers the canvas (snapped outwards to whole pixels).
+    assert!((500..=502).contains(&f.width) && (300..=302).contains(&f.height), "{}x{}", f.width, f.height);
+    // Everything fits: the top-level layers' corners are on screen.
+    for l in b.layers(0) {
+        let n = b.run("node.get", &json!({ "id": l.id })).unwrap();
+        let p = b.to_screen(n["x"].as_f64().unwrap(), n["y"].as_f64().unwrap());
+        assert!(p[0] >= -1.0 && p[0] <= 501.0 && p[1] >= -1.0 && p[1] <= 301.0, "{} at {p:?}", l.name);
+    }
+}

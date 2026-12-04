@@ -1675,6 +1675,35 @@ pub fn scan_system_fonts() {
     });
 }
 
+/// STUDCRAFT: one face of a font installed on this computer, for a host that hands fonts to an
+/// engine that can't read the disk (StudCraft's WebAssembly engine, through [`add_local_fonts`]).
+#[derive(Clone, Debug)]
+pub struct InstalledFace {
+    pub family: String,
+    pub style: String,
+    /// Picks the face in a collection file ([`load_local_font`]); empty when the font has none.
+    pub postscript: String,
+    pub path: std::path::PathBuf,
+}
+
+/// STUDCRAFT: walk the font folders as [`scan_system_fonts`] does, without touching the database.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn installed_faces() -> Vec<InstalledFace> {
+    let mut found: BTreeMap<String, (String, Vec<Pending>)> = BTreeMap::new();
+    scan_installed_fonts(&mut found);
+    found
+        .into_values()
+        .flat_map(|(family, faces)| {
+            faces.into_iter().map(move |e| InstalledFace {
+                family: family.clone(),
+                style: e.style,
+                postscript: e.postscript.unwrap_or_default(),
+                path: e.path,
+            })
+        })
+        .collect()
+}
+
 /// Walk the system font folders again, for fonts installed while the app runs (the first scan is
 /// once per process): the families that were unknown before, and every family that gained faces.
 /// Before the first scan this is that scan; a no-op on the web or with `FIGCRAFT_NO_SYSTEM_FONTS`.

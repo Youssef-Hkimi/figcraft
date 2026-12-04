@@ -1,0 +1,15 @@
+{
+  "name": "studcraft",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "icons": "tauri icon icon-placeholder.svg -o src-tauri/icons",
+    "wasm": "cargo build -p studcraft-engine-wasm --target wasm32-unknown-unknown --release && wasm-bindgen --target web --no-typescript --out-dir ui/public/engine ../../target/wasm32-unknown-unknown/release/studcraft_engine_wasm.wasm"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

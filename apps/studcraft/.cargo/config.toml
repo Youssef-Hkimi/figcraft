@@ -1,0 +1,4 @@
+# Share FigCraft's build folder, so its crates aren't built twice. (The repository's own
+# .cargo/config.toml still applies: it embeds craft-fonts.)
+[build]
+target-dir = "../../target"
