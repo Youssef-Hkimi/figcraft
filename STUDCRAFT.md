@@ -123,12 +123,12 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 `ATTRIBUTION.md` are identical to the frozen base.
 
 ## Current step
-**Step 8, StudCraft features, built; waiting at the step 8 gate** for the owner (plan
+**Step 8, StudCraft features, approved by the owner** (commit `33ce49ee2`) (plan
 [`docs/plan-step-8.md`](docs/plan-step-8.md)). Roblox mode's hidden list, the device tabs
 (PC, Phone, Console) with their marks on the canvas, the Roblox section, View and Edit, Send to
 Studio and the plugin install, agents through `studcraft-app.exe mcp` with the Connections page,
 the Gallery, the Style page and Home's agent strip, each a registered feature. Next: step 9
-when the owner starts it.
+when the owner starts it (Settings are still in no step: asked, not decided).
 
 ## Progress log
 - 2026-12-04: phases 1-4 (egui plan): foundation crates and skills commands; Roblox export and
