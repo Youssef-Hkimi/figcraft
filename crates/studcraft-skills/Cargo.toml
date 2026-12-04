@@ -1,0 +1,15 @@
+[package]
+name = "studcraft-skills"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "StudCraft skills and rules: Markdown files with frontmatter, loaded at startup and served through the studcraft.skills.* commands"
+
+[lints]
+workspace = true
+
+[dependencies]
+studcraft-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }

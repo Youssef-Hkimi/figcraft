@@ -133,6 +133,7 @@ fn registry() -> &'static Registry {
         list.extend(crate::board_grid::specs());
         list.extend(crate::board_table::specs());
         list.extend(crate::board_templates::specs());
+        list.extend(crate::studcraft::specs()); // STUDCRAFT: register the studcraft.* commands
         let mut index = HashMap::new();
         for (i, s) in list.iter().enumerate() {
             if index.insert(s.id, i).is_some() {

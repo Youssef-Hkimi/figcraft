@@ -37,6 +37,9 @@ figcraft-mcp = { path = "crates/mcp" }
 figcraft-collab-net = { path = "crates/collab-net" }
 figcraft-plugin = { path = "crates/plugin" }
 figcraft-agent = { path = "crates/agent" }
+# STUDCRAFT: StudCraft's own crates (STUDCRAFT.md).
+studcraft-core = { path = "crates/studcraft-core" }
+studcraft-skills = { path = "crates/studcraft-skills" }
 
 # Keep every craft-libs crate on one rev.
 # Which paths stored in a document may be followed (craft-libs).

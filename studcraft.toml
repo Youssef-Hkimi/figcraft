@@ -1,0 +1,6 @@
+# StudCraft settings (read by crates/studcraft-core at startup).
+# Settings, not code: hide FigCraft or StudCraft features here; never delete FigCraft code.
+# An entry hides that id and every id under it ("board" hides "board.grid").
+# A broken file logs a warning and the app starts with the defaults (nothing hidden).
+
+hidden = []

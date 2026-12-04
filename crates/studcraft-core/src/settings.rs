@@ -1,0 +1,112 @@
+//! `studcraft.toml`: which FigCraft and StudCraft features are hidden, and later switches.
+//! A missing file means defaults (nothing hidden); a broken file warns and uses the defaults,
+//! it never stops the app.
+
+use std::path::{Path, PathBuf};
+
+use serde::Deserialize;
+
+/// The file name looked up by [`find_file`].
+pub const FILE_NAME: &str = "studcraft.toml";
+/// Environment variable naming the settings file explicitly.
+pub const ENV_VAR: &str = "STUDCRAFT_TOML";
+
+/// Parsed `studcraft.toml`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Settings {
+    /// Feature or command ids to hide (`hidden = ["board", "proto"]`). Hidden, never deleted.
+    #[serde(default)]
+    pub hidden: Vec<String>,
+}
+
+impl Settings {
+    /// Parses settings text; an error names what is wrong.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        toml::from_str(text).map_err(|e| e.to_string())
+    }
+
+    /// Loads `path`; a missing or broken file logs a warning and gives the defaults.
+    pub fn load(path: &Path) -> Self {
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) => {
+                log::warn!("studcraft: can't read {}: {e}; using defaults", path.display());
+                return Self::default();
+            }
+        };
+        Self::parse(&text).unwrap_or_else(|e| {
+            log::warn!("studcraft: {} is invalid, using defaults: {e}", path.display());
+            Self::default()
+        })
+    }
+
+    /// Whether the feature or command `id` is shown. An entry hides the id itself and every id
+    /// under it (`"board"` hides `board.grid`).
+    pub fn is_enabled(&self, id: &str) -> bool {
+        !self.hidden.iter().any(|h| id == h || id.strip_prefix(h.as_str()).is_some_and(|rest| rest.starts_with('.')))
+    }
+}
+
+/// Where `studcraft.toml` is: `$STUDCRAFT_TOML`, else the first `studcraft.toml` in the current
+/// directory or in the executable's directory and its parents (a dev build in `target/release`
+/// finds the repository's copy). `None` when there is none.
+pub fn find_file() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os(ENV_VAR) {
+        return Some(PathBuf::from(p));
+    }
+    search_roots().into_iter().map(|d| d.join(FILE_NAME)).find(|p| p.is_file())
+}
+
+/// The folders StudCraft looks in for its files (settings, `skills/`, `rules/`): the current
+/// directory, then the executable's directory and its ancestors.
+pub fn search_roots() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    if let Ok(cwd) = std::env::current_dir() {
+        roots.push(cwd);
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        roots.extend(exe.ancestors().skip(1).map(Path::to_path_buf));
+    }
+    roots
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hidden_entry_hides_itself_and_children_only() {
+        let s = Settings::parse(r#"hidden = ["board"]"#).unwrap();
+        assert!(!s.is_enabled("board"));
+        assert!(!s.is_enabled("board.grid"));
+        assert!(s.is_enabled("boardroom"));
+        assert!(s.is_enabled("layout.grid"));
+    }
+
+    #[test]
+    fn empty_file_hides_nothing() {
+        let s = Settings::parse("").unwrap();
+        assert!(s.hidden.is_empty());
+        assert!(s.is_enabled("anything"));
+    }
+
+    #[test]
+    fn broken_file_is_an_error_not_a_crash() {
+        assert!(Settings::parse("hidden = [unclosed").is_err());
+        assert!(Settings::parse("hiden = []").is_err(), "a misspelt key is refused");
+    }
+
+    #[test]
+    fn missing_file_loads_defaults() {
+        let s = Settings::load(Path::new("this/file/does/not/exist/studcraft.toml"));
+        assert_eq!(s, Settings::default());
+    }
+
+    #[test]
+    fn repository_settings_file_parses() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(FILE_NAME);
+        let text = std::fs::read_to_string(path).unwrap();
+        assert!(Settings::parse(&text).is_ok());
+    }
+}

@@ -12,6 +12,9 @@ workspace = true
 
 [dependencies]
 figcraft-engine = { workspace = true }
+# STUDCRAFT: start the feature registry and load skills at startup.
+studcraft-core = { workspace = true }
+studcraft-skills = { workspace = true }
 figcraft-ui-egui = { workspace = true }
 figcraft-collab-net = { workspace = true }
 figcraft-format = { workspace = true }

@@ -118,6 +118,7 @@ mod file_views;
 mod prefs;
 mod reopen;
 mod session;
+mod studcraft; // STUDCRAFT: the studcraft.* command adapter
 mod view_state;
 
 pub use derived::{changed_nodes, normalize};

@@ -28,6 +28,9 @@ const TABLE: &[(&str, u8)] = &[
     ("collab-net", 6),
 ];
 
+/// STUDCRAFT: StudCraft's own crates (full names), below the engine that registers their commands.
+const STUDCRAFT: &[(&str, u8)] = &[("studcraft-core", 2), ("studcraft-skills", 2)];
+
 /// Networking crates: only L6 (`collab-net`) may use them.
 const NETWORK: &[&str] = &["tungstenite", "tokio", "tokio-tungstenite", "mio", "socket2"];
 
@@ -38,7 +41,8 @@ pub fn check(root: &std::path::Path) -> bool {
         .output();
     let Ok(out) = out else { return false };
     let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) else { return false };
-    let layer: BTreeMap<String, u8> = TABLE.iter().map(|(n, l)| (format!("figcraft-{n}"), *l)).collect();
+    let mut layer: BTreeMap<String, u8> = TABLE.iter().map(|(n, l)| (format!("figcraft-{n}"), *l)).collect();
+    layer.extend(STUDCRAFT.iter().map(|(n, l)| (n.to_string(), *l))); // STUDCRAFT: check our crates too
     let mut ok = true;
     for pkg in v["packages"].as_array().cloned().unwrap_or_default() {
         let name = pkg["name"].as_str().unwrap_or("").to_string();
@@ -81,5 +85,6 @@ fn same_layer_ok(from: &str, to: &str) -> bool {
             | ("figcraft-mcp", "figcraft-collab-net")
             | ("figcraft-agent", "figcraft-mcp")
             | ("figcraft-ui-egui", "figcraft-agent")
+            | ("studcraft-skills", "studcraft-core") // STUDCRAFT: skills use core's search roots
     )
 }
