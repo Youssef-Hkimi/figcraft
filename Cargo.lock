@@ -2873,9 +2873,6 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "rfd",
  "serde_json",
- "studcraft-core",
- "studcraft-sections",
- "studcraft-skills",
  "wat",
  "wayland-client",
  "webbrowser",
@@ -2923,7 +2920,6 @@ dependencies = [
  "figcraft-svg",
  "figcraft-text",
  "serde_json",
- "studcraft-sections",
  "thiserror 2.0.21",
 ]
 
@@ -3029,7 +3025,6 @@ dependencies = [
  "sha2",
  "studcraft-core",
  "studcraft-export",
- "studcraft-sections",
  "studcraft-skills",
  "tar",
  "thiserror 2.0.21",
@@ -3262,10 +3257,6 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
- "studcraft-core",
- "studcraft-export",
- "studcraft-sections",
- "studcraft-ui",
  "toml",
  "wat",
  "web-time",
@@ -7096,33 +7087,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "studcraft-sections"
-version = "0.19.0"
-dependencies = [
- "figcraft-color",
- "figcraft-doc",
- "log",
- "serde_json",
- "studcraft-core",
- "studcraft-export",
- "studcraft-skills",
-]
-
-[[package]]
 name = "studcraft-skills"
 version = "0.19.0"
 dependencies = [
  "log",
  "serde",
- "serde_json",
- "studcraft-core",
-]
-
-[[package]]
-name = "studcraft-ui"
-version = "0.19.0"
-dependencies = [
- "egui",
  "serde_json",
  "studcraft-core",
 ]

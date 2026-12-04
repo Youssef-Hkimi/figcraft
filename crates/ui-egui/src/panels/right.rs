@@ -139,13 +139,10 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     let label = ui.painter().layout_no_wrap(tr("Share").to_string(), semibold(11.5), t.accent_on);
     let sw = (label.size().x + 24.0).max(56.0);
     let share = Rect::from_min_size(pos2(top.max.x - 14.0 - sw, top.center().y - 16.0), vec2(sw, 32.0));
-    // STUDCRAFT: Share opens live sessions; it goes when `collab` is hidden in studcraft.toml.
-    if crate::studcraft::shown("collab") {
-        let sresp = ui.interact(share, ui.scope_id().with("share"), Sense::click()).tip(tr("Share: live session, export"));
-        ui.painter().rect_filled(share, CornerRadius::same(6), if sresp.hovered() { t.accent_hover } else { t.accent });
-        ui.painter().galley(share.center() - label.size() / 2.0, label, t.accent_on);
-        crate::live::share_popover(app, &sresp);
-    }
+    let sresp = ui.interact(share, ui.scope_id().with("share"), Sense::click()).tip(tr("Share: live session, export"));
+    ui.painter().rect_filled(share, CornerRadius::same(6), if sresp.hovered() { t.accent_hover } else { t.accent });
+    ui.painter().galley(share.center() - label.size() / 2.0, label, t.accent_on);
+    crate::live::share_popover(app, &sresp);
     // Play presents; its chevron opens the play menu (present, or preview in a pane).
     let play = Rect::from_min_size(pos2(share.min.x - 50.0, top.center().y - 14.0), vec2(42.0, 28.0));
     let (tri_r, chev_r) =
@@ -179,11 +176,7 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     let (tabs, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
     ui.painter().line_segment([tabs.left_top(), tabs.right_top()], Stroke::new(1.0, t.border));
     let mut x = tabs.min.x + 8.0;
-    // STUDCRAFT: the Prototype tab goes when `proto` is hidden in studcraft.toml.
-    for (tab, label) in [(RightTab::Design, tr("Design")), (RightTab::Prototype, tr("Prototype"))]
-        .into_iter()
-        .filter(|(tab, _)| *tab != RightTab::Prototype || crate::studcraft::shown("proto"))
-    {
+    for (tab, label) in [(RightTab::Design, tr("Design")), (RightTab::Prototype, tr("Prototype"))] {
         let galley = ui.painter().layout_no_wrap(label.into(), semibold(11.0), t.text);
         let r = Rect::from_min_size(pos2(x, tabs.center().y - 12.0), vec2(galley.size().x + 16.0, 24.0));
         let resp = ui.interact(r, ui.scope_id().with(("rtab", label)), Sense::click());
@@ -263,7 +256,6 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
             // The Frame tool shows the frame presets.
             RightTab::Design if app.session.tool.tool == figcraft_engine::ToolId::Frame => crate::frame_presets::panel(app, ui),
             RightTab::Design => design(app, ui),
-            RightTab::Prototype if !crate::studcraft::shown("proto") => design(app, ui), // STUDCRAFT: prototyping hidden
             RightTab::Prototype => crate::proto_panel::prototype(app, ui),
             RightTab::Inspect => inspect(app, ui),
         }
@@ -313,7 +305,6 @@ fn design(app: &mut FigApp, ui: &mut Ui) {
     crate::selection_cache::show(&shown, &sel);
     header(app, ui, &shown, &sel);
     widgets::separator(ui);
-    crate::studcraft::roblox_section(app, ui, &shown, &sel); // STUDCRAFT: Roblox mode's device check
     if crate::mind_outline::section(app, ui, &shown, &sel) {
         widgets::separator(ui);
     }

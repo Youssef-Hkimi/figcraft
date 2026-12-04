@@ -44,10 +44,6 @@ pub fn panel(app: &mut FigApp, ui: &mut Ui) {
         app.run("tool.set", json!({"tool": "move"}));
         return;
     }
-    // STUDCRAFT: Roblox device frames first; FigCraft's own presets can be hidden.
-    if crate::studcraft::frame_presets(app, ui) {
-        return;
-    }
     let w = ui.available_width();
     let mut cats: Vec<&str> = Vec::new();
     for (c, ..) in figcraft_engine::cmd::create::FRAME_PRESETS {

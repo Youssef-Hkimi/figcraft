@@ -79,7 +79,6 @@ pub fn agent_settings(dir: &Path) -> AgentSettings {
 /// from before the switch.
 pub fn launcher_allows() -> bool {
     agents::agents_allowed(agents::mcp_flag(), agents::launcher_allows(LAUNCHER_APP_ID), false)
-        || studcraft_sections::connections::agents_on() // STUDCRAFT: StudCraft's own switch (Connections)
 }
 
 type WindowRoute = Arc<Mutex<Attached>>;

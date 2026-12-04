@@ -290,8 +290,7 @@ pub(crate) fn command_sections(q: &str) -> Vec<(String, Vec<ActionRow>)> {
     // By top-level menu; `None`: no menu lists it.
     let mut hits: Vec<(Option<&str>, ActionRow)> = Vec::new();
     for (id, english) in candidates {
-        // STUDCRAFT: hidden ids (studcraft.toml) aren't offered.
-        if !available(id) || !crate::studcraft::shown(id) || !seen.insert(id) {
+        if !available(id) || !seen.insert(id) {
             continue;
         }
         let menu = menu_of.get(id);

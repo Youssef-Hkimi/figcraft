@@ -29,7 +29,7 @@ const TABLE: &[(&str, u8)] = &[
 ];
 
 /// STUDCRAFT: StudCraft's own crates (full names), below the engine that registers their commands.
-const STUDCRAFT: &[(&str, u8)] = &[("studcraft-core", 2), ("studcraft-skills", 2), ("studcraft-export", 2), ("studcraft-sections", 2), ("studcraft-ui", 6)];
+const STUDCRAFT: &[(&str, u8)] = &[("studcraft-core", 2), ("studcraft-skills", 2), ("studcraft-export", 2)];
 
 /// Networking crates: only L6 (`collab-net`) may use them.
 const NETWORK: &[&str] = &["tungstenite", "tokio", "tokio-tungstenite", "mio", "socket2"];
@@ -87,7 +87,5 @@ fn same_layer_ok(from: &str, to: &str) -> bool {
             | ("figcraft-ui-egui", "figcraft-agent")
             | ("studcraft-skills", "studcraft-core") // STUDCRAFT: skills use core's search roots
             | ("studcraft-export", "studcraft-core") // STUDCRAFT: export uses Roblox mode's devices and checks
-            | ("studcraft-sections", "studcraft-core" | "studcraft-skills" | "studcraft-export") // STUDCRAFT: sections read settings, skills and checks
-            | ("figcraft-ui-egui", "studcraft-ui") // STUDCRAFT: the UI draws with StudCraft's look
     )
 }

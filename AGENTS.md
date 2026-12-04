@@ -1,6 +1,6 @@
 ## StudCraft
 
-This repository is StudCraft Beta, a fork of FigCraft. Read [`STUDCRAFT.md`](STUDCRAFT.md) first: it overrides FigCraft's notes below for StudCraft work (own crates, `// STUDCRAFT:` hooks, current phase).
+This repository is StudCraft Beta: a Tauri app with a React + shadcn interface (`apps/studcraft`) on FigCraft's own engine. Read [`STUDCRAFT.md`](STUDCRAFT.md) first: it overrides FigCraft's notes below for StudCraft work (parity rules, the bridge file, `// STUDCRAFT:` engine changes, current step). FigCraft's own app stays unchanged as the reference.
 
 <!-- craft-agents:start source=5b1a2b1982fe7c774739d06d4a3818033cf4884c sha256=41dc0e35957946bfe7639237fbf1eca92093fe7f6bd76a778779c359c4e4a82a -->
 # Rules for agents in Craft repositories

@@ -341,9 +341,6 @@ fn main() -> eframe::Result {
         std::process::exit(i32::from(result.is_err()));
     }
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
-    // STUDCRAFT: load studcraft.toml and the skills/rules library (no visible change).
-    studcraft_core::init();
-    studcraft_skills::init();
     let args: Vec<String> = if nightly {
         // The launcher hands these over after `--`, which `parse` takes as file names verbatim (that
         // is what keeps a file called `--screenshot` a file). "Open with" and a drop onto the

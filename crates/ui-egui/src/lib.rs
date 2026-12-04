@@ -41,7 +41,6 @@ pub mod pending_open;
 pub mod popover;
 pub mod present;
 pub mod shortcuts;
-mod studcraft; // STUDCRAFT: phase 3 look and brand adapter
 pub mod tabs;
 pub mod theme;
 pub mod toolbar;
@@ -635,8 +634,6 @@ pub struct UiState {
     pub home: bool,
     /// The home screen's section, and the Templates search and filter.
     pub home_view: home::Home,
-    /// STUDCRAFT: the start screen's StudCraft sections (phase 5).
-    pub studcraft: crate::studcraft::Sections,
     /// How the window's title bar is drawn (the desktop app sets it when it opens the window).
     pub title_bar: TitleBar,
     /// The window buttons of a [`TitleBar::Custom`] bar: their look and the desktop's order of them.
@@ -877,7 +874,6 @@ impl Default for UiState {
             opacity_digit: None,
             home: false,
             home_view: home::Home::default(),
-            studcraft: Default::default(), // STUDCRAFT
             title_bar: TitleBar::Native,
             captions: craft_window::policy::Captions {
                 family: craft_window::policy::CaptionFamily::Windows,

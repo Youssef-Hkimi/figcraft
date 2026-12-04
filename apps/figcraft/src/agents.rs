@@ -119,12 +119,7 @@ pub fn link(settings_dir: Option<PathBuf>, switch: AgentSwitch, own_roots: bool,
 
 /// The launcher's switch for FigCraft; `wake` asks the window for a frame when it changes.
 pub fn switch(wake: impl Fn() + Send + 'static) -> AgentSwitch {
-    // STUDCRAFT: StudCraft's own switch (Connections) lets agents in too, without the ArtCraft Launcher.
-    let allows = || craft_control::agents::launcher_allows(LAUNCHER_APP_ID) || studcraft_sections::connections::agents_on();
-    AgentSwitch::watch_with(true, allows, || {
-        std::thread::sleep(Duration::from_secs(1));
-        true
-    }, wake)
+    AgentSwitch::watch(LAUNCHER_APP_ID, wake)
 }
 
 #[cfg(test)]

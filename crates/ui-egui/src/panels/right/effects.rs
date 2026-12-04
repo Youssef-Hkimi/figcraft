@@ -43,8 +43,7 @@ pub(crate) fn effects(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[Node
             let w = ui.available_width() - 60.0;
             let resp = widgets::dropdown(ui, tr(e.label()), w, None);
             menu_popup(&resp).show(|ui| {
-                // STUDCRAFT: effect types hidden in studcraft.toml (`effect.<type>`) aren't offered.
-                for (l, ty) in Effect::TYPES.into_iter().filter(|(_, ty)| crate::studcraft::shown(&format!("effect.{ty}"))) {
+                for (l, ty) in Effect::TYPES {
                     if menu_item(ui, tr(l), "")
                         && let Some(ne) = Effect::of_type(ty)
                     {

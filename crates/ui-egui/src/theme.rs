@@ -56,17 +56,15 @@ pub struct Tokens {
     /// The ring around the control with the keyboard (keyboard navigation): at least 3:1 against
     /// the panels and the canvas.
     pub focus: Color32,
-    /// STUDCRAFT: the shadcn palette these tokens come from (`studcraft_ui::tokens`).
-    pub sc: studcraft_ui::Palette,
 }
 
 /// FigCraft's brand green for solid surfaces.
-pub const BRAND: Color32 = studcraft_ui::tokens::BRAND; // STUDCRAFT: selection blue instead of the green
+pub const BRAND: Color32 = Color32::from_rgb(0x02, 0xDA, 0x96);
 /// Contrast-safe green for thin selection outlines and white-on-green labels.
 /// It reaches 4.5:1 on white and 3:1 on the dark canvas.
-pub const ACCENT: Color32 = studcraft_ui::tokens::ACCENT; // STUDCRAFT: selection blue instead of the green
+pub const ACCENT: Color32 = Color32::from_rgb(0x00, 0x87, 0x5F);
 /// Ink on the bright green brand surface (white would not have enough contrast).
-pub const ACCENT_ON: Color32 = studcraft_ui::tokens::ACCENT_ON; // STUDCRAFT: ink on the blue
+pub const ACCENT_ON: Color32 = Color32::from_rgb(0x07, 0x35, 0x2A);
 /// Id of the canvas overlays' green for this frame ([`set_canvas_page`]).
 const CANVAS_ACCENT: &str = "figcraft-canvas-accent";
 
@@ -104,8 +102,7 @@ pub const DEV_COMPLETED: Color32 = Color32::from_rgb(0x6E, 0x6E, 0x73);
 
 impl Tokens {
     pub fn light() -> Self {
-        // STUDCRAFT: shadcn-like values over FigCraft's.
-        crate::studcraft::restyle(Self {
+        Self {
             dark: false,
             bg: Color32::from_rgb(0xFF, 0xFF, 0xFF),
             panel: Color32::from_rgb(0xFF, 0xFF, 0xFF),
@@ -150,13 +147,11 @@ impl Tokens {
             menu_hover: ACCENT,
             menu_dim: Color32::from_rgb(0x9A, 0x9A, 0x9A),
             focus: Color32::from_rgb(0x00, 0x7A, 0x56),
-            sc: studcraft_ui::Palette::light(),
-        })
+        }
     }
 
     pub fn dark() -> Self {
-        // STUDCRAFT: shadcn-like values over FigCraft's.
-        crate::studcraft::restyle(Self {
+        Self {
             dark: true,
             bg: Color32::from_rgb(0x2C, 0x2C, 0x2C),
             panel: Color32::from_rgb(0x2C, 0x2C, 0x2C),
@@ -197,8 +192,7 @@ impl Tokens {
             menu_hover: ACCENT,
             menu_dim: Color32::from_rgb(0x9A, 0x9A, 0x9A),
             focus: BRAND,
-            sc: studcraft_ui::Palette::dark(),
-        })
+        }
     }
 
     pub fn get(ctx: &Context) -> Tokens {
@@ -224,7 +218,6 @@ pub fn apply(ctx: &Context, t: Tokens) {
 pub fn apply_with(ctx: &Context, t: Tokens, reduce_motion: bool) {
     ctx.data_mut(|d| d.insert_temp(tokens_id(), t));
     ctx.set_visuals(visuals(t));
-    crate::studcraft::install(ctx, &t); // STUDCRAFT: the blocks draw with this theme's palette
     ctx.global_style_mut(|s| {
         s.spacing.item_spacing = egui::vec2(8.0, 6.0);
         s.spacing.button_padding = egui::vec2(8.0, 4.0);
@@ -288,7 +281,6 @@ fn visuals(t: Tokens) -> Visuals {
     v.popup_shadow = egui::Shadow { offset: [0, 4], blur: 16, spread: 0, color: t.shadow };
     v.window_shadow = egui::Shadow { offset: [0, 8], blur: 24, spread: 0, color: t.shadow };
     v.text_cursor.stroke = Stroke::new(1.0, ACCENT);
-    crate::studcraft::visuals(&mut v, &t); // STUDCRAFT: shadcn radius, borders, shadows
     v
 }
 
@@ -470,14 +462,18 @@ pub fn brand(size: f32) -> FontId {
 
 /// The two-tone Archivo wordmark used in the home sidebar and About window.
 pub fn paint_wordmark(painter: &egui::Painter, left_center: egui::Pos2, size: f32, t: &Tokens) {
-    crate::studcraft::wordmark(painter, left_center, size, t); // STUDCRAFT: StudCraft's wordmark, not FigCraft's
+    let font = brand(size);
+    let fig = painter.layout_no_wrap("Fig".into(), font.clone(), t.text);
+    let fig_width = fig.size().x;
+    painter.galley(egui::pos2(left_center.x, left_center.y - fig.size().y / 2.0), fig, t.text);
+    painter.text(egui::pos2(left_center.x + fig_width, left_center.y), egui::Align2::LEFT_CENTER, "Craft", font, t.accent_text);
 }
 
 /// Paint the owner's original chameleon icon from the existing app asset.
 pub fn paint_app_icon(ui: &egui::Ui, rect: egui::Rect) {
     static ICON: OnceLock<Option<egui::ColorImage>> = OnceLock::new();
     let image = ICON.get_or_init(|| {
-        let rgba = image::load_from_memory(include_bytes!("../../../assets/app-icon/studcraft-64.png") /* STUDCRAFT: own icon */).ok()?.to_rgba8();
+        let rgba = image::load_from_memory(include_bytes!("../../../assets/app-icon/figcraft-64.png")).ok()?.to_rgba8();
         Some(egui::ColorImage::from_rgba_unmultiplied([rgba.width() as usize, rgba.height() as usize], rgba.as_raw()))
     });
     let Some(image) = image else {

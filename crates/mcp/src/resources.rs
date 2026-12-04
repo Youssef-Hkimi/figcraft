@@ -21,7 +21,9 @@ pub fn list() -> Value {
         {"uri": COMMANDS_URI, "name": "commands", "title": "Command catalog", "description": "Every FigCraft command with label, menu, shortcut and parameter docs.", "mimeType": "application/json"},
         {"uri": COMMENTS_URI, "name": "comments", "title": "Open comments", "description": "Every open comment thread on every page, as JSON (the same objects as comment.list).", "mimeType": "application/json"},
     ]});
-    if let Some(a) = v["resources"].as_array_mut() { a.extend(crate::studcraft::resources()) } // STUDCRAFT: skills list
+    if let Some(a) = v["resources"].as_array_mut() {
+        a.extend(crate::studcraft::resources())
+    } // STUDCRAFT: skills list
     v
 }
 
@@ -30,7 +32,9 @@ pub fn templates() -> Value {
         {"uriTemplate": NODE_TEMPLATE, "name": "node", "title": "Layer", "description": "One layer and its children (depth 2) as JSON.", "mimeType": "application/json"},
         {"uriTemplate": COMMAND_TEMPLATE, "name": "command", "title": "Command", "description": "One command's label, menu path, shortcut and parameter docs, e.g. figcraft://command/layout.add.", "mimeType": "application/json"},
     ]});
-    if let Some(a) = v["resourceTemplates"].as_array_mut() { a.extend(crate::studcraft::templates()) } // STUDCRAFT: one skill or rule
+    if let Some(a) = v["resourceTemplates"].as_array_mut() {
+        a.extend(crate::studcraft::templates())
+    } // STUDCRAFT: one skill or rule
     v
 }
 

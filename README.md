@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/app-icon/studcraft-256.png" width="128" height="128" alt="StudCraft Beta icon: a 2x2 stud plate seen from above, one stud blue, on a dark rounded tile">
-</p>
-
 <h1 align="center">StudCraft Beta</h1>
 
 <p align="center">
@@ -10,16 +6,12 @@
   AI agents (Claude, Codex and others) drive it over MCP.
 </p>
 
-<p align="center">
-  <img src="docs/images/phase-3/after-editor-light.png" alt="StudCraft Beta's editor in its light theme: layers on the left, a frame with a rectangle, an ellipse and a text on the canvas, the Design panel on the right" width="100%">
-</p>
-
 ## Built on FigCraft
 
 StudCraft Beta is a fork of **[FigCraft](https://github.com/storytold/figcraft)**, a free, open-source
 interface design app written in pure Rust by its authors and contributors. StudCraft keeps FigCraft's
 engine, canvas, file format and MCP server, and adds a Roblox mode, Roblox export with a Studio
-plugin, and its own look. Thank you to everyone who built FigCraft.
+plugin, and its own interface (a Windows app built with Tauri, React and shadcn/ui; in progress). Thank you to everyone who built FigCraft.
 
 FigCraft is dual-licensed **MIT OR Apache-2.0**, and so is StudCraft Beta: see
 [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE) and [`NOTICE`](NOTICE). StudCraft is

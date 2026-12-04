@@ -20,7 +20,9 @@ applies to `gui` (studcraft://skill/{name}, studcraft://rule/{name}); studcraft.
 
 /// The list resource.
 pub fn resources() -> Vec<Value> {
-    vec![json!({"uri": SKILLS_URI, "name": "studcraft-skills", "title": "StudCraft skills and rules", "description": "The skills and rules StudCraft loaded from Markdown (name, description, kind, applies_to, version, enabled, example); read one with studcraft://skill/{name} or studcraft://rule/{name}.", "mimeType": "application/json"})]
+    vec![
+        json!({"uri": SKILLS_URI, "name": "studcraft-skills", "title": "StudCraft skills and rules", "description": "The skills and rules StudCraft loaded from Markdown (name, description, kind, applies_to, version, enabled, example); read one with studcraft://skill/{name} or studcraft://rule/{name}.", "mimeType": "application/json"}),
+    ]
 }
 
 /// The per-entry templates.
@@ -60,7 +62,8 @@ mod tests {
     fn skills_list_and_one_skill_read_through_the_headless_backend() {
         let mut b = crate::headless::Headless::new();
         let Some(Ok(list)) = read(&mut b, SKILLS_URI) else { panic!("the list resource answers") };
-        let name = list["items"].as_array().and_then(|i| i.iter().find(|e| e["kind"] == "skill")).and_then(|e| e["name"].as_str()).map(str::to_string);
+        let name =
+            list["items"].as_array().and_then(|i| i.iter().find(|e| e["kind"] == "skill")).and_then(|e| e["name"].as_str()).map(str::to_string);
         let Some(name) = name else { panic!("the repository ships an example skill: {list}") };
         let Some(Ok(skill)) = read(&mut b, &format!("{SKILL_PREFIX}{name}")) else { panic!("the skill resource answers") };
         assert!(skill["text"].as_str().is_some_and(|t| !t.is_empty()), "the skill's text comes back");

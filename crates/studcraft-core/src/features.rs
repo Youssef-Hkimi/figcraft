@@ -1,5 +1,5 @@
 //! The feature registry: one line per StudCraft feature (a panel, its commands, its menu
-//! entries). Phase 5 adds the four start-screen sections (`crates/studcraft-sections`).
+//! entries). Empty in phase 1; later phases add one line per feature here.
 
 use crate::Settings;
 
@@ -13,12 +13,7 @@ pub struct Feature {
 }
 
 /// Every registered feature, in menu order.
-pub const REGISTRY: &[Feature] = &[
-    Feature { id: "studcraft.home", name: "Home" },
-    Feature { id: "studcraft.gallery", name: "Gallery" },
-    Feature { id: "studcraft.style", name: "Style" },
-    Feature { id: "studcraft.connections", name: "Connections" },
-];
+pub const REGISTRY: &[Feature] = &[];
 
 /// The registered features `settings` doesn't hide.
 pub fn enabled(settings: &Settings) -> Vec<Feature> {

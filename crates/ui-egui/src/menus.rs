@@ -301,9 +301,6 @@ fn menu_level(app: &mut FigApp, ui: &mut Ui, prefix: &str) -> bool {
                 }
                 continue;
             }
-            if !crate::studcraft::shown(m.id) {
-                continue; // STUDCRAFT: hidden in studcraft.toml
-            }
             last_sep = false;
             if m.id == "file.openRecent" {
                 if recent_menu(app, ui, prefix, m.label, &i18n::menu_item(m.id, m.label), &t) {
@@ -319,8 +316,7 @@ fn menu_level(app: &mut FigApp, ui: &mut Ui, prefix: &str) -> bool {
             }
         } else if let Some(rest) = m.menu.strip_prefix(prefix).and_then(|r| r.strip_prefix('/')) {
             let sub = rest.split('/').next().unwrap_or(rest).to_string();
-            // STUDCRAFT: a submenu whose items are all hidden goes too.
-            if !subs.contains(&sub) && crate::studcraft::menu_shown(&format!("{prefix}/{sub}")) {
+            if !subs.contains(&sub) {
                 subs.push(sub.clone());
                 last_sep = false;
                 let full = format!("{prefix}/{sub}");
