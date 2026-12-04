@@ -30,3 +30,7 @@ studcraft-skills = { path = "../../../crates/studcraft-skills" }
 # Agents: craft-control's token and port files, as FigCraft's app writes its own (agents.rs).
 craft-control = { git = "https://github.com/storytold/craft-libs", rev = "d45308b704a4c60e3538c38294b911ba6fa514f0" }
 chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+# Icon packs: reading imported zips (the engine's own zip version) and showing icons as data URLs.
+zip = { version = "=9.8.2", default-features = false, features = ["deflate-flate2"] }
+base64 = "0.22"
+

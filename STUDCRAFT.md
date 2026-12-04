@@ -96,6 +96,7 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 | Right-click menu | `context-menu` | `contextMenu` | `context_menu`, `context_menu_run`, `context_menu_select`; bridge `context_menu/`, `clipboard.rs` | bridge `context_menu.rs`; app `clipboard.rs` |
 | Text editing | `text-edit` | `textEdit` | `tick` (`text`, `preedit`, `commit`, `key`); bridge `text_edit/` | bridge `text_edit.rs`, `design_text.rs` |
 | Settings | `settings` | `settings` | `settings_get`, `settings_set` (one file: `studcraft-core` `user.rs`, `src/app/settings.ts`), `pick_folder`, `storage`, `clear_cache`, `ping`, `open_folder` (`licenses`); answers `dialog.about` (`?s=about`); sections from other features via `settingsSection`; licences in `licenses.ts` | `studcraft-core` `tests/it/user.rs`; `npm run licenses` fails on a package without a licence text |
+| Icon packs | `icon-packs` | `iconPacks` | `icon_packs`, `icon_import`, `icon_rename`, `icon_delete`, `icon_search` (app `icons.rs`, packs in `studcraft-core` `icons.rs`), `studcraft.project.iconPacks`, `studcraft.icons.place`; a Settings section (`settingsSection`) | `studcraft-core` `tests/it/icons.rs`; engine `studcraft.rs`; app `icons.rs` (zip) |
 | Speed meter | `measure` | `measureRuns` | `open_path`, `node.set`, `edit.undo` (scripted runs, off unless the app is started for them) | none |
 
 ## Commands added (`crates/engine/src/studcraft.rs`)
@@ -107,6 +108,8 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 | `studcraft.settings.get` / `.hide` / `.reload` | `{ids?}` / `{id, hidden?}` / `{}` | hidden list |
 | `studcraft.agent.instructions` | `{}` | `{text, skills, rules, devices}`: the build, check, export loop, the skills and rules that apply to `gui`, and the devices the open file designs for |
 | `studcraft.project.devices` | `{devices?: [pc\|phone\|console]}` | `{devices: [{id, name}]}`: the file's devices (kept in it, undoable; at least one); tabs, checks and agents follow |
+| `studcraft.project.iconPacks` | `{pack?, on?}` | `{packs: [{id, name, count, on}]}`: the file's packs (a pack is on unless turned off; kept in the file, undoable) |
+| `studcraft.icons.list` / `.get` / `.place` | `{query?, pack?, limit?}` / `{pack, name}` / `{pack, name, x?, y?, parent?, width?, height?}` | names of the icons of the packs that are on / the file (`svg`, base64 `data`) / `file.import` of it |
 
 MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://rule/{name}`
 (`crates/mcp/src/studcraft.rs`). Agents reach the open window with `studcraft-app.exe mcp` (`apps/studcraft/src-tauri/src/agents.rs`): it reads the port and token the window wrote and connects again after a restart.

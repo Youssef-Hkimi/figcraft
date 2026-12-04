@@ -5542,6 +5542,7 @@ name = "studcraft-app"
 version = "0.1.0"
 dependencies = [
  "arboard",
+ "base64 0.22.1",
  "chrono",
  "craft-control",
  "figcraft-engine",
@@ -5555,6 +5556,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
+ "zip",
 ]
 
 [[package]]

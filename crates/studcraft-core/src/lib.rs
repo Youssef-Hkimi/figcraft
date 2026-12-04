@@ -9,6 +9,7 @@ pub mod brand;
 pub mod commands;
 pub mod features;
 pub mod format;
+pub mod icons;
 pub mod project;
 pub mod roblox;
 pub mod settings;

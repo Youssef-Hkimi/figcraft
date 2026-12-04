@@ -13,6 +13,7 @@ mod clipboard;
 mod connect;
 mod control;
 mod fonts;
+mod icons;
 mod library;
 mod prefs;
 mod settings;
@@ -68,6 +69,7 @@ fn main() {
             if let Ok(mut b) = engine.lock() {
                 prefs::load(&handle, &mut b, &kept);
             }
+            icons::init(&handle);
             let kept_settings = settings::Kept::load(&handle);
             let chosen = kept_settings.get().agents_folder.map(PathBuf::from);
             app.manage(kept_settings);
@@ -148,7 +150,12 @@ fn main() {
             settings::settings_set,
             settings::pick_folder,
             settings::storage,
-            settings::clear_cache
+            settings::clear_cache,
+            icons::icon_packs,
+            icons::icon_import,
+            icons::icon_rename,
+            icons::icon_delete,
+            icons::icon_search
         ])
         .run(tauri::generate_context!());
     if let Err(e) = built {

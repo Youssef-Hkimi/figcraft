@@ -1,5 +1,6 @@
 //! Roblox mode: device placement, the limit and warning checks, and hiding through settings.
 
+mod icons;
 mod user;
 
 use studcraft_core::Settings;

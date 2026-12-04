@@ -681,6 +681,28 @@ export interface Engine {
   storage(): Promise<{ settings: number; cache: number }>
   /** Empty the cache; the bytes freed. */
   clearCache(): Promise<number>
+  /** The icon packs, each with a few icons to preview. */
+  iconPacks(): Promise<IconPackCard[]>
+  /** Import a pack (the system's picker opens); `null` when nothing was picked. */
+  iconImport(how: "folder" | "zip" | "files", name: string | null, rights: boolean): Promise<IconPackCard | null>
+  iconRename(id: string, name: string): Promise<IconPackCard>
+  iconDelete(id: string): Promise<void>
+  /** Icons whose names match every word of `query` (all packs, or `pack`). */
+  iconSearch(query: string, pack?: string | null, limit?: number): Promise<IconRef[]>
+}
+
+/** One icon, with a picture to show (`url`). */
+export interface IconRef {
+  pack: string
+  name: string
+  url: string
+}
+
+export interface IconPackCard {
+  id: string
+  name: string
+  count: number
+  preview: IconRef[]
 }
 
 /** What the Settings window keeps (`crates/studcraft-core/src/user.rs`). */
@@ -879,5 +901,10 @@ export function connect(): Engine {
     pickFolder: (title, start) => invoke<string | null>("pick_folder", { title, start: start ?? null }),
     storage: () => invoke<{ settings: number; cache: number }>("storage"),
     clearCache: () => invoke<number>("clear_cache"),
+    iconPacks: () => invoke<IconPackCard[]>("icon_packs"),
+    iconImport: (how, name, rights) => invoke<IconPackCard | null>("icon_import", { how, name, rights }),
+    iconRename: (id, name) => invoke<IconPackCard>("icon_rename", { id, name }),
+    iconDelete: (id) => invoke("icon_delete", { id }),
+    iconSearch: (query, pack, limit) => invoke<IconRef[]>("icon_search", { query, pack: pack ?? null, limit: limit ?? null }),
   }
 }

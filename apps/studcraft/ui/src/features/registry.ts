@@ -10,6 +10,7 @@ import { designPanel } from "./design-panel"
 import { file } from "./file"
 import { gallery } from "./gallery"
 import { home } from "./home"
+import { iconPacks } from "./icon-packs"
 import { layers } from "./layers"
 import { measureRuns } from "./measure"
 import { roblox } from "./roblox"
@@ -36,4 +37,5 @@ export const registry: Feature[] = [
   textEdit,
   measureRuns,
   settings,
+  iconPacks,
 ]

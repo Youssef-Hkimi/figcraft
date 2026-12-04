@@ -16,7 +16,7 @@ const RULE_PREFIX: &str = "studcraft://rule/";
 
 /// A line for the server's instructions.
 pub const INSTRUCTIONS: &str = " StudCraft (Roblox GUI): before designing, read studcraft://skills and each skill or rule that \
-applies to `gui` (studcraft://skill/{name}, studcraft://rule/{name}); the studcraft.agent.instructions command has the build, check and export loop and the devices this project designs for (studcraft.project.devices): design only for those.";
+applies to `gui` (studcraft://skill/{name}, studcraft://rule/{name}); the studcraft.agent.instructions command has the build, check and export loop and the devices this project designs for (studcraft.project.devices): design only for those. For icons, use the person's icon packs (studcraft.icons.list, studcraft.icons.place), never emoji.";
 
 /// The list resource.
 pub fn resources() -> Vec<Value> {
