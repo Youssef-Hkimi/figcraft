@@ -13,6 +13,7 @@ import { home } from "./home"
 import { iconPacks } from "./icon-packs"
 import { layers } from "./layers"
 import { measureRuns } from "./measure"
+import { onboarding } from "./onboarding"
 import { roblox } from "./roblox"
 import { sendToStudio } from "./send-to-studio"
 import { style } from "./style"
@@ -38,4 +39,5 @@ export const registry: Feature[] = [
   measureRuns,
   settings,
   iconPacks,
+  onboarding,
 ]

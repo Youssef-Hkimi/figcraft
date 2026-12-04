@@ -714,6 +714,10 @@ export interface UserSettings {
   autosave: boolean
   sendMode: "review" | "auto"
   autoUpdate: boolean
+  /** The welcome tour was finished or skipped. */
+  onboardingDone: boolean
+  /** First-time tips already shown (`canvas`, `gallery`, `style`, `connections`). */
+  tipsSeen: string[]
 }
 
 /** One Actions palette row: `hint` is its shortcut. */

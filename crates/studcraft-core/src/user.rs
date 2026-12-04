@@ -50,6 +50,10 @@ pub struct UserSettings {
     pub send_mode: SendMode,
     /// Updates: install updates by themselves.
     pub auto_update: bool,
+    /// The welcome tour was finished or skipped.
+    pub onboarding_done: bool,
+    /// The first-time tips already shown (`canvas`, `gallery`, `style`, `connections`).
+    pub tips_seen: Vec<String>,
 }
 
 impl Default for UserSettings {
@@ -62,6 +66,8 @@ impl Default for UserSettings {
             autosave: false,
             send_mode: SendMode::Review,
             auto_update: true,
+            onboarding_done: false,
+            tips_seen: Vec::new(),
         }
     }
 }

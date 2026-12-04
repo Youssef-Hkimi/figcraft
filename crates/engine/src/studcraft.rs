@@ -15,6 +15,8 @@ use studcraft_skills::commands as skills;
 
 const PROJECT_DEVICES_PARAMS: &str = "{devices?: [pc|phone|console] (at least one)}  the Roblox devices this file designs for, kept in the file. Without devices: which they are. With devices: set them; the device tabs, the checks and the agent instructions follow → {devices: [{id, name}]}";
 
+const PROJECT_GAME_TYPE_PARAMS: &str = "{gameType? (a few words: simulator, obby, tycoon…; empty clears it)}  the kind of game this file is for, kept in it; agents match the style to it → {gameType: string|null}";
+
 const ICONS_LIST_PARAMS: &str = "{query? (words in the icon's name), pack? (a pack id), limit? (default 200)}  the icons of the person's icon packs this project uses (names only; studcraft.icons.get gives a file). Use real icons from here instead of emoji → {packs: [{id, name, count}], icons: [{pack, name}], more}";
 const ICONS_GET_PARAMS: &str = "{pack, name}  one icon's file → {pack, name, kind: svg|png, svg? (the SVG text), data (base64)}";
 const ICONS_PLACE_PARAMS: &str = "{pack, name, x?, y?, parent? (a frame), width?, height?}  put an icon on the page (SVG: an editable frame; PNG: an image layer) → what file.import returns";
@@ -33,6 +35,7 @@ pub fn specs() -> Vec<CommandSpec> {
         crate::spec!("studcraft.roblox.check", "Check frame on Roblox devices", check::CHECK_PARAMS, false, roblox_check),
         crate::spec!("studcraft.roblox.frame", "New Roblox device frame", FRAME_PARAMS, true, roblox_frame),
         crate::spec!("studcraft.project.devices", "Devices for this project", PROJECT_DEVICES_PARAMS, true, project_devices),
+        crate::spec!("studcraft.project.gameType", "Game type for this project", PROJECT_GAME_TYPE_PARAMS, true, project_game_type),
         crate::spec!("studcraft.project.iconPacks", "Icon packs for this project", PROJECT_ICON_PACKS_PARAMS, true, project_icon_packs),
         crate::spec!("studcraft.icons.list", "List icons", ICONS_LIST_PARAMS, false, icons_list),
         crate::spec!("studcraft.icons.get", "Get an icon", ICONS_GET_PARAMS, false, icons_get),
@@ -59,6 +62,13 @@ fn agent_instructions(s: &mut Session, p: &Value) -> Result<Value> {
     let mut out = skills::instructions(p).map_err(|e| crate::bad("studcraft.agent.instructions", e))?;
     // The open file's devices: the agent designs and checks only for those.
     if let Ok(doc) = s.doc() {
+        if let Some(kind) = doc.studcraft.get(GAME_TYPE_KEY)
+            && let Some(text) = out.get("text").and_then(Value::as_str)
+        {
+            out["text"] = json!(format!("{text}
+
+This project is for a {kind} game: match the look to it."));
+        }
         let on = devices_of(doc);
         let names = on.iter().map(|d| d.name).collect::<Vec<_>>().join(", ");
         out["devices"] = json!(on.iter().map(|d| d.id).collect::<Vec<_>>());
@@ -87,6 +97,26 @@ Icons: {count} icons in the person's icon packs ({names}). Use them instead of e
         }
     }
     Ok(out)
+}
+
+/// The key of the game type in the document's `studcraft` map.
+const GAME_TYPE_KEY: &str = "gameType";
+
+fn project_game_type(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "studcraft.project.gameType";
+    if let Some(v) = p.get("gameType") {
+        let given = v.as_str().ok_or_else(|| crate::bad(cmd, "gameType: a few words"))?;
+        let text: String = given.trim().chars().take(40).collect();
+        let next = (!text.is_empty()).then_some(text);
+        if s.doc()?.studcraft.get(GAME_TYPE_KEY) != next.as_ref() {
+            let doc = s.doc_mut()?;
+            match next {
+                Some(t) => doc.studcraft.insert(GAME_TYPE_KEY.into(), t),
+                None => doc.studcraft.remove(GAME_TYPE_KEY),
+            };
+        }
+    }
+    Ok(json!({ "gameType": s.doc()?.studcraft.get(GAME_TYPE_KEY) }))
 }
 
 /// The devices the file `doc` designs for (every device when it says nothing).
@@ -335,6 +365,10 @@ mod tests {
         let told = s.execute("studcraft.agent.instructions", &json!({})).expect("instructions");
         assert_eq!(told["devices"], json!(["pc", "console"]));
         assert!(told["text"].as_str().is_some_and(|t| t.contains("PC, Console")), "the agent reads which devices are on");
+        s.execute("studcraft.project.gameType", &json!({"gameType": " Tycoon "})).expect("game type");
+        let told = s.execute("studcraft.agent.instructions", &json!({})).expect("instructions");
+        assert!(told["text"].as_str().is_some_and(|t| t.contains("Tycoon game")));
+        s.execute("edit.undo", &json!({})).expect("undo the game type");
         assert!(s.execute("studcraft.project.devices", &json!({"devices": []})).is_err(), "at least one device stays on");
         assert!(s.execute("studcraft.project.devices", &json!({"devices": ["tablet"]})).is_err());
         s.execute("edit.undo", &json!({})).expect("undo the frame");
