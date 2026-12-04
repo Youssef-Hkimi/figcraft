@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/target/**)",
+      "Read(**/node_modules/**)",
+      "Read(**/ui/dist/**)",
+      "Read(**/src-tauri/gen/**)",
+      "Read(**/craft-fonts/**)",
+      "Read(//d/StudCraft/craft-fonts/**)",
+      "Read(**/ROADMAP.md)",
+      "Read(**/docs/roadmap.md)",
+      "Read(**/crates/ui-egui/locales/**)"
+    ]
+  }
+}

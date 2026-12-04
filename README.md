@@ -258,7 +258,7 @@ If you clone it after a first build, run `cargo clean -p figcraft-text` once so 
 
 For the web build, install [trunk](https://trunkrs.dev/) and run `cargo xtask wasm`.
 
-New contributors and AI agents: start with [`AGENTS.md`](AGENTS.md), then [`docs/`](docs/).
+New contributors and AI agents: start with [`CLAUDE.md`](CLAUDE.md) and [`STUDCRAFT.md`](STUDCRAFT.md), then [`docs/`](docs/). FigCraft's original agent guide is [`docs/figcraft-agent-guide.md`](docs/figcraft-agent-guide.md).
 
 The [latest GitHub release](https://github.com/storytold/figcraft/releases/latest) includes macOS
 (universal, signed and notarized), Windows (x64 and ARM64), Linux (AppImage, Debian, RPM, Flatpak, Arch
