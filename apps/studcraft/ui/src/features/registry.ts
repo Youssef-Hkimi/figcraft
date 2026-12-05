@@ -3,6 +3,7 @@
 
 import type { Feature } from "@/app/feature"
 import { settings } from "./settings"
+import { account } from "./account"
 import { canvas } from "./canvas"
 import { connections } from "./connections"
 import { contextMenu } from "./context-menu"
@@ -38,6 +39,7 @@ export const registry: Feature[] = [
   textEdit,
   measureRuns,
   settings,
+  account,
   iconPacks,
   onboarding,
 ]

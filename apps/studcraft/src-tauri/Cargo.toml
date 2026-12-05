@@ -33,4 +33,10 @@ chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 # Icon packs: reading imported zips (the engine's own zip version) and showing icons as data URLs.
 zip = { version = "=9.8.2", default-features = false, features = ["deflate-flate2"] }
 base64 = "0.22"
+# Google sign-in (auth.rs): Supabase's REST calls, the PKCE code and the saved session.
+ureq = { version = "3.5", features = ["json"] }
+sha2 = "0.10"
+getrandom = "0.3"
+# The saved session lives in Windows Credential Manager, never in a plain file.
+keyring = { version = "3.6", features = ["windows-native"] }
 

@@ -1,5 +1,6 @@
-// The welcome tour: Welcome, Highlights, Connect your agent, Create your first project. Every step
-// can be skipped; finishing or skipping marks it done in the settings (Help ▸ Replay the tour).
+// The welcome tour: Welcome, Sign in (when sign-in is built in), Highlights, Connect your agent,
+// Create your first project. Every step but Sign in can be skipped (skipping the tour still leads
+// to the sign-in screen); finishing or skipping marks it done in the settings (Help ▸ Replay the tour).
 
 import { useEffect, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
@@ -31,13 +32,18 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { spring } from "@/lib/motion"
 import { cn } from "@/lib/utils"
+import { SignIn } from "@/features/account/SignIn"
+import { useAuth } from "@/features/account/auth"
 
-// The steps, in order. The Google sign-in step goes right after "welcome" (accounts step, later).
-const STEPS = ["welcome", "highlights", "agent", "project"] as const
-type Step = (typeof STEPS)[number]
+// The steps, in order; "signin" only when sign-in is built into this copy.
+const ALL = ["welcome", "signin", "highlights", "agent", "project"] as const
+type Step = (typeof ALL)[number]
 
 export function Tour({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<Step>("welcome")
+  const auth = useAuth()
+  const STEPS = ALL.filter((s) => s !== "signin" || auth?.configured === true)
+  const signedIn = !!auth?.account
   const index = STEPS.indexOf(step)
   const next = () => setStep(STEPS[Math.min(index + 1, STEPS.length - 1)])
   const back = () => setStep(STEPS[Math.max(index - 1, 0)])
@@ -71,6 +77,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={step} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={spring}>
               {step === "welcome" && <Welcome onStart={next} />}
+              {step === "signin" && (signedIn ? <SignedIn email={auth?.account?.email ?? ""} /> : <SignIn />)}
               {step === "highlights" && <Highlights />}
               {step === "agent" && <ConnectAgent />}
               {step === "project" && <FirstProject onDone={finish} />}
@@ -82,7 +89,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
                 <ArrowLeft />
                 Back
               </Button>
-              {step !== "project" ? (
+              {step === "signin" && !signedIn ? null : step !== "project" ? (
                 <Button onClick={next}>
                   {step === "agent" ? "Next" : "Continue"}
                   <ArrowRight />
@@ -102,6 +109,16 @@ export function Tour({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </motion.div>
+  )
+}
+
+function SignedIn({ email }: { email: string }) {
+  return (
+    <div className="flex flex-col items-center py-6 text-center">
+      <CheckCircle2 className="size-12 text-primary" />
+      <h1 className="mt-5 text-2xl font-semibold tracking-tight">You're signed in</h1>
+      <p className="mt-2 text-[15px] text-muted-foreground">{email}</p>
+    </div>
   )
 }
 

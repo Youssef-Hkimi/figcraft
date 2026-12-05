@@ -1,6 +1,8 @@
-# Plan: Google sign-in (Part 6), waiting for the owner's yes
+# Plan: Google sign-in (Part 6)
 
-Nothing online is created until the owner says yes. Checked 2026-12-05 on supabase.com.
+Approved by the owner 2026-12-05. Built: app `src-tauri/src/auth.rs`, `ui/src/features/account/`,
+SQL `docs/supabase-setup.sql`. Off until `apps/studcraft/.env.local` has the two values below.
+The owner creates the online accounts; Claude creates none. Checked 2026-12-05 on supabase.com.
 
 ## The choice: Supabase Auth
 - A ready-made sign-in service with Google built in, a Postgres database for the user list, and a

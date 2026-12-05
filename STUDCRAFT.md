@@ -96,6 +96,7 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 | Canvas | `canvas` | `canvas` | `tick` (`pointer`, `key`, `mods`, `pan`, `zoom`, `fit`, `resize`, `labels`); bridge `overlay.rs` | bridge `canvas.rs`, `interactions.rs`, `previews.rs` |
 | Gallery | `gallery` | `gallery` | `gallery`, `thumbnail` (`src/app/cards.ts`), `reveal`; bridge `library.rs` | bridge `studcraft.rs`; app `library.rs` |
 | Style | `style` | `style` | `styles`, `style_description`, `style_save`; bridge `library.rs` | bridge `studcraft.rs`; app `library.rs` |
+| Account (Google sign-in) | `account` | Settings → Account, sign-in screen, tour step | `auth_status`, `auth_sign_in`, `auth_cancel`, `auth_set_news`, `auth_sign_out`, `auth_delete_account`; service address and key from `.env.local` at build time (`build.rs`); SQL `docs/supabase-setup.sql` | app `auth.rs` |
 | Connections | `connections` | `connections` | `agents_status`, `agents_set`, `agent_apps`, `agent_setup`, `agent_remove`, `agent_test` (Claude desktop app and Cursor by their JSON settings file; Claude Code, incl. the Claude app's built-in copy, and Codex by their own `mcp add`; settings backed up first), `agents_test`, `open_folder`, `skill_set_enabled`, `studcraft.skills.*`; logos `components/brand-logo.tsx` (Iconify `logos`, CC0) | app `agents.rs` (`TEST_AGENT` not counted), `connect.rs`, `control.rs`; `studcraft-skills` (`with_field`) |
 | File | `file` | `file` | `open_path`, `open_bytes`, `open_dialog`, `import_dialog`, `save`, `save_as_dialog`, `quit`, `doc.list` (`src/app/files.ts`); `.studcraft` files (`studcraft_core::format`) | bridge `shell.rs`, `branding.rs`; app `prefs.rs` |
 | View and Edit | `view-mode` | `viewMode` | `tick` (`view`); bridge `view_mode.rs` | bridge `studcraft.rs` |
@@ -153,11 +154,13 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 ## Current step
 **UI fixes pack** (branch `ui-fixes`, from `app-experience-a`; neither merged): standing rules, light
 theme and size tokens, StudCraft-only About, canvas fit on open, real agent setup (Claude desktop
-app included) are done. Waiting on the owner: a Central Icons licence key (all icons already go
-through `ui/src/components/icons.ts`), and a yes to `docs/plan-google-sign-in.md` (Part 6).
+app included) are done. Google sign-in (Part 6) is built (`features/account`, app `auth.rs`) and
+tested up to the service; it switches on once `apps/studcraft/.env.local` has the Supabase address
+and publishable key. Waiting on the owner: the Supabase and Google setup (steps in
+`docs/plan-google-sign-in.md`) and a Central Icons licence key (icons go through
+`ui/src/components/icons.ts`).
 
 ## Progress log (last 10; full log in [`docs/progress-archive.md`](docs/progress-archive.md))
-- 2026-12-04: step 3: FigCraft's canvas overlay rules ported (`overlay.rs`), modifiers, edge pan; 8 bridge tests.
 - 2026-12-04: step 4: toolbar, Actions palette, canvas keys (`toolbar.rs`, `actions.rs`, `keys.rs`); 17 bridge tests.
 - 2026-12-04: step 5: Design panel (`design/`, `features/design-panel`); 39 bridge tests; field fixes (`useDraft`).
 - 2026-12-04: step 6: right-click menu and clipboard; 11 bridge tests; tall menus now fit.
@@ -167,3 +170,4 @@ through `ui/src/components/icons.ts`), and a yes to `docs/plan-google-sign-in.md
 - 2026-12-04: token cut: short `CLAUDE.md`, FigCraft's guide to `docs/`, Feature map, `docs/how-to-change.md`.
 - 2026-12-04: app experience Part A: `.studcraft` files with a header, StudCraft wording for engine text, About page with open-source licenses, Import dialog.
 - 2026-12-05: UI fixes: standing rules; no simulated pages; icons in one module, colour brand logos; light theme and sizes from tokens; About StudCraft only; fit on open (`studcraft.view.fitOpened`); real agent setup and tests.
+- 2026-12-05: Google sign-in built (Supabase, PKCE loopback, Credential Manager, Settings → Account); off until `.env.local` has the keys.

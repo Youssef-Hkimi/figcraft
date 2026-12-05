@@ -29,7 +29,15 @@ export interface Feature {
   /** A block in the sidebar below the page entries. */
   sidebar?: { order: number; element: ComponentType }
   /** A section of the Settings window (left menu entry and its content). */
-  settingsSection?: { id: string; label: string; icon: LucideIcon; order: number; element: ComponentType }
+  settingsSection?: {
+    id: string
+    label: string
+    icon: LucideIcon
+    order: number
+    element: ComponentType
+    /** Whether the section is listed right now (Account: only when sign-in is built in). */
+    shown?: () => boolean
+  }
   /** Mounted once for the app's whole life: dialogs, shortcuts, the engine's requests. */
   root?: ComponentType
 }

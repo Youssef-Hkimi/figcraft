@@ -841,6 +841,39 @@ export function ping(): Promise<string> {
   return invoke<string>("ping")
 }
 
+/** The signed-in person (Google sign-in; `src-tauri/src/auth.rs`). */
+export interface Account {
+  id: string
+  email: string
+  name: string | null
+  picture: string | null
+  /** When the account was made (ISO 8601). */
+  createdAt: string
+  /** "Send me StudCraft news and updates". */
+  news: boolean
+}
+
+export interface AuthState {
+  /** Sign-in is built into this copy (without it, nothing about accounts is shown). */
+  configured: boolean
+  account: Account | null
+  /** The account is the saved copy: the sign-in service couldn't be reached. */
+  offline: boolean
+  /** The saved session was no longer valid: sign in again. */
+  ended: boolean
+}
+
+/** Sign-in: these don't need an open file, so they sit outside the engine. */
+export const auth = {
+  status: () => invoke<AuthState>("auth_status"),
+  /** Opens the browser and waits (up to 5 minutes) for Google sign-in to come back. */
+  signIn: (news: boolean) => invoke<Account>("auth_sign_in", { news }),
+  cancel: () => invoke<void>("auth_cancel"),
+  setNews: (news: boolean) => invoke<Account>("auth_set_news", { news }),
+  signOut: () => invoke<void>("auth_sign_out"),
+  deleteAccount: () => invoke<void>("auth_delete_account"),
+}
+
 /** How the app was started: to measure by itself, and on which file. */
 export interface Startup {
   measure: boolean

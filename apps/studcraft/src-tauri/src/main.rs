@@ -9,6 +9,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod agents;
+mod auth;
 mod clipboard;
 mod connect;
 mod control;
@@ -166,7 +167,13 @@ fn main() {
             home::file_duplicate,
             home::file_show,
             home::open_template,
-            links::open_link
+            links::open_link,
+            auth::auth_status,
+            auth::auth_sign_in,
+            auth::auth_cancel,
+            auth::auth_set_news,
+            auth::auth_sign_out,
+            auth::auth_delete_account
         ])
         .run(tauri::generate_context!());
     if let Err(e) = built {
