@@ -22,7 +22,19 @@ fn plugins_folder() -> Option<PathBuf> {
     if let Some(d) = std::env::var_os("STUDCRAFT_STUDIO_PLUGINS").filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(d));
     }
+    studio_plugins()
+}
+
+/// Roblox Studio's own plugins folder on Windows: `%LOCALAPPDATA%\Roblox\Plugins`.
+#[cfg(not(target_os = "macos"))]
+fn studio_plugins() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA").filter(|d| !d.is_empty()).map(|d| PathBuf::from(d).join("Roblox").join("Plugins"))
+}
+
+/// macOS only: Roblox Studio on a Mac reads plugins from `~/Documents/Roblox/Plugins`.
+#[cfg(target_os = "macos")]
+fn studio_plugins() -> Option<PathBuf> {
+    std::env::var_os("HOME").filter(|d| !d.is_empty()).map(|d| PathBuf::from(d).join("Documents").join("Roblox").join("Plugins"))
 }
 
 /// The Roblox section's report for the selection's screen.
