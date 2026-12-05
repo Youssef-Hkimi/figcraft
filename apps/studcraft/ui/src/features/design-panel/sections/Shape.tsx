@@ -3,7 +3,7 @@
 // What shows is the bridge's (`design/shape.rs`); the fields are number fields (`shape.<key>`),
 // whose limits and units the bridge applies.
 
-import { ChartPie, CircleDot, RotateCw, Star, Triangle, type LucideIcon } from "lucide-react"
+import { ChartPie, CircleDot, RotateCw, Star, Triangle, type LucideIcon } from "@/components/icons"
 
 import type { Design } from "@/bridge"
 import type { Bound } from "@/design-model/appearance"

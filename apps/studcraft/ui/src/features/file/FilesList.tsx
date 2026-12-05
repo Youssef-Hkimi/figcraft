@@ -3,7 +3,7 @@
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
-import { ChevronRight, File, FileX, Search, X } from "lucide-react"
+import { ChevronRight, File, FileX, Search, X } from "@/components/icons"
 
 import {
   SidebarGroup,

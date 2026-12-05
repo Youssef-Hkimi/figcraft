@@ -28,7 +28,7 @@ import {
   Type,
   Video,
   type LucideIcon,
-} from "lucide-react"
+} from "@/components/icons"
 
 const ICONS: Record<string, LucideIcon> = {
   frame: Frame,

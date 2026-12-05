@@ -6,7 +6,7 @@
 // `grids.<index>.<field>` number fields), adding, removing and moving are engine commands.
 
 import { useState, type DragEvent, type ReactNode } from "react"
-import { Eye, EyeOff, Grid3x3, Grip, LinkOff, Minus, Plus } from "lucide-react"
+import { Eye, EyeOff, Grid3x3, Grip, LinkOff, Minus, Plus } from "@/components/icons"
 
 import type { Design } from "@/bridge"
 import type { Grid, GridAlign, Grids as G } from "@/design-model/grids"

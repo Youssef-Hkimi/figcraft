@@ -23,7 +23,7 @@ import {
   Scan,
   TextWrap,
   type LucideIcon,
-} from "lucide-react"
+} from "@/components/icons"
 
 import type { Auto, MainAlign, Sizing, Track } from "@/design-model/layout"
 import { cn } from "@/lib/utils"

@@ -5,7 +5,7 @@
 // alignment, scale and spacing (`pattern_controls`). Edits go back through `onEdit`.
 
 import { useEffect, useRef, useState, type CSSProperties } from "react"
-import { Blend, ChevronDown, Grid2x2, Image, MoveHorizontal, MoveVertical, RotateCw, Scaling, X } from "lucide-react"
+import { Blend, ChevronDown, Grid2x2, Image, MoveHorizontal, MoveVertical, RotateCw, Scaling, X } from "@/components/icons"
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { ImageInfo, ImageView, PaintEdit, PaintKind, PaintView, PatternView, Phase, Picker } from "@/design-model/paints"

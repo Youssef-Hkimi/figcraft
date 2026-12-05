@@ -4,7 +4,7 @@
 // section is a component in `sections/`.
 
 import { useEffect, useState } from "react"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown } from "@/components/icons"
 
 import {
   DropdownMenu,

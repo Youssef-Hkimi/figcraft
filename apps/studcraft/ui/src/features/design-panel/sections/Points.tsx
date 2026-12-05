@@ -14,7 +14,7 @@ import {
   AlignStartVertical,
   Spline,
   SquareRoundCorner,
-} from "lucide-react"
+} from "@/components/icons"
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Design } from "@/bridge"

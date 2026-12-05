@@ -1,6 +1,6 @@
 // Gallery: the open file's screens and components.
 
-import { Images } from "lucide-react"
+import { Images } from "@/components/icons"
 
 import type { Feature } from "@/app/feature"
 import { GalleryPage } from "./GalleryPage"

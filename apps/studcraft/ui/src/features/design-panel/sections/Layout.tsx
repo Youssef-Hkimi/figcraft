@@ -6,7 +6,7 @@
 // and its number fields (`layout.<key>`).
 
 import { useState } from "react"
-import { AlignHorizontalDistributeCenter, AlignVerticalSpaceAround, Minus, Plus, RotateCcw } from "lucide-react"
+import { AlignHorizontalDistributeCenter, AlignVerticalSpaceAround, Minus, Plus, RotateCcw } from "@/components/icons"
 
 import type { Design } from "@/bridge"
 import type { Cell, CellAlign, Spacing } from "@/design-model/layout"

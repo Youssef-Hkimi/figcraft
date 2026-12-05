@@ -8,7 +8,7 @@
 // `slots` names the paints and goes back with every edit.
 
 import { useEffect, useRef, useState } from "react"
-import { Grip, LinkOff, SquareMousePointer } from "lucide-react"
+import { Grip, LinkOff, SquareMousePointer } from "@/components/icons"
 
 import type { Design } from "@/bridge"
 import type { PaintEdit, Phase, Picker, StyleRow } from "@/design-model/paints"

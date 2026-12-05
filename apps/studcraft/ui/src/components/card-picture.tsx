@@ -1,6 +1,6 @@
 // A picture of a screen or component, made by the engine (`app/cards.ts`), in a 16:10 box.
 
-import { Image as ImageIcon } from "lucide-react"
+import { Image as ImageIcon } from "@/components/icons"
 
 import type { Card } from "@/bridge"
 import { useThumbnail } from "@/app/cards"

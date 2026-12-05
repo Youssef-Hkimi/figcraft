@@ -1,6 +1,6 @@
 // The top bar's Save button (Ctrl+S): FigCraft's `file.save`, or Save as for a file never saved.
 
-import { Save } from "lucide-react"
+import { Save } from "@/components/icons"
 
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"

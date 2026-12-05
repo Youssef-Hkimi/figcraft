@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react"
 import { ContextMenu } from "@base-ui/react/context-menu"
-import { Crop, Grip, LinkOff, Minus, Eye, EyeOff, Plus } from "lucide-react"
+import { Crop, Grip, LinkOff, Minus, Eye, EyeOff, Plus } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { Design } from "@/bridge"

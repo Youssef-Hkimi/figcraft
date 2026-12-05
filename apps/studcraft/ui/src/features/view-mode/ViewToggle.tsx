@@ -2,7 +2,7 @@
 // (`view_mode.rs`, FigCraft's own read-only gate): selecting, inspecting and exporting still work,
 // and agents work in either. Edit is the default; no key, as E is the Ellipse tool.
 
-import { Eye, Pencil } from "lucide-react"
+import { Eye, Pencil } from "@/components/icons"
 
 import { loop, useApp } from "@/app/store"
 import { cn } from "@/lib/utils"

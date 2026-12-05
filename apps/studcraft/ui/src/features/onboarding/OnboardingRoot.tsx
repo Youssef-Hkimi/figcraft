@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react"
 import { useLocation } from "react-router-dom"
 import { AnimatePresence, motion } from "motion/react"
-import { Lightbulb, X } from "lucide-react"
+import { Lightbulb, X } from "@/components/icons"
 
 import { setSettings, getSettings, useSettings } from "@/app/settings"
 import { Button } from "@/components/ui/button"

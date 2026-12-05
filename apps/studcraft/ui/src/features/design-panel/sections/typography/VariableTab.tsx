@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Slider } from "@base-ui/react/slider"
-import { ChevronDown, Check as CheckIcon } from "lucide-react"
+import { ChevronDown, Check as CheckIcon } from "@/components/icons"
 
 import type { AxisRow, VariableFace } from "@/design-model/typography"
 import { act, fmt, run, Tip } from "../../fields"

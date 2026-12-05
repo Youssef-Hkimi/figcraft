@@ -1,7 +1,7 @@
 // When a part of the interface fails, say so and offer a reload, never a blank window.
 
 import { Component, type ReactNode } from "react"
-import { RotateCcw, TriangleAlert } from "lucide-react"
+import { RotateCcw, TriangleAlert } from "@/components/icons"
 
 import { Button } from "@/components/ui/button"
 

@@ -2,7 +2,7 @@
 // (design panel), FigCraft's canvas between them. With no file open, a way to start one.
 
 import { useEffect } from "react"
-import { FolderOpen, Frame, Plus } from "lucide-react"
+import { FolderOpen, Frame, Plus } from "@/components/icons"
 
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"

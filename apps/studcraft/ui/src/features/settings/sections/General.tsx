@@ -1,6 +1,6 @@
 // General: open with Windows, and the theme.
 
-import { Monitor, Moon, Sun } from "lucide-react"
+import { Monitor, Moon, Sun } from "@/components/icons"
 
 import type { UserSettings } from "@/bridge"
 import { setSettings, useSettings } from "@/app/settings"

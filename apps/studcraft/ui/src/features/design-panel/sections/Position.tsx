@@ -15,7 +15,7 @@ import {
   FlipVertical2,
   Pin,
   RotateCw,
-} from "lucide-react"
+} from "@/components/icons"
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Position as P } from "@/bridge"

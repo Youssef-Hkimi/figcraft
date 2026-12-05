@@ -2,7 +2,7 @@
 // person's word that they have the rights to the icons (required).
 
 import { useState } from "react"
-import { FileArchive, Files, FolderOpen, Loader2 } from "lucide-react"
+import { FileArchive, Files, FolderOpen, Loader2 } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { IconPackCard } from "@/bridge"

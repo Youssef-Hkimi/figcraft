@@ -2,7 +2,7 @@
 // `checkbox`, `segmented`, and `layout_panel.rs` `add_slot`), on the panel's grid and shadcn tokens.
 
 import type { ReactElement, ReactNode } from "react"
-import { Check, ChevronDown, Plus, type LucideIcon } from "lucide-react"
+import { Check, ChevronDown, Plus, type LucideIcon } from "@/components/icons"
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"

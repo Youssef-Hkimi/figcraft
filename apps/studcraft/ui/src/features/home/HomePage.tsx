@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { ArrowRight, Bot, ChevronDown, File, FilePlus2, FolderOpen, Frame, Plus, ScrollText, Search, Sparkles, X } from "lucide-react"
+import { ArrowRight, Bot, ChevronDown, File, FilePlus2, FolderOpen, Frame, Plus, ScrollText, Search, Sparkles, X } from "@/components/icons"
 
 import { examples, type Example, type RecentCard } from "@/bridge"
 import { BrandMark } from "@/components/brand-mark"

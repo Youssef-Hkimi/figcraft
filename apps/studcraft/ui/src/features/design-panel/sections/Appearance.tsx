@@ -18,7 +18,7 @@ import {
   Variable,
   type LucideIcon,
   type LucideProps,
-} from "lucide-react"
+} from "@/components/icons"
 
 import {
   DropdownMenu,

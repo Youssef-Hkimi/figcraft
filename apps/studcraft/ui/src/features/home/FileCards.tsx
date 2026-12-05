@@ -3,7 +3,7 @@
 // remove from recent. Templates use the same card and open as new, unsaved files.
 
 import { useEffect, useState, type ReactNode } from "react"
-import { Copy, ExternalLink, FileX, FolderOpen, ImageOff, MoreHorizontal, Pencil, Pin, PinOff, Sparkles, X } from "lucide-react"
+import { Copy, ExternalLink, FileX, FolderOpen, ImageOff, MoreHorizontal, Pencil, Pin, PinOff, Sparkles, X } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { Example, RecentCard } from "@/bridge"

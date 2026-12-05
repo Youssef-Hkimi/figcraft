@@ -5,7 +5,7 @@
 
 import { useEffect, useEffectEvent, useState, type ReactElement } from "react"
 import { Popover } from "@base-ui/react/popover"
-import { Plus, X } from "lucide-react"
+import { Plus, X } from "@/components/icons"
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { StyleRow } from "@/design-model/paints"

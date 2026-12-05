@@ -3,7 +3,7 @@
 // layer; then what the export can't convert exactly.
 
 import { useEffect, useState } from "react"
-import { ChevronDown, ChevronRight } from "lucide-react"
+import { ChevronDown, ChevronRight } from "@/components/icons"
 
 import type { RobloxReport } from "@/bridge"
 import { StatusDot } from "@/components/status-dot"

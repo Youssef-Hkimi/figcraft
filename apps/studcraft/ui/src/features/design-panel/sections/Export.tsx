@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Popover } from "@base-ui/react/popover"
-import { Check, ChevronDown, ChevronRight, Ellipsis, Minus, Plus } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, Ellipsis, Minus, Plus } from "@/components/icons"
 import { toast } from "sonner"
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"

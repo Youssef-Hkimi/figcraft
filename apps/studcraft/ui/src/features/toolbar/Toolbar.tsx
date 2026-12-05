@@ -5,7 +5,7 @@
 // (`toolbar.rs`); this draws it and sends the picks back.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from "react"
-import { Check, ChevronDown, Eye, MessageCircle, Zap, type LucideIcon } from "lucide-react"
+import { Check, ChevronDown, Eye, MessageCircle, Zap, type LucideIcon } from "@/components/icons"
 import { toast } from "sonner"
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"

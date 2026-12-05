@@ -3,7 +3,7 @@
 // right-click menu.
 
 import { useEffect, useState } from "react"
-import { ChevronRight, Plus } from "lucide-react"
+import { ChevronRight, Plus } from "@/components/icons"
 
 import type { PageEntry } from "@/bridge"
 import { Button } from "@/components/ui/button"

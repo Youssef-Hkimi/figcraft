@@ -1,7 +1,7 @@
 // Files and storage: where exports go, the agents' folder, autosave, storage used and Clear cache.
 
 import { useCallback, useEffect, useState } from "react"
-import { FolderOpen, Loader2, RotateCcw, Trash2 } from "lucide-react"
+import { FolderOpen, Loader2, RotateCcw, Trash2 } from "@/components/icons"
 import { toast } from "sonner"
 
 import { getState } from "@/app/store"

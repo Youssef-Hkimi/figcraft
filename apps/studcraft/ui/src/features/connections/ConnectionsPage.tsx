@@ -5,8 +5,7 @@
 
 import { useEffect, useState, type ReactNode } from "react"
 import { AnimatePresence, motion } from "motion/react"
-import { Icon, addCollection, iconLoaded } from "@iconify/react"
-import { Bot, Check, ChevronDown, Copy, FolderOpen, Loader2, Plug, RefreshCw, ScrollText, Terminal, TriangleAlert } from "lucide-react"
+import { Check, ChevronDown, Copy, FolderOpen, Loader2, Plug, RefreshCw, ScrollText, Terminal, TriangleAlert } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { AgentApp, AgentsStatus, SkillItem } from "@/bridge"
@@ -19,9 +18,7 @@ import { ago, copyInstructions, copyText, useAgentsStatus } from "@/app/agents"
 import { getState } from "@/app/store"
 import { spring } from "@/lib/motion"
 import { cn } from "@/lib/utils"
-import { AGENT_LOGOS } from "./logos"
-
-addCollection(AGENT_LOGOS)
+import { BrandLogo } from "@/components/brand-logo"
 
 const engine = () => getState().engine
 
@@ -36,21 +33,21 @@ async function attempt<T>(f: () => Promise<T> | undefined, ok?: (v: T) => void):
   }
 }
 
-const LOGOS: Record<string, string> = { claude: "simple-icons:claude", codex: "simple-icons:openai", cursor: "simple-icons:cursor" }
 const ABOUT: Record<string, string> = {
   claude: "Anthropic's coding agent, in a terminal or the Claude app",
   codex: "OpenAI's coding agent",
   cursor: "The AI code editor",
 }
 
-/** The app's logo from Iconify, or a neutral icon when it isn't there. */
+/** The app's logo, or a neutral icon for "Other". */
 function Logo({ id }: { id: string }) {
-  const name = LOGOS[id]
-  return (
-    <span className="grid size-12 shrink-0 place-items-center rounded-2xl border bg-background">
-      {name && iconLoaded(name) ? <Icon icon={name} className="size-6" aria-hidden /> : id === "other" ? <Terminal className="size-6" /> : <Bot className="size-6" />}
-    </span>
-  )
+  if (id === "other")
+    return (
+      <span className="grid size-12 shrink-0 place-items-center rounded-2xl border bg-background">
+        <Terminal className="size-6" />
+      </span>
+    )
+  return <BrandLogo id={id} size="lg" />
 }
 
 function Section({ title, text, action, children }: { title: string; text?: string; action?: ReactNode; children: ReactNode }) {

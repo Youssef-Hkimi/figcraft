@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "react"
 import { Popover } from "@base-ui/react/popover"
-import { Ellipsis } from "lucide-react"
+import { Ellipsis } from "@/components/icons"
 
 import type { FaceInfo, TypeSettings as S, Typography } from "@/design-model/typography"
 import { cn } from "@/lib/utils"

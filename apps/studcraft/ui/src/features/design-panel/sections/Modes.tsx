@@ -4,7 +4,7 @@
 // collections follow under its name. What shows is the bridge's (`design/modes.rs`); a pick is
 // `act("modes", "set")`, which routes it as FigCraft's `set_variable_mode` does.
 
-import { ChevronDown } from "lucide-react"
+import { ChevronDown } from "@/components/icons"
 
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Design } from "@/bridge"

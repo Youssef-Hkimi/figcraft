@@ -3,7 +3,7 @@
 // screen (the bridge's `roblox/`: its whole screen, the edges the game covers, the phone's
 // thumbstick and jump button, the layers with problems). Drawn only; the canvas keeps the pointer.
 
-import { Gamepad2, Monitor, Smartphone } from "lucide-react"
+import { Gamepad2, Monitor, Smartphone } from "@/components/icons"
 
 import type { Box, DeviceId, DeviceMarks, DeviceTabs as Tabs } from "@/bridge"
 import { StatusDot } from "@/components/status-dot"

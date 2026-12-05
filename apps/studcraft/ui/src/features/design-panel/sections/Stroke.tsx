@@ -6,7 +6,7 @@
 // (`design/stroke.rs`); edits go through `../fields` (`run`, `setProps`, `act("stroke", …)`).
 
 import { useState } from "react"
-import { ChevronDown, Ellipsis, FlipHorizontal2, Menu, MoveHorizontal, RotateCw, Scaling, Scan } from "lucide-react"
+import { ChevronDown, Ellipsis, FlipHorizontal2, Menu, MoveHorizontal, RotateCw, Scaling, Scan } from "@/components/icons"
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Design } from "@/bridge"

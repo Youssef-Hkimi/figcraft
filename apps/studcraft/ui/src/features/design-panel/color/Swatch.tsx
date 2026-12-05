@@ -3,7 +3,7 @@
 // The CSS comes from the bridge (`PaintView.swatch`, `ColorView.css`).
 
 import type { CSSProperties } from "react"
-import { Grid2x2, Image } from "lucide-react"
+import { Grid2x2, Image } from "@/components/icons"
 
 import type { ColorView, PaintView } from "@/design-model/paints"
 import { cn } from "@/lib/utils"

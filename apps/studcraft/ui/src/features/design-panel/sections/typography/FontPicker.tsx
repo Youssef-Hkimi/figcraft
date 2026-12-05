@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Popover } from "@base-ui/react/popover"
-import { Check, ChevronDown } from "lucide-react"
+import { Check, ChevronDown } from "@/components/icons"
 
 import type { FontPreview, PickRow } from "@/design-model/typography"
 import { cn } from "@/lib/utils"

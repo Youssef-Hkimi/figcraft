@@ -5,7 +5,7 @@
 // as on the canvas.
 
 import { createElement, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
-import { ChevronRight, Eye, EyeOff, Layers, Lock, LockOpen, Search } from "lucide-react"
+import { ChevronRight, Eye, EyeOff, Layers, Lock, LockOpen, Search } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { LayerRow } from "@/bridge"

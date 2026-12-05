@@ -5,7 +5,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { Popover } from "@base-ui/react/popover"
-import { X } from "lucide-react"
+import { X } from "@/components/icons"
 
 import type { PaintEdit, PaintView, Phase, Picker } from "@/design-model/paints"
 import { Tip } from "../fields"

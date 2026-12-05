@@ -3,7 +3,7 @@
 // are told to design only for the devices that are on. At least one stays on.
 
 import { useCallback, useEffect, useState } from "react"
-import { Gamepad2, Monitor, Settings2, Smartphone } from "lucide-react"
+import { Gamepad2, Monitor, Settings2, Smartphone } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { DeviceId } from "@/bridge"

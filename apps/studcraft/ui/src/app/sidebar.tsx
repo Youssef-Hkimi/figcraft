@@ -2,7 +2,7 @@
 // Gallery, Style), what features add below them (the Files list) and the app's pages at the foot.
 
 import { Link, useLocation } from "react-router-dom"
-import { FolderOpen, Plus } from "lucide-react"
+import { FolderOpen, Plus } from "@/components/icons"
 
 import { BrandMark } from "@/components/brand-mark"
 import { Badge } from "@/components/ui/badge"

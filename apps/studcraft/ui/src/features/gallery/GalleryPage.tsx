@@ -3,7 +3,7 @@
 // a screen to Studio, export a picture, or copy its name for an agent.
 
 import { useMemo, useState } from "react"
-import { Component, Copy, Frame, Images, MoreHorizontal, Search, Send, SquareArrowOutUpRight, Image as ImageIcon } from "lucide-react"
+import { Component, Copy, Frame, Images, MoreHorizontal, Search, Send, SquareArrowOutUpRight, Image as ImageIcon } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { Card } from "@/bridge"

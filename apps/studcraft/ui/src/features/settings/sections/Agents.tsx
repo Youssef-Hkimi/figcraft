@@ -1,6 +1,6 @@
 // Agents: a way to Connections, and what Send to Studio does with a finished screen.
 
-import { ArrowRight, Bot } from "lucide-react"
+import { ArrowRight, Bot } from "@/components/icons"
 
 import type { UserSettings } from "@/bridge"
 import { go } from "@/app/nav"

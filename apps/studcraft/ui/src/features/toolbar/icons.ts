@@ -29,7 +29,7 @@ import {
   Type,
   Workflow,
   type LucideIcon,
-} from "lucide-react"
+} from "@/components/icons"
 
 const TOOLS: Record<string, LucideIcon> = {
   move: MousePointer2,

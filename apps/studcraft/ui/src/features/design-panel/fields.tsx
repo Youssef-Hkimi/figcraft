@@ -5,7 +5,7 @@
 // dragged, as FigCraft's do; the maths happens in the bridge (`design/field.rs`).
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { ChevronDown, type LucideIcon } from "lucide-react"
+import { ChevronDown, type LucideIcon } from "@/components/icons"
 import { toast } from "sonner"
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"

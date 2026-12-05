@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { AnimatePresence, motion } from "motion/react"
-import { HardDrive, Info, Bot, SlidersHorizontal, type LucideIcon } from "lucide-react"
+import { HardDrive, Info, Bot, SlidersHorizontal, type LucideIcon } from "@/components/icons"
 import type { ComponentType } from "react"
 
 import { settingsSections } from "@/app/features"

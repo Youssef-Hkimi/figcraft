@@ -4,7 +4,7 @@
 // (`design/section_node.rs`); edits are engine commands, Resolve is `act("section_node", "resolve")`.
 
 import { useState } from "react"
-import { Check, ChevronDown, Code } from "lucide-react"
+import { Check, ChevronDown, Code } from "@/components/icons"
 
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Design } from "@/bridge"

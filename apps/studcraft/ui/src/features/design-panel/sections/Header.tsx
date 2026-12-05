@@ -24,7 +24,7 @@ import {
   SquaresSubtract,
   SquaresUnite,
   type LucideIcon,
-} from "lucide-react"
+} from "@/components/icons"
 
 import {
   DropdownMenu,

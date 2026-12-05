@@ -2,7 +2,7 @@
 // rows (FigCraft's `layout_panel.rs` `dimensions`, `limit_row`). What shows is the bridge's
 // (`design/layout.rs` `dimensions`).
 
-import { ChevronsDownUp, ChevronsLeftRight, ChevronsRightLeft, ChevronsUpDown, LinkHorizontal, LinkHorizontalOff, Minus, RulerDimensionLine, type LucideIcon } from "lucide-react"
+import { ChevronsDownUp, ChevronsLeftRight, ChevronsRightLeft, ChevronsUpDown, LinkHorizontal, LinkHorizontalOff, Minus, RulerDimensionLine, type LucideIcon } from "@/components/icons"
 
 import type { Dimensions as D, Sizing, SizingAxis } from "@/design-model/layout"
 import { IconButton, NumberField, Row, setProps, Sublabels } from "../../fields"

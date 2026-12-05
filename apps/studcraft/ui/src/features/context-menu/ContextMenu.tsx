@@ -7,7 +7,7 @@
 // text fields.
 
 import { useEffect, useMemo, useState } from "react"
-import { Check, Lock } from "lucide-react"
+import { Check, Lock } from "@/components/icons"
 import { toast } from "sonner"
 
 import {

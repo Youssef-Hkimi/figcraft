@@ -1,6 +1,6 @@
 // Style: the open file's styles and variables, and its style description.
 
-import { Palette } from "lucide-react"
+import { Palette } from "@/components/icons"
 
 import type { Feature } from "@/app/feature"
 import { StylePage } from "./StylePage"

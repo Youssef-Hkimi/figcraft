@@ -1,6 +1,6 @@
 // Connections: agents in StudCraft, set up in Claude Code or Codex, and what they know.
 
-import { Plug } from "lucide-react"
+import { Plug } from "@/components/icons"
 
 import type { Feature } from "@/app/feature"
 import { ConnectionsPage } from "./ConnectionsPage"

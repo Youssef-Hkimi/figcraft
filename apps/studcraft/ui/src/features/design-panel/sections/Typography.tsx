@@ -27,7 +27,7 @@ import {
   Type,
   Unlink,
   Variable,
-} from "lucide-react"
+} from "@/components/icons"
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Design } from "@/bridge"

@@ -5,7 +5,7 @@
 // `Picker`; every edit goes back through `onEdit` (the colour maths are the bridge's).
 
 import { useState, type KeyboardEvent, type PointerEvent } from "react"
-import { Check, Pipette, TriangleAlert, X } from "lucide-react"
+import { Check, Pipette, TriangleAlert, X } from "@/components/icons"
 
 import type { ColorView, PaintEdit, Phase, Picker } from "@/design-model/paints"
 import { act, Choice, NumberField, Tip, type NumberSpec } from "../fields"

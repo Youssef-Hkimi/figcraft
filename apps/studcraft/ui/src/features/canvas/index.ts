@@ -1,7 +1,7 @@
 // The Canvas page: FigCraft's canvas from step 1 (picture, overlays, input to the engine's tools)
 // between the panels other features add.
 
-import { Frame } from "lucide-react"
+import { Frame } from "@/components/icons"
 
 import type { Feature } from "@/app/feature"
 import { CanvasPage } from "./CanvasPage"

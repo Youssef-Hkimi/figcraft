@@ -2,7 +2,7 @@
 // open project, renamed or deleted; a search across all icons (click one to put it on the canvas).
 
 import { useCallback, useEffect, useState } from "react"
-import { Loader2, MoreHorizontal, Pencil, Plus, Search, Shapes, Trash2, X } from "lucide-react"
+import { Loader2, MoreHorizontal, Pencil, Plus, Search, Shapes, Trash2, X } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { IconPackCard, IconRef } from "@/bridge"

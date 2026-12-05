@@ -1,7 +1,7 @@
 // About: what StudCraft is and the open-source projects it is built with (Settings → About).
 
 import { useEffect, useState } from "react"
-import { FolderOpen } from "lucide-react"
+import { FolderOpen } from "@/components/icons"
 import { toast } from "sonner"
 
 import { ping } from "@/bridge"

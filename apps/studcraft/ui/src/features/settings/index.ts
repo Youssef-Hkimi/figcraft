@@ -2,7 +2,7 @@
 // once in one settings file (`crates/studcraft-core/src/user.rs`). Other features add sections with
 // `settingsSection`.
 
-import { Settings } from "lucide-react"
+import { Settings } from "@/components/icons"
 
 import type { Feature } from "@/app/feature"
 import { SettingsPage } from "./SettingsPage"

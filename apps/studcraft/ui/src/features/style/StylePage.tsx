@@ -3,7 +3,7 @@
 // file an agent or a person can read. Styles are changed in the Design panel.
 
 import { useEffect, useState, type ReactNode } from "react"
-import { Copy, Download, Palette } from "lucide-react"
+import { Copy, Download, Palette } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { StyleCard, VariableCard } from "@/bridge"

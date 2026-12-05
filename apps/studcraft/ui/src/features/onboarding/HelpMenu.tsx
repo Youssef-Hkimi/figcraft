@@ -1,6 +1,6 @@
 // Help in the top bar: replay the welcome tour, show the first-time tips again, About StudCraft.
 
-import { CircleHelp, Info, Lightbulb, PlayCircle } from "lucide-react"
+import { CircleHelp, Info, Lightbulb, PlayCircle } from "@/components/icons"
 import { toast } from "sonner"
 
 import { go } from "@/app/nav"

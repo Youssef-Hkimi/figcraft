@@ -10,7 +10,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react"
 import { ContextMenu } from "@base-ui/react/context-menu"
 import { Popover } from "@base-ui/react/popover"
-import { Eye, EyeOff, Grip, LinkOff, Minus, Plus, Sun, X } from "lucide-react"
+import { Eye, EyeOff, Grip, LinkOff, Minus, Plus, Sun, X } from "@/components/icons"
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Design } from "@/bridge"

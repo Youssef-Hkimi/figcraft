@@ -5,7 +5,7 @@
 // The background's swatch opens the colour picker (its fields are `page.bg.…` keys).
 
 import { useState } from "react"
-import { ChevronDown, Grid3x3, Image, Library, Sparkles, Type, type LucideIcon } from "lucide-react"
+import { ChevronDown, Grid3x3, Image, Library, Sparkles, Type, type LucideIcon } from "@/components/icons"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"

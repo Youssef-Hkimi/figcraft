@@ -6,7 +6,7 @@
 // (`glyphs.rs` `paint_lead`). What they show and do comes from the bridge.
 
 import { useRef, type ReactNode } from "react"
-import { Check as CheckIcon, Minus, Unlink, createLucideIcon, type LucideIcon } from "lucide-react"
+import { Check as CheckIcon, Minus, Unlink, createLucideIcon, type LucideIcon } from "@/components/icons"
 import { toast } from "sonner"
 
 import { getState, loop } from "@/app/store"

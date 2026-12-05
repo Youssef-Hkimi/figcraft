@@ -16,10 +16,11 @@ import {
   Send,
   Smartphone,
   type LucideIcon,
-} from "lucide-react"
+} from "@/components/icons"
 import { toast } from "sonner"
 
 import type { AgentApp, DeviceId } from "@/bridge"
+import { BrandLogo } from "@/components/brand-logo"
 import { go } from "@/app/nav"
 import { setSettings } from "@/app/settings"
 import { getState, loop } from "@/app/store"
@@ -205,9 +206,7 @@ function ConnectAgent() {
         ) : (
           apps.map((a) => (
             <div key={a.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
-              <span className="grid size-10 place-items-center rounded-xl bg-muted">
-                <Bot className="size-5" />
-              </span>
+              <BrandLogo id={a.id} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{a.name}</p>
                 <p className="text-sm text-muted-foreground">{a.setUp ? "Set up: ready to use StudCraft" : a.installed ? "Installed, not set up yet" : "Not installed on this computer"}</p>

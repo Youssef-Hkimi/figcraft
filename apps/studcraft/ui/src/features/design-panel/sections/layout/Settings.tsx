@@ -6,7 +6,7 @@
 // and when the selection changes (the section remounts it per selection).
 
 import { Popover } from "@base-ui/react/popover"
-import { Ellipsis, X } from "lucide-react"
+import { Ellipsis, X } from "@/components/icons"
 
 import type { Auto } from "@/design-model/layout"
 import { setProps, Tip } from "../../fields"

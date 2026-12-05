@@ -3,7 +3,7 @@
 // feature is that folder and one line there.
 
 import type { ComponentType } from "react"
-import type { LucideIcon } from "lucide-react"
+import type { LucideIcon } from "@/components/icons"
 
 export interface Feature {
   /** Unique, also used to hide it later through settings. */

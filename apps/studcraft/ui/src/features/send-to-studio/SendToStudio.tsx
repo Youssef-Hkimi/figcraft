@@ -4,7 +4,7 @@
 // Studio's plugins folder, after asking.
 
 import { useEffect, useState } from "react"
-import { Copy, Download, Puzzle, Send } from "lucide-react"
+import { Copy, Download, Puzzle, Send } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { RobloxReport, StudioPlugin } from "@/bridge"
