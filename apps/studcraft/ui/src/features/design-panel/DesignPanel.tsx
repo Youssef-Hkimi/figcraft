@@ -42,7 +42,7 @@ const ZOOMS: [string, string, string][] = [
   ["Zoom out", "view.zoomOut", "Ctrl+-"],
   ["Zoom to fit", "view.zoomFit", "Shift+1"],
   ["Zoom to 50%", "view.zoom50", ""],
-  ["Zoom to 100%", "view.zoom100", "Ctrl+0"],
+  ["Zoom to 100%", "view.zoom100", "Shift+0"],
   ["Zoom to 200%", "view.zoom200", ""],
   ["Zoom to selection", "view.zoomSelection", "Shift+2"],
 ]

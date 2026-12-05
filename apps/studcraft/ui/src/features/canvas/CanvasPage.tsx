@@ -39,6 +39,7 @@ function NoFile() {
 
 export function CanvasPage() {
   const uid = useApp((s) => s.file?.uid ?? null)
+  const page = useApp((s) => s.file?.page ?? null)
   const background = useApp((s) => s.background)
   const accent = useApp((s) => s.accent)
 
@@ -47,13 +48,14 @@ export function CanvasPage() {
     return () => canvasVisible(false)
   }, [])
 
-  // A file opened while the canvas was off screen fits the real canvas once it is here.
+  // A file that opens, or a page that is switched to, zooms to fit its content in the real canvas
+  // with a margin (the engine's Zoom to fit, Shift+1), after the canvas has its size.
   useEffect(() => {
-    if (uid !== null && takeFit(uid)) {
+    if (uid !== null && page !== null && takeFit(uid, page)) {
       loop.push({ t: "fit" })
       loop.kick()
     }
-  }, [uid])
+  }, [uid, page])
 
   // The canvas takes the keyboard when a file opens or this page shows, so FigCraft's shortcuts
   // work at once (as in FigCraft), unless a text field has it.

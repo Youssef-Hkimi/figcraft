@@ -43,7 +43,31 @@ pub fn specs() -> Vec<CommandSpec> {
         crate::spec!("studcraft.settings.get", "Show StudCraft settings", core::SETTINGS_GET_PARAMS, false, settings_get),
         crate::spec!("studcraft.settings.hide", "Hide or show a feature", core::SETTINGS_HIDE_PARAMS, false, settings_hide),
         crate::spec!("studcraft.settings.reload", "Reload StudCraft settings", core::SETTINGS_RELOAD_PARAMS, false, settings_reload),
+        crate::spec!("studcraft.view.fitOpened", "Fit an opened file or page", "{}", false, view_fit_opened),
     ]
+}
+
+/// Screen margins (pixels) around content fitted when a file or page opens: room for the device
+/// tabs above and the tool bar below, and some air at the sides.
+pub const FIT_MARGINS: (f64, f64, f64, f64) = (64.0, 88.0, 64.0, 96.0);
+
+/// Fit the page's content when a file or page opens: never above 100%, clear of the canvas bars
+/// (`FIT_MARGINS`: left, top, right, bottom). An empty page shows the origin at 100%.
+fn view_fit_opened(s: &mut Session, _: &Value) -> Result<Value> {
+    let ds = s.ds_mut()?;
+    let Some(r) = ds.doc.page_content_bounds(ds.page).filter(|r| r.x0.is_finite() && r.y0.is_finite() && r.x1.is_finite() && r.y1.is_finite()) else {
+        ds.zoom_to_fit();
+        return Ok(json!({"zoom": ds.view.zoom}));
+    };
+    let v = &mut ds.view;
+    let (left, top, right, bottom) = FIT_MARGINS;
+    let (aw, ah) = ((v.vw - left - right).max(50.0), (v.vh - top - bottom).max(50.0));
+    v.zoom = (aw / r.width().max(1e-6)).min(ah / r.height().max(1e-6)).clamp(crate::ViewState::MIN_ZOOM, 1.0);
+    // The content's centre goes to the middle of the area between the margins.
+    let (mx, my) = (left + aw / 2.0 - v.vw / 2.0, top + ah / 2.0 - v.vh / 2.0);
+    v.cx = r.center().x - mx / v.zoom;
+    v.cy = r.center().y - my / v.zoom;
+    Ok(json!({"zoom": v.zoom}))
 }
 
 fn skills_list(_: &mut Session, p: &Value) -> Result<Value> {
@@ -65,9 +89,11 @@ fn agent_instructions(s: &mut Session, p: &Value) -> Result<Value> {
         if let Some(kind) = doc.studcraft.get(GAME_TYPE_KEY)
             && let Some(text) = out.get("text").and_then(Value::as_str)
         {
-            out["text"] = json!(format!("{text}
+            out["text"] = json!(format!(
+                "{text}
 
-This project is for a {kind} game: match the look to it."));
+This project is for a {kind} game: match the look to it."
+            ));
         }
         let on = devices_of(doc);
         let names = on.iter().map(|d| d.name).collect::<Vec<_>>().join(", ");
@@ -317,6 +343,30 @@ mod tests {
     use crate::Session;
 
     #[test]
+    fn an_opened_file_fits_at_most_at_100_percent_and_clear_of_the_canvas_bars() {
+        let mut s = Session::new();
+        let size = |s: &mut Session| {
+            let v = &mut s.ds_mut().expect("doc").view;
+            (v.vw, v.vh) = (1000.0, 700.0);
+        };
+        size(&mut s);
+        assert_eq!(s.execute("studcraft.view.fitOpened", &json!({})).expect("empty")["zoom"], json!(1.0), "an empty page shows 100%");
+        s.execute("frame.create", &json!({"x": 400, "y": 300, "width": 200, "height": 120})).expect("small");
+        assert_eq!(s.execute("studcraft.view.fitOpened", &json!({})).expect("small")["zoom"], json!(1.0), "a small frame isn't blown up");
+        s.execute("frame.create", &json!({"x": -2000, "y": -1500, "width": 4000, "height": 3000})).expect("large");
+        let z = s.execute("studcraft.view.fitOpened", &json!({})).expect("large")["zoom"].as_f64().expect("zoom");
+        assert!(z < 1.0, "a large frame is zoomed out");
+        let v = s.ds().expect("doc").view.clone();
+        let (ox, oy) = v.origin();
+        let (left, top, right, bottom) = super::FIT_MARGINS;
+        let (x0, y0, x1, y1) = ((-2000.0 - ox) * z, (-1500.0 - oy) * z, (2000.0 - ox) * z, (1500.0 - oy) * z);
+        assert!(
+            x0 >= left - 0.5 && y0 >= top - 0.5 && x1 <= v.vw - right + 0.5 && y1 <= v.vh - bottom + 0.5,
+            "inside the margins: {x0} {y0} {x1} {y1}"
+        );
+    }
+
+    #[test]
     fn export_reads_a_frame_built_by_commands_and_falls_back_to_the_selection() {
         let mut s = Session::new();
         let shop = s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 600, "height": 400, "name": "Shop"})).expect("frame")["id"].clone();
@@ -400,7 +450,11 @@ mod tests {
         let mut s = Session::new();
         let listed = s.execute("studcraft.icons.list", &json!({"query": "coin"})).expect("list");
         assert_eq!(listed["icons"], json!([{"pack": pack.id, "name": "coin"}]));
-        assert!(s.execute("studcraft.icons.get", &json!({"pack": pack.id, "name": "coin"})).expect("get")["svg"].as_str().is_some_and(|t| t.contains("<svg")));
+        assert!(
+            s.execute("studcraft.icons.get", &json!({"pack": pack.id, "name": "coin"})).expect("get")["svg"]
+                .as_str()
+                .is_some_and(|t| t.contains("<svg"))
+        );
         let placed = s.execute("studcraft.icons.place", &json!({"pack": pack.id, "name": "coin", "x": 10, "y": 10})).expect("place");
         assert!(placed.get("id").is_some() || placed.get("ids").is_some(), "a layer on the page: {placed}");
         s.execute("studcraft.project.iconPacks", &json!({"pack": pack.id, "on": false})).expect("off");

@@ -53,7 +53,8 @@ pub enum Input {
     },
     /// The toolbar's mode switcher: "draw" or "design".
     Mode { mode: String },
-    /// Fit the content in the view (`view.zoomFit`), after the inputs before it (a new canvas's size).
+    /// Fit the content in the view as a file or page opens (`studcraft.view.fitOpened`: up to 100%,
+    /// clear of the canvas bars), after the inputs before it (a new canvas's size).
     Fit,
     /// Text typed into the text being edited.
     Text { text: String },
@@ -160,7 +161,7 @@ impl Bridge {
                 }
                 Input::Tool { tool, group } => self.choose_tool(tool, group.as_deref()),
                 Input::Mode { mode } => self.set_mode(mode),
-                Input::Fit => self.run("view.zoomFit", &serde_json::json!({})).map(|_| ()),
+                Input::Fit => self.run("studcraft.view.fitOpened", &serde_json::json!({})).map(|_| ()),
                 Input::Text { text } => self.type_text(text),
                 Input::Preedit { text, cursor } => self.preedit(text, *cursor),
                 Input::Commit { text } => self.commit_text(text),

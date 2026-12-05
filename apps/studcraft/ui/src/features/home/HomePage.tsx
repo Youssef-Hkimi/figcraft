@@ -57,7 +57,7 @@ function AgentStrip() {
         <ScrollText data-icon="inline-start" />
         Copy instructions for my agent
       </Button>
-      <Button size="sm" variant="ghost" render={<Link to="/connections" />}>
+      <Button size="sm" variant="ghost" nativeButton={false} render={<Link to="/connections" />}>
         Connections
       </Button>
     </section>
@@ -197,7 +197,7 @@ export function HomePage() {
             Open…
           </Button>
           {file && (
-            <Button variant="ghost" render={<Link to="/canvas" />}>
+            <Button variant="ghost" nativeButton={false} render={<Link to="/canvas" />}>
               <Frame data-icon="inline-start" />
               Back to {file.name}
             </Button>

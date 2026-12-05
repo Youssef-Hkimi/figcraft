@@ -149,11 +149,20 @@ export function fitWhenShown() {
   if (!canvasShown) fitOnShow = true
 }
 
-/** Whether the active document still waits for its first fit on a real canvas (and forget it). */
-export function takeFit(uid: number): boolean {
-  const fit = fitOnShow || fitLater.has(uid)
+/** Documents fitted on the real canvas at least once, and the page each showed last there. */
+const fittedOnce = new Set<number>()
+const lastPage = new Map<number, string>()
+
+/** Whether the active document should zoom to fit now: the first time it shows on the real canvas
+ * (the engine fitted it to a size that may be stale), or when its page changed since the canvas
+ * last showed it, so a file or page always opens with its content in view (and forget it). */
+export function takeFit(uid: number, page: string): boolean {
+  const before = lastPage.get(uid)
+  const fit = fitOnShow || fitLater.has(uid) || !fittedOnce.has(uid) || (before !== undefined && before !== page)
   fitOnShow = false
   fitLater.delete(uid)
+  fittedOnce.add(uid)
+  lastPage.set(uid, page)
   return fit
 }
 

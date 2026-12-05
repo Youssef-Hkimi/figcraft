@@ -114,6 +114,7 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 ## Commands added (`crates/engine/src/studcraft.rs`)
 | Id | Params | Returns |
 |---|---|---|
+| `studcraft.view.fitOpened` | `{}` (sent by the canvas, `Input::Fit`, when a file opens or a page is switched) | `{zoom}`: content fitted up to 100%, clear of the canvas bars (`FIT_MARGINS`) |
 | `studcraft.skills.list` / `.get` / `.reload` | `{kind?, applies_to?, include_disabled?}` / `{name, kind?, reference?}` / `{}` | items + warnings / entry with `text` / `{loaded, warnings}` |
 | `studcraft.export.roblox` | `{id?, format?: luau\|json\|both, assets?, gui?}` | `{gui, objects, code?, json?, warnings}` |
 | `studcraft.roblox.devices` / `.check` / `.frame` | `{}` / `{id?, devices?}` / `{device, x?, y?, parent?, name?}` | devices + limits / findings per device / `{id}` (undoable) |
