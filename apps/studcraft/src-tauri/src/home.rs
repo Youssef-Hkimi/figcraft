@@ -143,7 +143,12 @@ pub fn file_duplicate(app: AppHandle, engine: State<'_, Engine>, kept: State<'_,
 #[tauri::command(async)]
 pub fn file_show(path: String) -> Result<(), String> {
     let p = design_file(&path)?;
-    Command::new("explorer").arg(format!("/select,{}", p.display())).spawn().map(|_| ()).map_err(|e| e.to_string())
+    #[cfg(not(target_os = "macos"))]
+    let shown = Command::new("explorer").arg(format!("/select,{}", p.display())).spawn();
+    // macOS only: the Finder shows the file selected in its folder.
+    #[cfg(target_os = "macos")]
+    let shown = Command::new("open").arg("-R").arg(&p).spawn();
+    shown.map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Open a starter template as a new file that isn't saved anywhere yet (Save asks where).

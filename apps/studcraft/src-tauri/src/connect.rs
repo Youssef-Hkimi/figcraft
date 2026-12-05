@@ -543,7 +543,12 @@ pub fn open_folder(engine: State<'_, Engine>, agents: State<'_, Arc<Agents>>, wh
         other => return Err(format!("no folder `{other}`")),
     };
     std::fs::create_dir_all(&path).map_err(|e| format!("can't make {path}: {e}"))?;
-    Command::new("explorer").arg(&path).spawn().map(|_| ()).map_err(|e| e.to_string())
+    #[cfg(not(target_os = "macos"))]
+    let shown = Command::new("explorer").arg(&path).spawn();
+    // macOS only: the Finder opens the folder.
+    #[cfg(target_os = "macos")]
+    let shown = Command::new("open").arg(&path).spawn();
+    shown.map(|_| ()).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
