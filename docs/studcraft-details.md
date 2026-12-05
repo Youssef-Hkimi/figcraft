@@ -46,7 +46,7 @@ maximum, square layers without an aspect lock (a locked ancestor counts). A pane
 layer with children covering at least 25% of the screen frame both ways (a screen-sized wrapper's
 children count as top level). `studcraft.roblox.preview` draws each top-level layer (and deeper
 ones with their own limits) at its laid-out box; text grows with its piece there (Roblox caps it
-at the design size). Skills: `gui-position-and-size` and `gui-sizing-rules` are required
+at the design size). The check's default answer is short (`check::short`: each problem once, at most 30); `detail: true` gives every size. Problems aren't drawn on the canvas (the Design panel lists them). Skills: `gui-position-and-size` and `gui-sizing-rules` are required
 (`studcraft_skills::library::REQUIRED`): always on, copied in full into
 `studcraft.agent.instructions`.
 

@@ -243,6 +243,9 @@ export interface FrameLabel {
 export interface Frame {
   origin: [number, number]
   scale: number
+  /** Image pixels per logical pixel: the screen's ratio, or less for a draft drawn while zooming
+   * (stretched to the canvas's size until the sharp frame comes). */
+  density: number
   width: number
   height: number
   offset: [number, number]

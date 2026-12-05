@@ -12,7 +12,7 @@ pub const GET_PARAMS: &str = "{name, kind? (skill|rule), reference?}  one skill 
 /// Params doc of `studcraft.skills.reload`.
 pub const RELOAD_PARAMS: &str = "{}  read the skills/ and rules/ folders again (after adding or changing a file) → {loaded, warnings}";
 /// Params doc of `studcraft.agent.instructions`.
-pub const INSTRUCTIONS_PARAMS: &str = "{}  how to work in StudCraft (read it first): the build, check and export loop, and the skills and rules for Roblox GUI → {text (Markdown), skills: [name], rules: [name]}";
+pub const INSTRUCTIONS_PARAMS: &str = "{}  how to work in StudCraft (call it once, first): the build, check and export loop, and the full text of every skill and rule for Roblox GUI → {text (Markdown), skills: [name], rules: [name]}";
 
 /// What an agent reads first: the build, check and export loop.
 pub const INSTRUCTIONS: &str = include_str!("instructions.md");
@@ -35,29 +35,56 @@ pub fn instructions(params: &Value) -> Result<Value, String> {
     with_library(|lib| instructions_in(lib, params))
 }
 
-/// [`INSTRUCTIONS`] with the names of the skills and rules on for `gui`, then the full text of the
-/// required sizing skill and rule (`library::REQUIRED`), so no agent builds a GUI without them.
+/// [`INSTRUCTIONS`], then the full text of every skill and rule on for `gui` (examples left out),
+/// each once and the required sizing ones (`library::REQUIRED`) first: one call gives an agent
+/// everything, instead of a read per file.
 pub fn instructions_in(lib: &Library, params: &Value) -> Result<Value, String> {
     no_params(params)?;
-    let names = |k: Kind| -> Vec<&str> {
-        lib.entries.iter().filter(|e| e.enabled && e.kind == k && e.applies_to.iter().any(|a| a == "gui")).map(|e| e.name.as_str()).collect()
+    let gui = |k: Kind| -> Vec<&crate::Entry> {
+        lib.entries.iter().filter(|e| e.enabled && !e.example && e.kind == k && e.applies_to.iter().any(|a| a == "gui")).collect()
     };
-    let mut text = format!("{INSTRUCTIONS}
-## Size and position: always follow these
-");
+    let names = |k: Kind| -> Vec<&str> { gui(k).iter().map(|e| e.name.as_str()).collect() };
+    let mut text = format!(
+        "{INSTRUCTIONS}
+## Skills and rules for Roblox GUI: follow all of them
+"
+    );
+    let mut copied: Vec<(&str, Kind)> = Vec::new();
     for (name, kind) in crate::library::REQUIRED {
         match lib.find(name, Some(*kind)).map(|e| lib.body(e)) {
-            Some(Ok(body)) => text.push_str(&format!("
-### {} `{name}`
-
-{}
-", if *kind == Kind::Skill { "Skill" } else { "Rule" }, body.trim())),
-            _ => text.push_str(&format!("
+            Some(Ok(body)) => {
+                text.push_str(&section(name, *kind, &body));
+                copied.push((name, *kind));
+            }
+            _ => text.push_str(&format!(
+                "
 `{name}` is missing from the {} folder: size panels with Scale, a maximum size and an aspect-ratio lock, and run studcraft.roblox.check.
-", if *kind == Kind::Skill { "skills" } else { "rules" })),
+",
+                if *kind == Kind::Skill { "skills" } else { "rules" }
+            )),
+        }
+    }
+    for e in gui(Kind::Rule).into_iter().chain(gui(Kind::Skill)) {
+        if copied.iter().any(|(n, k)| *n == e.name && *k == e.kind) {
+            continue;
+        }
+        if let Ok(body) = lib.body(e) {
+            text.push_str(&section(&e.name, e.kind, &body));
         }
     }
     Ok(json!({ "text": text, "skills": names(Kind::Skill), "rules": names(Kind::Rule) }))
+}
+
+fn section(name: &str, kind: Kind, body: &str) -> String {
+    format!(
+        "
+### {} `{name}`
+
+{}
+",
+        if kind == Kind::Skill { "Skill" } else { "Rule" },
+        body.trim()
+    )
 }
 
 pub fn list_in(lib: &Library, params: &Value) -> Result<Value, String> {

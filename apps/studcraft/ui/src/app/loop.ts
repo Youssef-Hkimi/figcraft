@@ -35,10 +35,26 @@ interface Sample {
 /** How often an idle canvas still asks for changes made elsewhere (an agent over MCP). */
 const IDLE_MS = 150
 
+/** A view change the picture doesn't show yet: a point p goes to s·p + (x, y), in canvas pixels. */
+interface Move {
+  s: number
+  x: number
+  y: number
+}
+const STILL: Move = { s: 1, x: 0, y: 0 }
+/** `a`, then `b`. */
+const then = (a: Move, b: Move): Move => ({ s: a.s * b.s, x: b.s * a.x + b.x, y: b.s * a.y + b.y })
+
 export class Loop {
   engine: Engine | null = null
   /** Called with every reply, in the order they started listening (the canvas draws first). */
   private listeners = new Set<(t: Tick) => void>()
+  /** Pans and zooms not drawn yet: queued, and sent in the tick on its way. The picture and what
+   * is drawn on it move by them at once (a CSS transform), so a pan or zoom follows the hand at
+   * the screen's rate while the engine draws; its frame then takes their place. */
+  private queued: Move = STILL
+  private sent: Move = STILL
+  private movers = new Set<(css: string) => void>()
   /** The latest reply. */
   last: Tick | null = null
   private pending: Input[] = []
@@ -60,6 +76,21 @@ export class Loop {
     return () => {
       this.listeners.delete(fn)
     }
+  }
+
+  /** Follow the view change not drawn yet, as a CSS transform about the canvas's top-left ("" for
+   * none); returns the function that stops it. */
+  follow(fn: (css: string) => void): () => void {
+    this.movers.add(fn)
+    return () => {
+      this.movers.delete(fn)
+    }
+  }
+
+  private moved() {
+    const m = then(this.sent, this.queued)
+    const css = m.s === 1 && m.x === 0 && m.y === 0 ? "" : `translate(${m.x}px, ${m.y}px) scale(${m.s})`
+    for (const fn of this.movers) fn(css)
   }
 
   start() {
@@ -91,6 +122,17 @@ export class Loop {
       this.pending.push(input)
     }
     if (dragging && stamp !== undefined) this.dragStamps.push(stamp)
+    if (input.t === "pan") {
+      this.queued = then(this.queued, { s: 1, x: input.dx, y: input.dy })
+      this.moved()
+    } else if (input.t === "zoom") {
+      this.queued = then(this.queued, { s: input.f, x: input.x * (1 - input.f), y: input.y * (1 - input.f) })
+      this.moved()
+    } else if (input.t === "fit" || input.t === "reset") {
+      // Where the view goes isn't known here: the picture waits for the engine's.
+      this.queued = STILL
+      this.moved()
+    }
   }
 
   /** Something changed outside the input (an edit command): tick on the next refresh. */
@@ -108,6 +150,8 @@ export class Loop {
     const drags = this.dragStamps
     const edit = this.editStamp
     this.pending = []
+    this.sent = then(this.sent, this.queued)
+    this.queued = STILL
     this.dragStamps = []
     this.editStamp = null
     this.dirty = false
@@ -121,6 +165,10 @@ export class Loop {
         this.last = t
         if (t.again) this.dirty = true
         for (const fn of this.listeners) fn(t)
+        // The reply's picture shows the sent pans and zooms (the engine may have stopped one at the
+        // zoom limit: its picture is the truth).
+        this.sent = STILL
+        this.moved()
         const sample: Sample = { at: performance.now(), drew: !!t.frame, engineMs: t.ms, roundMs: round, bytes: t.frame?.rgba.byteLength ?? 0 }
         this.samples.push(sample)
         this.recording?.push(sample)
@@ -134,7 +182,11 @@ export class Loop {
         }
         for (const e of t.errors) console.warn("engine:", e)
       })
-      .catch((e) => console.error("tick failed:", e))
+      .catch((e) => {
+        console.error("tick failed:", e)
+        this.sent = STILL
+        this.moved()
+      })
       .finally(() => {
         this.busy = false
       })

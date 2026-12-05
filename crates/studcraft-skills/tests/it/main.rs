@@ -123,7 +123,24 @@ enabled: false
     let out = instructions_in(&Library::load(&root), &json!({})).unwrap();
     assert_eq!(out["skills"], json!(["shop"]), "only skills that are on and for gui");
     assert_eq!(out["rules"], json!(["sizes"]));
+    // One call holds every one of them in full, so an agent reads nothing else.
+    let text = out["text"].as_str().unwrap();
+    assert!(text.contains("### Skill `shop`") && text.contains("Text of shop") && text.contains("Text of sizes"));
+    assert!(!text.contains("Text of old") && !text.contains("Text of sound"), "off or not for gui: left out");
     assert!(instructions_in(&Library::default(), &json!({"x": 1})).is_err());
+}
+
+#[test]
+fn the_shipped_instructions_copy_each_gui_skill_and_rule_once_without_the_examples() {
+    let out = instructions_in(&Library::load(&repo_root()), &json!({})).unwrap();
+    let text = out["text"].as_str().unwrap();
+    for heading in
+        ["### Skill `gui-position-and-size`", "### Rule `gui-sizing-rules`", "### Skill `gui-from-reference`", "### Rule `gui-style-rules`"]
+    {
+        assert_eq!(text.matches(heading).count(), 1, "{heading} once");
+    }
+    assert!(!text.contains("example-skill") && !text.contains("example-rule"), "examples aren't guidance");
+    assert!(text.contains("call this command only once"));
 }
 
 #[test]

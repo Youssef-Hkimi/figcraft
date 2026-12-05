@@ -174,6 +174,8 @@ impl Bridge {
         }
         reply.again = self.autopan(&mut reply.errors);
         reply.frame = self.render();
+        // A zoom draft is replaced by the sharp frame once the zoom rests: tick until then.
+        reply.again |= self.drafting();
         reply.overlay = self.overlay();
         reply.zoom = self.zoom();
         reply.revision = self.revision();

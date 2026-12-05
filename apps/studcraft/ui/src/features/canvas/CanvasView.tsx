@@ -44,6 +44,15 @@ export function CanvasView({ loop, background, accent }: Props) {
   const keys = useRef<Keys>({ shift: false, alt: false, ctrl: false, meta: false })
   /** The drawn cursor, moved with the pointer without re-rendering the canvas. */
   const glyphAt = useRef<SVGGElement>(null)
+  /** The picture and what is drawn on it, moved at once by a pan or zoom the engine hasn't drawn yet. */
+  const moving = useRef<HTMLDivElement>(null)
+  useEffect(
+    () =>
+      loop.follow((css) => {
+        if (moving.current) moving.current.style.transform = css
+      }),
+    [loop]
+  )
 
   // Draw every reply; the overlay re-renders only when it changed. The frame labels' boxes as
   // drawn go back to the engine, so a press on a label is on its frame (as in FigCraft).
@@ -250,8 +259,10 @@ export function CanvasView({ loop, background, accent }: Props) {
         if (e.key === " ") space.current = false
       }}
     >
-      <canvas ref={canvas} className="absolute top-0 left-0" />
-      <CanvasOverlay o={overlay} />
+      <div ref={moving} className="absolute inset-0 origin-top-left will-change-transform">
+        <canvas ref={canvas} className="absolute top-0 left-0" />
+        <CanvasOverlay o={overlay} />
+      </div>
       {/* While a text is typed in, the keyboard is the typing box's. */}
       <TextInput loop={loop} text={overlay?.text ?? null} canvas={box} />
       <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>

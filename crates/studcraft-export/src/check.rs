@@ -12,7 +12,7 @@ use crate::{Options, axes, export, is_clickable};
 const MAX_DEPTH: usize = 64;
 
 /// Params doc of `studcraft.roblox.check`.
-pub const CHECK_PARAMS: &str = "{id? (a frame; default the screen the selection is in), devices?: [pc|phone|console] (default the project's), sizes?: [pc-1920x1080|pc-1366x768|pc-2560x1080|phone-844x390|phone-667x375|tablet-1024x768|console-1920x1080] (default every size of each device)}  how the frame's Roblox export lands on each screen size. Per size: main panels over 90% of the usable width or 78% of the height, buttons under 44 × 44 on touch screens, text under 14 px on phones and tablets or 18 px on console, text too big for its box (exported text never shrinks under 14 px), layers that run into a sibling or stick out of their parent, layers under the top bar, past the safe area or the 5% TV margin, buttons or information in the phone's thumbstick and jump corners. For the design: top-level layers sized in pixels instead of Scale, panels without a maximum size, square layers without an aspect-ratio lock. Each finding has a plain-words fix; also what the exporter can't convert → {frame, design: {width, height}, passed, devices: [{id, name, passed, design: [finding], sizes: [{id, name, width, height, area, safe, controls, passed, findings: [{device, size, rule, severity, node, name, message, fix}]}]}], export: [warning]}";
+pub const CHECK_PARAMS: &str = "{id? (a frame; default the screen the selection is in), devices?: [pc|phone|console] (default the project's), sizes?: [pc-1920x1080|pc-1366x768|pc-2560x1080|phone-844x390|phone-667x375|tablet-1024x768|console-1920x1080] (default every size of each device), detail? (true: every size's full result)}  how the frame's Roblox export lands on each screen size. Per size: main panels over 90% of the usable width or 78% of the height, buttons under 44 × 44 on touch screens, text under 14 px on phones and tablets or 18 px on console, text too big for its box (exported text never shrinks under 14 px), layers that run into a sibling or stick out of their parent, layers under the top bar, past the safe area or the 5% TV margin, buttons or information in the phone's thumbstick and jump corners. For the design: top-level layers sized in pixels instead of Scale, panels without a maximum size, square layers without an aspect-ratio lock. Each finding has a plain-words fix; also what the exporter can't convert. Short answer (default): each problem once, failures first, at most 30 → {frame, passed, devices: [{id, passed, problems}], problems: [{node, name, rule, on: [size or device ids], problem, fix, warn?}], more?, export: [warning] (at most 10), exportMore?}. With detail: true → {frame, design: {width, height}, passed, devices: [{id, name, passed, design: [finding], sizes: [{id, name, width, height, area, safe, controls, passed, findings: [{device, size, rule, severity, node, name, message, fix}]}]}], export: [warning]}";
 
 /// The frame's design size and its layers, parent first, as the export keeps them: hidden layers,
 /// masks and vector shapes are left out with their children.
@@ -108,7 +108,7 @@ pub fn run(doc: &Document, id: NodeId, params: &Value) -> Result<Value, String> 
         Value::Object(m) => m.clone(),
         _ => return Err("params must be an object".into()),
     };
-    if let Some(k) = p.keys().find(|k| !matches!(k.as_str(), "id" | "ids" | "devices" | "sizes")) {
+    if let Some(k) = p.keys().find(|k| !matches!(k.as_str(), "id" | "ids" | "devices" | "sizes" | "detail")) {
         return Err(format!("unknown parameter `{k}`"));
     }
     let mut devices: Vec<&Device> = match p.get("devices") {
@@ -127,15 +127,100 @@ pub fn run(doc: &Document, id: NodeId, params: &Value) -> Result<Value, String> 
     if let Some(only) = &sizes {
         devices.retain(|d| only.iter().any(|s| s.device == d.id));
     }
+    let detail = match p.get("detail") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err("detail: true or false".into()),
+    };
     let (w, h, items) = items(doc, id)?;
-    let results: Vec<Value> = devices.iter().map(|d| device_result(d, &items, sizes.as_deref())).collect();
-    let passed = results.iter().all(|r| r["passed"] == true);
     let exported = export(doc, id, &Options::default())?;
     let frame = doc.node(id).map(|n| n.name.clone()).unwrap_or_default();
+    if !detail {
+        let mut out = short(&devices, &items, sizes.as_deref());
+        out["frame"] = json!(frame);
+        let more = exported.warnings.len().saturating_sub(SHORT_EXPORT);
+        out["export"] = json!(exported.warnings.into_iter().take(SHORT_EXPORT).collect::<Vec<_>>());
+        if more > 0 {
+            out["exportMore"] = json!(more);
+        }
+        return Ok(out);
+    }
+    let results: Vec<Value> = devices.iter().map(|d| device_result(d, &items, sizes.as_deref())).collect();
+    let passed = results.iter().all(|r| r["passed"] == true);
     Ok(json!({
         "frame": frame, "design": {"width": w, "height": h}, "passed": passed,
         "devices": results, "export": exported.warnings,
     }))
+}
+
+/// Most problems the short answer lists; the rest are counted.
+pub const SHORT_MAX: usize = 30;
+/// Most export notes the short answer lists.
+const SHORT_EXPORT: usize = 10;
+
+/// The check in few words, for agents: each problem once (one layer, one rule) with the screen
+/// sizes it shows on and the fix for the smallest of them, failures first, at most [`SHORT_MAX`].
+pub fn short(devices: &[&Device], items: &[Item], only: Option<&[&Device]>) -> Value {
+    struct Problem<'a> {
+        at: usize,
+        on: Vec<&'static str>,
+        pick: &'a roblox::Finding,
+        area: f64,
+    }
+    let order = |node: u64| items.iter().position(|i| i.id == node).unwrap_or(usize::MAX);
+    let checks: Vec<(&Device, Vec<roblox::Finding>, Vec<roblox::SizeCheck>)> = devices
+        .iter()
+        .map(|d| {
+            let (design, mut sizes) = roblox::check_device(d, items);
+            sizes.retain(|s| only.is_none_or(|o| o.iter().any(|x| x.id == s.size.id)));
+            (*d, design, sizes)
+        })
+        .collect();
+    let mut problems: Vec<Problem> = Vec::new();
+    let mut summary = Vec::new();
+    for (d, design, sizes) in &checks {
+        let found = design
+            .iter()
+            .map(|f| (f, d.id, f64::INFINITY))
+            .chain(sizes.iter().flat_map(|s| s.findings.iter().map(|f| (f, s.size.id, s.size.width * s.size.height))));
+        let mut fails = 0;
+        for (f, on, area) in found {
+            fails += usize::from(f.severity == Severity::Fail);
+            match problems.iter_mut().find(|p| p.pick.node == f.node && p.pick.rule == f.rule) {
+                Some(p) => {
+                    if !p.on.contains(&on) {
+                        p.on.push(on);
+                    }
+                    if area < p.area {
+                        (p.pick, p.area) = (f, area);
+                    }
+                }
+                None => problems.push(Problem { at: order(f.node), on: vec![on], pick: f, area }),
+            }
+        }
+        let passed = !design.iter().chain(sizes.iter().flat_map(|s| s.findings.iter())).any(|f| f.severity == Severity::Fail);
+        summary.push(json!({ "id": d.id, "passed": passed, "problems": fails }));
+    }
+    problems.sort_by_key(|p| (p.pick.severity != Severity::Fail, p.at));
+    let more = problems.len().saturating_sub(SHORT_MAX);
+    let list: Vec<Value> = problems
+        .iter()
+        .take(SHORT_MAX)
+        .map(|p| {
+            let mut v =
+                json!({ "node": p.pick.node, "name": p.pick.name, "rule": p.pick.rule, "on": p.on, "problem": p.pick.message, "fix": p.pick.fix });
+            if p.pick.severity == Severity::Warn {
+                v["warn"] = json!(true);
+            }
+            v
+        })
+        .collect();
+    let passed = summary.iter().all(|d| d["passed"] == true);
+    let mut out = json!({ "passed": passed, "devices": summary, "problems": list });
+    if more > 0 {
+        out["more"] = json!(more);
+    }
+    out
 }
 
 fn sizes_hint() -> String {

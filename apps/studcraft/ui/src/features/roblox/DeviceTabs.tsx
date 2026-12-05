@@ -1,9 +1,11 @@
 // Roblox mode on the canvas (prototype v4's device tabs): PC | Phone | Console over the canvas,
 // each with a dot for the screen the selection is in, and the chosen device drawn over that
 // screen (the bridge's `roblox/`: its whole screen, the edges the game covers, the phone's
-// thumbstick and jump button, the layers with problems on any of its screen sizes, each with its
-// fix in plain words). Drawn only; the canvas keeps the pointer.
+// thumbstick and jump button). Drawn only; the canvas keeps the pointer. Problems aren't drawn on
+// the canvas (owner, 2026-12-05: they cluttered the design): the tab's dot says pass or fail, the
+// Design panel's Roblox section lists them, and agents get them from `studcraft.roblox.check`.
 
+import { useEffect, useRef } from "react"
 import { Gamepad2, Monitor, Smartphone } from "@/components/icons"
 
 import type { Box, DeviceId, DeviceMarks, DeviceTabs as Tabs } from "@/bridge"
@@ -32,8 +34,17 @@ function Rect({ b, className, dash }: { b: Box; className: string; dash?: boolea
 
 function Marks({ m }: { m: DeviceMarks }) {
   const [x, y] = m.screen
+  // A pan or zoom the engine hasn't drawn yet moves the marks with the picture.
+  const svg = useRef<SVGSVGElement>(null)
+  useEffect(
+    () =>
+      loop.follow((css) => {
+        if (svg.current) svg.current.style.transform = css
+      }),
+    []
+  )
   return (
-    <svg className="pointer-events-none absolute inset-0 size-full overflow-hidden" aria-hidden>
+    <svg ref={svg} className="pointer-events-none absolute inset-0 size-full origin-top-left overflow-hidden" aria-hidden>
       {m.covered.map((b, i) => (
         <Rect key={`c${i}`} b={b} className="fill-foreground/10" />
       ))}
@@ -47,37 +58,10 @@ function Marks({ m }: { m: DeviceMarks }) {
           </text>
         </g>
       ))}
-      {m.problems.map((p, i) => (
-        <Rect key={`p${i}`} b={p.rect} className={cn("fill-none stroke-2", p.fail ? "stroke-destructive" : "stroke-warning")} />
-      ))}
       <text x={x} y={y - 6} className="fill-muted-foreground text-xs font-medium">
         {m.label}
       </text>
     </svg>
-  )
-}
-
-/** Each layer with a problem gets its fix in plain words, just above it (inside when at the top). */
-function Fixes({ m }: { m: DeviceMarks }) {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-      {m.problems.map((p, i) => {
-        const above = p.rect[1] > 30
-        return (
-          <div
-            key={i}
-            className={cn(
-              "absolute max-w-72 truncate rounded-md border bg-background px-1.5 py-0.5 text-xs font-medium shadow-sm",
-              p.fail ? "border-destructive text-destructive" : "border-warning text-foreground",
-            )}
-            style={{ left: p.rect[0], top: above ? p.rect[1] - 24 : p.rect[1] + 2 }}
-          >
-            {p.fix}
-            {p.count > 1 && ` (+${p.count - 1} more)`}
-          </div>
-        )
-      })}
-    </div>
   )
 }
 
@@ -88,7 +72,6 @@ export function DeviceTabs() {
   return (
     <>
       {marks && <Marks m={marks} />}
-      {marks && <Fixes m={marks} />}
       <div className="absolute top-3 left-1/2 z-10 -translate-x-1/2">
         <div role="tablist" aria-label="Roblox device" className="flex items-center rounded-2xl border bg-background/95 p-0.5 shadow-sm backdrop-blur">
           {tabs.tabs.map((t) => {

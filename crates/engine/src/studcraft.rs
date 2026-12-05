@@ -786,11 +786,22 @@ mod tests {
             .expect("button")["id"]
             .clone();
         // New layers keep pixels from the top-left: every device fails until they use Scale.
-        let out = s.execute("studcraft.roblox.check", &json!({"id": screen})).expect("check");
+        let out = s.execute("studcraft.roblox.check", &json!({"id": screen, "detail": true})).expect("check");
         let design = |out: &Value, dev: &str| out["devices"].as_array().into_iter().flatten().find(|d| d["id"] == dev).map(|d| d["design"].clone());
         assert!(design(&out, "pc").is_some_and(|f| f.as_array().is_some_and(|f| f.iter().any(|f| f["rule"] == "offset"))));
+        // The short answer (the default) names it once, on every device, with its fix.
+        let short = s.execute("studcraft.roblox.check", &json!({"id": screen})).expect("short check");
+        let offset = short["problems"].as_array().and_then(|p| p.iter().find(|p| p["rule"] == "offset").cloned()).unwrap_or_default();
+        assert_eq!(offset["on"], json!(["pc", "phone", "console"]), "{short}");
+        assert!(offset["fix"].as_str().is_some_and(|f| f.contains("Scale")) && offset.get("sizes").is_none());
+        assert!(short["devices"].as_array().is_some_and(|d| d.iter().all(|d| d["passed"] == false && d["problems"].as_u64() >= Some(1))));
         s.execute("node.set", &json!({"id": play, "props": {"constraints": {"horizontal": "scale", "vertical": "scale"}}})).expect("scale");
-        let out = s.execute("studcraft.roblox.check", &json!({"id": screen})).expect("check");
+        let short = s.execute("studcraft.roblox.check", &json!({"id": screen})).expect("short check");
+        let tap = short["problems"].as_array().and_then(|p| p.iter().find(|p| p["rule"] == "tapSize").cloned()).unwrap_or_default();
+        assert!(tap["on"].as_array().is_some_and(|on| on.contains(&json!("phone-667x375")) && !on.contains(&json!("pc-1920x1080"))), "{short}");
+        assert!(tap["problem"].as_str().is_some_and(|m| m.contains("Small phone")), "the fix is for the smallest screen: {tap}");
+        assert!(serde_json::to_string(&short).is_ok_and(|t| t.len() < 1500), "a short answer: {short}");
+        let out = s.execute("studcraft.roblox.check", &json!({"id": screen, "detail": true})).expect("check");
         let failed = |dev: &str| out["devices"].as_array().into_iter().flatten().find(|d| d["id"] == dev).is_some_and(|d| d["passed"] == false);
         assert!(failed("phone"), "200x80 at 1080p shrinks below a finger on a phone");
         assert!(!failed("pc") && !failed("console"));
@@ -802,7 +813,8 @@ mod tests {
                 .is_some_and(|f| f.iter().any(|f| f["rule"] == "tapSize" && f["fix"].as_str().is_some_and(|t| t.contains("44"))))
         );
         // Only the sizes asked for.
-        let one = s.execute("studcraft.roblox.check", &json!({"id": screen, "sizes": ["pc-2560x1080"]})).expect("one size");
+        let one = s.execute("studcraft.roblox.check", &json!({"id": screen, "sizes": ["pc-2560x1080"], "detail": true})).expect("one size");
+        assert!(s.execute("studcraft.roblox.check", &json!({"id": screen, "detail": "yes"})).is_err());
         assert_eq!(one["devices"].as_array().map(Vec::len), Some(1));
         assert_eq!(one["devices"][0]["sizes"].as_array().map(Vec::len), Some(1));
         assert!(s.execute("studcraft.roblox.check", &json!({"id": screen, "sizes": ["pc-800x600"]})).is_err());
@@ -813,7 +825,7 @@ mod tests {
             .expect("big")["id"]
             .clone();
         s.execute("select.set", &json!({"ids": [button]})).expect("select");
-        assert_eq!(s.execute("studcraft.roblox.check", &json!({})).expect("from selection")["design"]["width"], json!(1920.0));
+        assert_eq!(s.execute("studcraft.roblox.check", &json!({"detail": true})).expect("from selection")["design"]["width"], json!(1920.0));
     }
 
     #[test]

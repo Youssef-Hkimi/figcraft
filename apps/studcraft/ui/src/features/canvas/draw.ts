@@ -1,5 +1,7 @@
 // Put a tick's picture on the canvas: move the held image by `shift` (a pan), then copy in the
 // changed areas. The pixels are the engine's own render (straight-alpha sRGB); nothing is drawn here.
+// A draft drawn while zooming has fewer pixels (`density` under the screen's ratio): it is
+// stretched to the canvas's size until the sharp frame replaces it.
 
 import type { Frame } from "@/bridge"
 
@@ -24,11 +26,12 @@ export function drawFrame(canvas: HTMLCanvasElement, f: Frame, dpr: number, box:
   }
   // One image pixel on one screen pixel: the canvas sits on whole device pixels (a part of a
   // pixel would blur it), so its place is rounded; the overlay is off by under half a pixel.
-  const fx = box.left * dpr - Math.round(box.left * dpr)
-  const fy = box.top * dpr - Math.round(box.top * dpr)
-  const ox = (Math.round(f.offset[0]) - fx) / dpr
-  const oy = (Math.round(f.offset[1]) - fy) / dpr
-  canvas.style.width = `${f.width / dpr}px`
-  canvas.style.height = `${f.height / dpr}px`
+  const d = f.density > 0 ? f.density : dpr
+  const fx = box.left * d - Math.round(box.left * d)
+  const fy = box.top * d - Math.round(box.top * d)
+  const ox = (Math.round(f.offset[0]) - fx) / d
+  const oy = (Math.round(f.offset[1]) - fy) / d
+  canvas.style.width = `${f.width / d}px`
+  canvas.style.height = `${f.height / d}px`
   canvas.style.transform = `translate(${ox}px, ${oy}px)`
 }

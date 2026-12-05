@@ -2,7 +2,7 @@
 //! renderer's picture, and pointer, key and command input change the design through the engine.
 
 use serde_json::{Value, json};
-use studcraft_bridge::{Bridge, Frame, Keys};
+use studcraft_bridge::{Bridge, DRAFT_MS, DRAFT_SHARE, Frame, Input, Keys};
 
 fn ridgeline() -> Bridge {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/ridgeline-app.figcraft");
@@ -129,6 +129,33 @@ fn zooming_keeps_the_point_under_the_pointer_in_place() {
     b.zoom_at(2.0, at[0], at[1]);
     let after = b.to_screen(before["x"].as_f64().unwrap(), before["y"].as_f64().unwrap());
     assert!((after[0] - at[0]).abs() < 1e-6 && (after[1] - at[1]).abs() < 1e-6, "{at:?} -> {after:?}");
+}
+
+#[test]
+fn a_zoom_sends_small_drafts_then_one_sharp_frame_once_it_rests() {
+    let mut b = Bridge::new();
+    b.resize(800.0, 600.0, 2.0);
+    b.open_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/ridgeline-app.figcraft")).unwrap();
+    let sharp = b.render().unwrap();
+    // Views snap outwards to whole pixels: a pixel more than the canvas at most.
+    let about = |w: u32, want: u32| w == want || w == want + 1;
+    assert!(about(sharp.width, 1600) && sharp.density == 2.0);
+    let zoomed = b.tick(&[Input::Zoom { f: 1.25, x: 400.0, y: 300.0 }]);
+    let draft = zoomed.frame.expect("a draft");
+    assert!(
+        draft.whole && draft.density == 2.0 * DRAFT_SHARE && about(draft.width, 800),
+        "a quarter of the pixels: {}x{}",
+        draft.width,
+        draft.height
+    );
+    assert_eq!(draft.rgba.len(), (draft.width * draft.height * 4) as usize);
+    assert!(zoomed.again, "the interface ticks on until the sharp frame comes");
+    std::thread::sleep(std::time::Duration::from_millis(DRAFT_MS + 50));
+    let rested = b.tick(&[]);
+    let after = rested.frame.expect("the sharp frame");
+    assert!(after.whole && after.density == 2.0 && about(after.width, 1600));
+    assert!(!rested.again);
+    assert!(b.tick(&[]).frame.is_none(), "nothing more to send");
 }
 
 #[test]

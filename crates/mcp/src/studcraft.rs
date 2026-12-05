@@ -15,8 +15,8 @@ const SKILL_PREFIX: &str = "studcraft://skill/";
 const RULE_PREFIX: &str = "studcraft://rule/";
 
 /// A line for the server's instructions.
-pub const INSTRUCTIONS: &str = " StudCraft (Roblox GUI): before designing, read studcraft://skills and each skill or rule that \
-applies to `gui` (studcraft://skill/{name}, studcraft://rule/{name}); the studcraft.agent.instructions command has the build, check and export loop and the devices this project designs for (studcraft.project.devices): design only for those. For icons, use the project's icon source (studcraft.project.iconSource: the person's packs, StudCraft's built-in icons or both; if it isn't chosen yet, ask the person first): find icons with studcraft.icons.search {query} and place them with studcraft.icons.place {id}; never emoji, never an empty icon box.";
+pub const INSTRUCTIONS: &str = " StudCraft (Roblox GUI): before designing, run the studcraft.agent.instructions command once \
+(run_command): it holds every skill and rule for Roblox GUI in full, the build, check and export loop and the devices this project designs for (design only for those), so don't read studcraft://skills or the skills one by one. Build each panel in one batch call and run studcraft.roblox.check once it's built. For icons, use the project's icon source (studcraft.project.iconSource: the person's packs, StudCraft's built-in icons or both; if it isn't chosen yet, ask the person first): find icons with studcraft.icons.search {query} and place them with studcraft.icons.place {id}; never emoji, never an empty icon box.";
 
 /// The list resource.
 pub fn resources() -> Vec<Value> {

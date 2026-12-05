@@ -57,6 +57,12 @@ pub use text_edit::TextOverlay;
 pub use tick::{Input, Reply, pack, to_text};
 pub use toolbar::{EditTool, Tool, ToolGroup, Toolbar};
 
+/// While zooming, frames are drawn at this share of the screen's resolution (a quarter of the
+/// pixels to draw and send: a whole frame is several MB), until the zoom has rested [`DRAFT_MS`].
+pub const DRAFT_SHARE: f64 = 0.5;
+/// How long after the last zoom step the sharp frame is drawn, in milliseconds.
+pub const DRAFT_MS: u64 = 150;
+
 /// A rendered frame for the interface. `areas` say where `rgba`'s pixels go in an image of
 /// `width`×`height` device pixels whose top-left is page point `origin`; with `shift`, first move
 /// the held image by that many device pixels (a pan), then draw the areas.
@@ -65,6 +71,9 @@ pub struct Frame {
     pub origin: [f64; 2],
     /// Device pixels per page unit.
     pub scale: f64,
+    /// Image pixels per logical pixel: the screen's pixel ratio, or less for a draft drawn while
+    /// zooming ([`DRAFT_SHARE`]), which the interface stretches to the canvas's size.
+    pub density: f64,
     pub width: u32,
     pub height: u32,
     /// Where the image's top-left sits relative to the viewport's, in device pixels (≤ 0: views
@@ -140,6 +149,8 @@ pub struct Bridge {
     pressed: bool,
     /// When the edge pan last moved the view (it goes on while the pointer stays in the zone).
     autopan_at: Option<Instant>,
+    /// Until when frames are drafts (a zoom is going on), see [`DRAFT_SHARE`].
+    draft_until: Option<Instant>,
     /// The toolbar's own state (each group's last tool, Draw mode).
     toolbar: toolbar::State,
     /// The first of two number keys typed for an exact opacity, and when.
@@ -201,6 +212,7 @@ impl Bridge {
             last_pointer: None,
             pressed: false,
             autopan_at: None,
+            draft_until: None,
             toolbar: toolbar::State::default(),
             opacity_digit: None,
             scrub: None,
@@ -350,10 +362,28 @@ impl Bridge {
 
     /// Zoom by `factor`, keeping the page point under (`x`, `y`) (logical pixels) in place.
     pub fn zoom_at(&mut self, factor: f64, x: f64, y: f64) {
+        self.draft_until = Some(Instant::now() + std::time::Duration::from_millis(DRAFT_MS));
         if let Ok(ds) = self.session.ds_mut() {
             let z = ds.view.zoom * factor;
             let anchor = ds.view.screen_to_page(x, y);
             ds.view.set_zoom_at(z, anchor);
+        }
+    }
+
+    /// A zoom is going on: frames are drafts, and the interface should tick again until the sharp
+    /// frame is drawn.
+    pub fn drafting(&self) -> bool {
+        self.draft_until.is_some()
+    }
+
+    /// Image pixels per logical pixel for the next frame: a draft's while a zoom goes on.
+    fn density(&mut self) -> f64 {
+        match self.draft_until {
+            Some(until) if Instant::now() < until => (self.dpr * DRAFT_SHARE).max(0.5),
+            _ => {
+                self.draft_until = None;
+                self.dpr
+            }
         }
     }
 
@@ -369,14 +399,15 @@ impl Bridge {
         // While the IME composes, the picture shows the composition at the caret (FigCraft's
         // `canvas_document`).
         let composed = self.composed().map(|c| c.doc.clone());
+        let density = self.density();
         let ds = self.session.ds().ok()?;
         let doc: Arc<Document> = composed.unwrap_or_else(|| ds.doc.clone());
         let page = ds.page;
         let profile = doc.color_profile;
         let origin = ds.view.origin();
-        let scale = ds.view.zoom * self.dpr;
-        let width = (ds.view.vw * self.dpr).ceil().max(1.0) as u32;
-        let height = (ds.view.vh * self.dpr).ceil().max(1.0) as u32;
+        let scale = ds.view.zoom * density;
+        let width = (ds.view.vw * density).ceil().max(1.0) as u32;
+        let height = (ds.view.vh * density).ceil().max(1.0) as u32;
         let opts =
             Options { outline_mode: ds.view.outlines, lod: true, magnified_image_pixels: true, dark_sections: self.dark, ..Default::default() };
         let view = View { origin, scale, width, height };
@@ -403,6 +434,7 @@ impl Bridge {
         Some(Frame {
             origin: [snapped.origin.0, snapped.origin.1],
             scale: snapped.scale,
+            density,
             width: snapped.width,
             height: snapped.height,
             offset: [(snapped.origin.0 - origin.0) * scale, (snapped.origin.1 - origin.1) * scale],
