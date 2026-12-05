@@ -92,14 +92,35 @@ pub fn search_roots() -> Vec<PathBuf> {
         roots.push(cwd);
     }
     if let Ok(exe) = std::env::current_exe() {
+        // macOS only: a Mac app keeps its files in `Contents/Resources`, beside the program's
+        // `Contents/MacOS` folder.
+        #[cfg(target_os = "macos")]
+        roots.extend(mac_resources(&exe));
         roots.extend(exe.ancestors().skip(1).map(Path::to_path_buf));
     }
     roots
 }
 
+/// macOS only: the app's `Contents/Resources` folder, for a program in `Contents/MacOS`.
+#[cfg(target_os = "macos")]
+fn mac_resources(exe: &Path) -> Option<PathBuf> {
+    let contents = exe.parent().filter(|d| d.file_name().is_some_and(|n| n == "MacOS"))?.parent()?;
+    Some(contents.join("Resources"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// macOS only: the app's files are found in `Contents/Resources`, and only for a program
+    /// inside an app's `Contents/MacOS`.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_app_files_are_in_resources() {
+        let exe = Path::new("/Applications/StudCraft Beta.app/Contents/MacOS/StudCraft");
+        assert_eq!(mac_resources(exe), Some(PathBuf::from("/Applications/StudCraft Beta.app/Contents/Resources")));
+        assert_eq!(mac_resources(Path::new("/repo/target/release/studcraft-app")), None);
+    }
 
     #[test]
     fn hidden_entry_hides_itself_and_children_only() {
