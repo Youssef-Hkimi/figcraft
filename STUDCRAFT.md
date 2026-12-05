@@ -9,6 +9,18 @@ Plan (source of truth): `D:\StudCraft\vault\Briefs\Build plan v2.md`; prompts pe
 `vault\Briefs\Build prompt v2.md`. The first try (egui reskin, phases 1-5) is retired and saved
 under Git tag `egui-attempt`; don't bring it back without asking.
 
+## Standing rules (owner, 2026-12-05; every session follows them)
+1. **No simulated or fake features.** Everything must really work end to end: no mock data, no
+   "simulated" buttons, no placeholder flows. If something can't work yet, it isn't shown.
+2. **The app is about StudCraft only.** No names of other software, libraries or licences anywhere
+   in the app (Settings, About, menus, onboarding, tooltips, errors). Third-party licence texts stay
+   plain files in the install folder, never shown or linked in the app.
+3. **Use the shadcn MCP server** (`.mcp.json`, server "shadcn") to look up and add components; use
+   real shadcn components for everything they cover, never hand-made versions.
+4. **Size and readability**, set once in the theme tokens (`ui/src/index.css`): body 14-15 px,
+   secondary text 13 px or more, page titles 22-24 px, buttons, inputs and sidebar items 36-40 px
+   tall, UI icons 18-20 px, comfortable padding.
+
 ## Rules (besides `CLAUDE.md`)
 1. Spec for each rebuilt control: FigCraft's interface code `crates/ui-egui` and `docs/*-parity.md`
    (large files: grep them, read ranges).
@@ -18,9 +30,9 @@ under Git tag `egui-attempt`; don't bring it back without asking.
    full `cargo xtask ci` only before a Git checkpoint.
 5. `cargo xtask layers` (register new crates in `xtask/src/layers.rs`); integration tests in
    `tests/it/main.rs`.
-6. No Mac/Linux work. Keep `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` (shipped in the install's
-   `licenses` folder); credit FigCraft in About → Open-source licenses and the README only; no
-   ArtCraft/FigCraft logos or branding.
+6. No Mac/Linux work. Keep `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` (shipped as plain files in
+   the install's `licenses` folder, never shown or linked in the app); credit FigCraft in the README
+   only; no ArtCraft/FigCraft logos or branding.
 7. FigCraft's guide rule 11 ("Rust only, no Tauri or webview") is deliberately overridden by the
    owner's plan for StudCraft's own app; it still holds for FigCraft's crates.
 8. Adding, changing or removing a feature: [`docs/how-to-change.md`](docs/how-to-change.md).
@@ -28,8 +40,7 @@ under Git tag `egui-attempt`; don't bring it back without asking.
    dialogs or its examples show. Files are StudCraft files (`.studcraft`, "StudCraft file";
    `studcraft_core::format`); `.figcraft` files from before still open and are saved as
    `.studcraft`. Engine text that reaches the screen (errors, menu and palette labels) passes
-   through `studcraft_core::brand::text` in the bridge. FigCraft is named only in About →
-   Open-source licenses (`features/about/licenses.ts`) and in developer docs.
+   through `studcraft_core::brand::text` in the bridge. FigCraft is named only in developer docs.
 
 ## Base, remotes, toolchain
 - Frozen base: FigCraft `main` at `28824a8886cd1ab0ba1250138dacd1d36d47d02a`.

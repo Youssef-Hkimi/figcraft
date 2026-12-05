@@ -35,5 +35,10 @@ that feature's folder. Don't explore the rest of the codebase.
     changed; long logs: first error only; same problem after three tries: stop and explain.
 11. Each decision: one dated line in `docs/decisions.md`.
 12. People see only StudCraft: the app and its files are "StudCraft" and `.studcraft`; never show
-    "FigCraft" or `.figcraft` (engine text goes through `studcraft_core::brand::text`). FigCraft is
-    named only in About → Open-source licenses and where an agent needs it to find engine code.
+    "FigCraft", `.figcraft` or any other software, library or licence name in the app (engine text
+    goes through `studcraft_core::brand::text`). Licence texts are plain files in the install
+    folder only. FigCraft is named only where an agent needs it to find engine code.
+13. No simulated or fake features: everything shown really works end to end, or it isn't shown.
+14. Use the shadcn MCP server and real shadcn components; sizes come from the theme tokens (body
+    14-15 px, secondary 13 px+, titles 22-24 px, controls and sidebar items 36-40 px, icons
+    18-20 px). Details: STUDCRAFT.md → Standing rules.

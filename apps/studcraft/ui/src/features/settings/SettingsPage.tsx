@@ -4,22 +4,19 @@
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { AnimatePresence, motion } from "motion/react"
-import { HardDrive, Info, RefreshCw, Bot, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react"
+import { HardDrive, Info, Bot, SlidersHorizontal, type LucideIcon } from "lucide-react"
 import type { ComponentType } from "react"
 
 import { settingsSections } from "@/app/features"
 import { loadSettings, useSettings } from "@/app/settings"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { spring } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { About } from "./sections/About"
-import { Account } from "./sections/Account"
 import { Agents } from "./sections/Agents"
 import { Files } from "./sections/Files"
 import { General } from "./sections/General"
-import { Updates } from "./sections/Updates"
 
 interface Section {
   id: string
@@ -27,15 +24,12 @@ interface Section {
   icon: LucideIcon
   order: number
   element: ComponentType
-  soon?: boolean
 }
 
 const OWN: Section[] = [
   { id: "general", label: "General", icon: SlidersHorizontal, order: 10, element: General },
-  { id: "account", label: "Account", icon: UserRound, order: 15, element: Account, soon: true },
   { id: "files", label: "Files and storage", icon: HardDrive, order: 20, element: Files },
   { id: "agents", label: "Agents", icon: Bot, order: 40, element: Agents },
-  { id: "updates", label: "Updates", icon: RefreshCw, order: 50, element: Updates },
   { id: "about", label: "About", icon: Info, order: 90, element: About },
 ]
 
@@ -76,11 +70,6 @@ export function SettingsPage() {
           >
             <s.icon className="size-4 shrink-0" />
             <span className="flex-1 truncate">{s.label}</span>
-            {s.soon && (
-              <Badge variant="outline" className="text-[11px]">
-                Soon
-              </Badge>
-            )}
           </button>
         ))}
       </nav>

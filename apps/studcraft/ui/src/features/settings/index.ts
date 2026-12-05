@@ -1,4 +1,4 @@
-// Settings: General, Account (coming soon), Files and storage, Agents, Updates and About, saved at
+// Settings: General, Files and storage, Agents and About, saved at
 // once in one settings file (`crates/studcraft-core/src/user.rs`). Other features add sections with
 // `settingsSection`.
 
