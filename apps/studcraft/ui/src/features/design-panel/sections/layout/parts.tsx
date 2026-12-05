@@ -4,7 +4,7 @@
 import type { ReactElement, ReactNode } from "react"
 import { Check, ChevronDown, Plus, type LucideIcon } from "@/components/icons"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 import { Tip } from "../../fields"
 
@@ -61,20 +61,22 @@ export function Dropdown({
         <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-52">
-        {entries.map((e, i) =>
-          e === "separator" ? (
-            <DropdownMenuSeparator key={`sep${i}`} />
-          ) : (
-            <DropdownMenuItem key={e.label} className="text-xs" onClick={e.onPick}>
-              {e.label}
-              {e.checked && (
-                <DropdownMenuShortcut>
-                  <Check className="size-(--icon-dense)" />
-                </DropdownMenuShortcut>
-              )}
-            </DropdownMenuItem>
-          ),
-        )}
+        <DropdownMenuGroup>
+          {entries.map((e, i) =>
+            e === "separator" ? (
+              <DropdownMenuSeparator key={`sep${i}`} />
+            ) : (
+              <DropdownMenuItem key={e.label} className="text-xs" onClick={e.onPick}>
+                {e.label}
+                {e.checked && (
+                  <DropdownMenuShortcut>
+                    <Check className="size-(--icon-dense)" />
+                  </DropdownMenuShortcut>
+                )}
+              </DropdownMenuItem>
+            ),
+          )}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

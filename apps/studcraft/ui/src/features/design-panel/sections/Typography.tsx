@@ -29,7 +29,7 @@ import {
   Variable,
 } from "@/components/icons"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Design } from "@/bridge"
 import type { FontRows, StyleChip, Typography as T } from "@/design-model/typography"
 import { cn } from "@/lib/utils"
@@ -172,33 +172,37 @@ function StyleMenu({ ids, f }: { ids: string[]; f: FontRows }) {
         <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-80 w-50">
-        <Tip tip="Applying a variable is not in StudCraft yet">
-          <DropdownMenuItem className="text-xs text-muted-foreground/50" closeOnClick={false} aria-disabled>
-            Apply variable
-          </DropdownMenuItem>
-        </Tip>
-        <DropdownMenuSeparator />
-        {f.family === null ? (
-          <div className="px-2 py-1 text-xs text-muted-foreground">Pick one font family first</div>
-        ) : styles !== null && styles.length === 0 ? (
-          <div className="px-2 py-1 text-xs text-muted-foreground">Font not installed</div>
-        ) : (
-          (styles ?? []).map((s) => (
-            <DropdownMenuItem
-              key={s}
-              className="text-xs"
-              onPointerEnter={() => preview(s)}
-              onFocus={() => preview(s)}
-              onClick={() => {
-                previewing.current = null
-                void setStyle(ids, { fontStyle: s })
-              }}
-            >
-              {s}
-              {s === f.style && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
+        <DropdownMenuGroup>
+          <Tip tip="Applying a variable is not in StudCraft yet">
+            <DropdownMenuItem className="text-xs text-muted-foreground/50" closeOnClick={false} aria-disabled>
+              Apply variable
             </DropdownMenuItem>
-          ))
-        )}
+          </Tip>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          {f.family === null ? (
+            <div className="px-2 py-1 text-xs text-muted-foreground">Pick one font family first</div>
+          ) : styles !== null && styles.length === 0 ? (
+            <div className="px-2 py-1 text-xs text-muted-foreground">Font not installed</div>
+          ) : (
+            (styles ?? []).map((s) => (
+              <DropdownMenuItem
+                key={s}
+                className="text-xs"
+                onPointerEnter={() => preview(s)}
+                onFocus={() => preview(s)}
+                onClick={() => {
+                  previewing.current = null
+                  void setStyle(ids, { fontStyle: s })
+                }}
+              >
+                {s}
+                {s === f.style && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
+              </DropdownMenuItem>
+            ))
+          )}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -222,12 +226,14 @@ function SizeMenu({ ids, size }: { ids: string[]; size: number | null }) {
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent align="end" className="max-h-90 w-24">
-        {SIZES.map((v) => (
-          <DropdownMenuItem key={v} className="text-xs" onClick={() => void setStyle(ids, { fontSize: v })}>
-            {v}
-            {size === v && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuGroup>
+          {SIZES.map((v) => (
+            <DropdownMenuItem key={v} className="text-xs" onClick={() => void setStyle(ids, { fontSize: v })}>
+              {v}
+              {size === v && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

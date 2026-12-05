@@ -26,7 +26,7 @@ import { getState, useApp } from "@/app/store"
 
 function Checks({ r }: { r: RobloxReport }) {
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <ul className="divide-y rounded-xl border">
         {r.devices.map((d) => {
           const fails = d.findings.filter((f) => f.severity === "fail")
@@ -51,7 +51,7 @@ function Checks({ r }: { r: RobloxReport }) {
       {r.warnings.length > 0 && (
         <div>
           <p className="text-sm font-medium">What won't look exactly the same in Roblox</p>
-          <ul className="mt-1 max-h-28 list-disc space-y-1 overflow-auto pl-5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          <ul className="mt-1 max-h-28 list-disc flex flex-col gap-1 overflow-auto pl-5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {r.warnings.map((w, i) => (
               <li key={i}>{w}</li>
             ))}

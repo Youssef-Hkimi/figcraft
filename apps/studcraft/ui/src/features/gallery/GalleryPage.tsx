@@ -11,7 +11,7 @@ import { CardPicture } from "@/components/card-picture"
 import { PageMotion } from "@/components/page-motion"
 import { StatusDot } from "@/components/status-dot"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { copyText } from "@/app/agents"
@@ -71,24 +71,26 @@ function Tile({ c }: { c: Card }) {
             <MoreHorizontal />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => void open(c)}>
-              <SquareArrowOutUpRight />
-              Open on canvas
-            </DropdownMenuItem>
-            {c.kind === "screen" && roblox && (
-              <DropdownMenuItem onClick={() => void send(c)}>
-                <Send />
-                Send to Studio
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => void open(c)}>
+                <SquareArrowOutUpRight />
+                Open on canvas
               </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onClick={() => void exportWith({ ids: [c.id] })}>
-              <ImageIcon />
-              Export PNG…
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void copyText(`${c.kind === "screen" ? "Screen" : "Component"} "${c.name}" (layer ${c.id}) on page "${c.page}"`, "Name copied for your agent")}>
-              <Copy />
-              Copy name for my agent
-            </DropdownMenuItem>
+              {c.kind === "screen" && roblox && (
+                <DropdownMenuItem onClick={() => void send(c)}>
+                  <Send />
+                  Send to Studio
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => void exportWith({ ids: [c.id] })}>
+                <ImageIcon />
+                Export PNG…
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void copyText(`${c.kind === "screen" ? "Screen" : "Component"} "${c.name}" (layer ${c.id}) on page "${c.page}"`, "Name copied for your agent")}>
+                <Copy />
+                Copy name for my agent
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -130,7 +132,7 @@ export function GalleryPage() {
     ["component", "Components", Component],
   ]
   return (
-    <PageMotion className="mx-auto w-full max-w-6xl space-y-6 px-6 pt-8 pb-12">
+    <PageMotion className="mx-auto w-full max-w-6xl flex flex-col gap-6 px-6 pt-8 pb-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Gallery</h1>
@@ -164,8 +166,10 @@ export function GalleryPage() {
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>Sort: {sort === "newest" ? "Newest" : "Name"}</DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setSort("newest")}>Newest</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setSort("name")}>Name</DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => setSort("newest")}>Newest</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setSort("name")}>Name</DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

@@ -64,7 +64,7 @@ export function RobloxSection() {
                 </span>
               </button>
               {expanded && (
-                <ul className="mb-1 ml-7 space-y-1">
+                <ul className="mb-1 ml-7 flex flex-col gap-1">
                   {d.findings.map((f, i) => (
                     <li key={i}>
                       <button
@@ -91,7 +91,7 @@ export function RobloxSection() {
       {r.warnings.length > 0 && (
         <div className="px-4 pt-2">
           <p className="text-xs font-semibold">Export notes</p>
-          <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          <ul className="mt-1 list-disc flex flex-col gap-1 pl-4 text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {r.warnings.map((w, i) => (
               <li key={i}>{w}</li>
             ))}

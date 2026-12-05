@@ -132,7 +132,7 @@ function DeviceSwitches({ onFail }: { onFail: () => void }) {
             </span>
             <label
               htmlFor={`device-${d.id}`}
-              className="min-w-0 flex-1 space-y-0.5"
+              className="min-w-0 flex-1 flex flex-col gap-0.5"
             >
               <span className="block text-sm font-medium">{d.name}</span>
               <span className="block text-sm text-muted-foreground">

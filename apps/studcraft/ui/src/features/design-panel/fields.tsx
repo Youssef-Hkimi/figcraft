@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronDown, type LucideIcon } from "@/components/icons"
 import { toast } from "sonner"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { FieldEdit, FieldHow } from "@/bridge"
 import { getState, loop } from "@/app/store"
@@ -233,7 +233,7 @@ export function NumberField({
       {lead !== undefined && (
         <span
           aria-hidden
-          className="grid h-6 w-6 shrink-0 cursor-ew-resize place-items-center text-muted-foreground select-none"
+          className="grid size-6 shrink-0 cursor-ew-resize place-items-center text-muted-foreground select-none"
           onPointerDown={(e) => {
             if (value === null || disabled) return
             e.preventDefault()
@@ -309,12 +309,14 @@ export function Choice({ value, options, label, onPick }: { value: string | null
         <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-44">
-        {options.map(([v, l]) => (
-          <DropdownMenuItem key={v} className="text-xs" onClick={() => onPick(v)}>
-            {l}
-            {v === value && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuGroup>
+          {options.map(([v, l]) => (
+            <DropdownMenuItem key={v} className="text-xs" onClick={() => onPick(v)}>
+              {l}
+              {v === value && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

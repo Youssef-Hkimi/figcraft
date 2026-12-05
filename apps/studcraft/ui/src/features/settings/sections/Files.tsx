@@ -1,7 +1,7 @@
 // Files and storage: where exports go, the agents' folder, autosave, storage used and Clear cache.
 
 import { useCallback, useEffect, useState } from "react"
-import { FolderOpen, Loader2, RotateCcw, Trash2 } from "@/components/icons"
+import { FolderOpen, RotateCcw, Trash2 } from "@/components/icons"
 import { toast } from "sonner"
 
 import { getState } from "@/app/store"
@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
@@ -83,31 +84,31 @@ export function Files() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-8">
       <SectionTitle title="Files and storage" text="Where your files go and what StudCraft keeps on this computer." />
 
       <Group title="Folders">
         <Row title="Default export folder" text={<PathText path={exportFolder} empty="Not set: you pick a place each time you export." />}>
           {exportFolder && (
             <Button variant="ghost" size="sm" onClick={() => void setSettings({ exportFolder: null })}>
-              <RotateCcw />
+              <RotateCcw data-icon="inline-start" />
               Reset
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={() => void choose("Default export folder", exportFolder, "exportFolder")}>
-            <FolderOpen />
+            <FolderOpen data-icon="inline-start" />
             Choose…
           </Button>
         </Row>
         <Row title="Agents' folder" text={<PathText path={agentsInUse} empty="Documents\StudCraft\Agents" />}>
           {agentsFolder && (
             <Button variant="ghost" size="sm" onClick={() => void setSettings({ agentsFolder: null })}>
-              <RotateCcw />
+              <RotateCcw data-icon="inline-start" />
               Use default
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={() => void choose("Agents' folder", agentsInUse, "agentsFolder")}>
-            <FolderOpen />
+            <FolderOpen data-icon="inline-start" />
             Choose…
           </Button>
         </Row>
@@ -132,7 +133,7 @@ export function Files() {
         <Row title="Cache" text={sizes ? `${bytes(sizes.cache)} of pictures StudCraft can make again.` : "Pictures StudCraft can make again."}>
           <AlertDialog>
             <AlertDialogTrigger render={<Button variant="outline" size="sm" disabled={clearing} />}>
-              {clearing ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              {clearing ? <Spinner /> : <Trash2 />}
               Clear cache
             </AlertDialogTrigger>
             <AlertDialogContent>

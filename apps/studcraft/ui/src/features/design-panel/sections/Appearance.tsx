@@ -24,6 +24,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -90,7 +91,7 @@ export function BoundField({
       {Lead && (
         <span
           aria-hidden
-          className="grid h-6 w-6 shrink-0 place-items-center text-muted-foreground"
+          className="grid size-6 shrink-0 place-items-center text-muted-foreground"
         >
           <Lead className="size-3.5" strokeWidth={1.5} />
         </span>
@@ -164,27 +165,29 @@ function Dropdown({
         <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-48">
-        {pick.options.map((o) =>
-          checks ? (
-            <DropdownMenuCheckboxItem
-              key={o.value}
-              closeOnClick
-              className="text-xs"
-              checked={o.value === pick.current}
-              onClick={() => onPick(o.value)}
-            >
-              {o.label}
-            </DropdownMenuCheckboxItem>
-          ) : (
-            <DropdownMenuItem
-              key={o.value}
-              className="text-xs"
-              onClick={() => onPick(o.value)}
-            >
-              {o.label}
-            </DropdownMenuItem>
-          )
-        )}
+        <DropdownMenuGroup>
+          {pick.options.map((o) =>
+            checks ? (
+              <DropdownMenuCheckboxItem
+                key={o.value}
+                closeOnClick
+                className="text-xs"
+                checked={o.value === pick.current}
+                onClick={() => onPick(o.value)}
+              >
+                {o.label}
+              </DropdownMenuCheckboxItem>
+            ) : (
+              <DropdownMenuItem
+                key={o.value}
+                className="text-xs"
+                onClick={() => onPick(o.value)}
+              >
+                {o.label}
+              </DropdownMenuItem>
+            )
+          )}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -239,19 +242,21 @@ function BlendRow({
             <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-52">
-            {blends.map((b) => (
-              <div key={b.value}>
-                <DropdownMenuItem
-                  className="text-xs"
-                  onPointerEnter={() => preview(b.value)}
-                  onFocus={() => preview(b.value)}
-                  onClick={() => void setProps(ids, { blend: b.value })}
-                >
-                  {b.value}
-                </DropdownMenuItem>
-                {b.sep && <DropdownMenuSeparator />}
-              </div>
-            ))}
+            <DropdownMenuGroup>
+              {blends.map((b) => (
+                <div key={b.value}>
+                  <DropdownMenuItem
+                    className="text-xs"
+                    onPointerEnter={() => preview(b.value)}
+                    onFocus={() => preview(b.value)}
+                    onClick={() => void setProps(ids, { blend: b.value })}
+                  >
+                    {b.value}
+                  </DropdownMenuItem>
+                  {b.sep && <DropdownMenuSeparator />}
+                </div>
+              ))}
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
         <span />

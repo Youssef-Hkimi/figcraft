@@ -9,7 +9,7 @@ import { Popover } from "@base-ui/react/popover"
 import { Check, ChevronDown, ChevronRight, Ellipsis, Minus, Plus } from "@/components/icons"
 import { toast } from "sonner"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Design } from "@/bridge"
 import type { Export as E, ExportRow } from "@/design-model/export"
 import { getState } from "@/app/store"
@@ -147,12 +147,14 @@ function SizeField({ value, presets, onSet }: { value: string; presets: string[]
           <ChevronDown className="size-(--icon-dense)" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-24">
-          {presets.map((p) => (
-            <DropdownMenuItem key={p} className="text-xs" onClick={() => onSet(p)}>
-              {p}
-              {p === value && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
-            </DropdownMenuItem>
-          ))}
+          <DropdownMenuGroup>
+            {presets.map((p) => (
+              <DropdownMenuItem key={p} className="text-xs" onClick={() => onSet(p)}>
+                {p}
+                {p === value && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -180,21 +182,23 @@ function FormatMenu({ e, row, onPick }: { e: E; row: ExportRow; onPick: (ext: st
     <DropdownMenu>
       {current?.tip ? <Tip tip={current.tip}>{trigger}</Tip> : trigger}
       <DropdownMenuContent className="w-28">
-        {e.formats.map((f) => {
-          const item = (
-            <DropdownMenuItem key={f.ext} className="text-xs" onClick={() => onPick(f.ext)}>
-              {f.label}
-              {f.ext === row.format && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
-            </DropdownMenuItem>
-          )
-          return f.tip ? (
-            <Tip key={f.ext} tip={f.tip}>
-              {item}
-            </Tip>
-          ) : (
-            item
-          )
-        })}
+        <DropdownMenuGroup>
+          {e.formats.map((f) => {
+            const item = (
+              <DropdownMenuItem key={f.ext} className="text-xs" onClick={() => onPick(f.ext)}>
+                {f.label}
+                {f.ext === row.format && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
+              </DropdownMenuItem>
+            )
+            return f.tip ? (
+              <Tip key={f.ext} tip={f.tip}>
+                {item}
+              </Tip>
+            ) : (
+              item
+            )
+          })}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -390,12 +394,14 @@ function Preview({ d, e, index, setIndex }: { d: Design; e: E; index: number; se
               <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-32">
-              {e.rows.map((r, i) => (
-                <DropdownMenuItem key={r.short} className="text-xs" onClick={() => setIndex(i)}>
-                  {r.short}
-                  {i === index && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
-                </DropdownMenuItem>
-              ))}
+              <DropdownMenuGroup>
+                {e.rows.map((r, i) => (
+                  <DropdownMenuItem key={r.short} className="text-xs" onClick={() => setIndex(i)}>
+                    {r.short}
+                    {i === index && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         )}

@@ -13,6 +13,7 @@ import { toast } from "sonner"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
@@ -24,6 +25,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { MenuEntry, SelectLayerRow } from "@/bridge"
 import { getState, loop, onUiRequest } from "@/app/store"
 import { onShow, openContextMenu, toCanvas, type Shown } from "./open"
+import { cn } from "@/lib/utils"
 
 const ROW = "h-7 min-h-7 rounded-lg py-0 pr-2.5 pl-7 text-xs data-disabled:pointer-events-auto"
 
@@ -49,7 +51,7 @@ function Entries({ entries, onPick }: { entries: MenuEntry[]; onPick: (id: strin
       return (
         <DropdownMenuSub key={i} disabled={!e.enabled}>
           <Why why={e.why}>
-            <DropdownMenuSubTrigger disabled={!e.enabled} className={`${ROW} data-disabled:opacity-50`}>
+            <DropdownMenuSubTrigger disabled={!e.enabled} className={cn(ROW, "data-disabled:opacity-50")}>
               {e.label}
             </DropdownMenuSubTrigger>
           </Why>
@@ -79,7 +81,7 @@ function SelectLayer({ rows, onPick }: { rows: SelectLayerRow[]; onPick: (id: st
           <DropdownMenuItem
             key={r.id}
             aria-label={`${r.name}${r.checked ? ", selected" : ""}${r.locked ? ", locked" : ""}`}
-            className={`${ROW} relative`}
+            className={cn(ROW, "relative")}
             style={{ paddingLeft: 28 + 12 * r.depth }}
             onClick={() => onPick(r.id)}
           >
@@ -163,13 +165,15 @@ export function ContextMenuRoot() {
         aria-label="Context menu"
         className="max-h-[calc(100dvh-16px)] w-auto min-w-52"
       >
-        {shown.menu.selectLayer.length > 0 && (
-          <>
-            <SelectLayer rows={shown.menu.selectLayer} onPick={select} />
-            <DropdownMenuSeparator />
-          </>
-        )}
-        <Entries entries={shown.menu.items} onPick={pick} />
+        <DropdownMenuGroup>
+          {shown.menu.selectLayer.length > 0 && (
+            <>
+              <SelectLayer rows={shown.menu.selectLayer} onPick={select} />
+              <DropdownMenuSeparator />
+            </>
+          )}
+          <Entries entries={shown.menu.items} onPick={pick} />
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

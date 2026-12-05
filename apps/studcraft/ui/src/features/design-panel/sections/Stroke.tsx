@@ -8,7 +8,7 @@
 import { useState } from "react"
 import { ChevronDown, Ellipsis, FlipHorizontal2, Menu, MoveHorizontal, RotateCw, Scaling, Scan } from "@/components/icons"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Design } from "@/bridge"
 import type { Advanced, Settings } from "@/design-model/stroke"
 import { cn } from "@/lib/utils"
@@ -57,12 +57,14 @@ function Dropdown({ text, options, value, label, onPick }: { text: string; optio
         <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-44">
-        {options.map(([v, l]) => (
-          <DropdownMenuItem key={v} className="text-xs" onClick={() => onPick(v)}>
-            {l}
-            {v === value && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuGroup>
+          {options.map(([v, l]) => (
+            <DropdownMenuItem key={v} className="text-xs" onClick={() => onPick(v)}>
+              {l}
+              {v === value && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -86,11 +88,13 @@ function SidesMenu({ ids }: { ids: string[] }) {
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent className="w-36">
-        {SIDES.map(([v, l]) => (
-          <DropdownMenuItem key={v} className="text-xs" onClick={() => void act("stroke", "sides", { ids, side: v })}>
-            {l}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuGroup>
+          {SIDES.map(([v, l]) => (
+            <DropdownMenuItem key={v} className="text-xs" onClick={() => void act("stroke", "sides", { ids, side: v })}>
+              {l}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -51,7 +51,7 @@ export function FilesList() {
             transition={spring}
             className="overflow-hidden"
           >
-            <SidebarGroupContent className="space-y-1 pt-1">
+            <SidebarGroupContent className="flex flex-col gap-1 pt-1">
               <div className="relative px-0.5 pb-1">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-(--icon) -translate-y-[calc(50%+2px)] text-muted-foreground" />
                 <SidebarInput

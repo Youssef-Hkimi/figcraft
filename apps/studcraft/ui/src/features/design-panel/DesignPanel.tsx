@@ -9,6 +9,7 @@ import { ChevronDown } from "@/components/icons"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
@@ -66,15 +67,17 @@ function ZoomMenu() {
         <ChevronDown className="ml-auto size-(--icon-dense) text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
-        {ZOOMS.map(([label, cmd, keys], i) => (
-          <div key={cmd}>
-            {i === 3 && <DropdownMenuSeparator />}
-            <DropdownMenuItem className="text-xs" onClick={() => void run(cmd)}>
-              {label}
-              {keys && <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>}
-            </DropdownMenuItem>
-          </div>
-        ))}
+        <DropdownMenuGroup>
+          {ZOOMS.map(([label, cmd, keys], i) => (
+            <div key={cmd}>
+              {i === 3 && <DropdownMenuSeparator />}
+              <DropdownMenuItem className="text-xs" onClick={() => void run(cmd)}>
+                {label}
+                {keys && <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>}
+              </DropdownMenuItem>
+            </div>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

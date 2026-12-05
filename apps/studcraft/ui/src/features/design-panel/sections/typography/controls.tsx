@@ -217,7 +217,7 @@ export function SpacingField({
     <Tip tip={tip}>
       <span
         aria-hidden
-        className={cn("grid h-6 w-6 shrink-0 place-items-center text-muted-foreground select-none", number !== null && "cursor-ew-resize")}
+        className={cn("grid size-6 shrink-0 place-items-center text-muted-foreground select-none", number !== null && "cursor-ew-resize")}
         onPointerDown={(e) => {
           if (number === null) return
           e.preventDefault()

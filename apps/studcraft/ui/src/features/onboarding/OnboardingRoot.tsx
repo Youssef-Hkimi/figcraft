@@ -70,7 +70,7 @@ function FirstTimeTip() {
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
               <Lightbulb className="size-(--icon)" />
             </span>
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 flex flex-col gap-1">
               <p className="text-sm font-semibold">{tip.title}</p>
               <p className="text-sm text-muted-foreground">{tip.text}</p>
             </div>

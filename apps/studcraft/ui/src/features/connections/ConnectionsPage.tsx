@@ -5,11 +5,13 @@
 
 import { useEffect, useState, type ReactNode } from "react"
 import { AnimatePresence, motion } from "motion/react"
-import { Check, ChevronDown, Copy, FolderOpen, Loader2, Plug, RefreshCw, ScrollText, Terminal, TriangleAlert } from "@/components/icons"
+import { Check, ChevronDown, Copy, FolderOpen, Plug, RefreshCw, ScrollText, Terminal, TriangleAlert } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { AgentApp, AgentsStatus, SkillItem } from "@/bridge"
 import { PageMotion } from "@/components/page-motion"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Spinner } from "@/components/ui/spinner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -53,9 +55,9 @@ function Logo({ id }: { id: string }) {
 
 function Section({ title, text, action, children }: { title: string; text?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="space-y-4">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
+        <div className="flex flex-col gap-1">
           <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           {text && <p className="text-sm text-muted-foreground">{text}</p>}
         </div>
@@ -124,12 +126,12 @@ function StatusCard() {
         <span className={cn("grid size-12 place-items-center rounded-2xl", s.on && !s.problem ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
           <Plug className="size-6" />
         </span>
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 flex flex-col gap-1">
           <p className="text-base font-semibold">Agents can use StudCraft</p>
           <p className={cn("text-sm", s.problem ? "text-destructive" : "text-muted-foreground")}>{line}</p>
         </div>
         <Button variant="outline" onClick={() => void test()} disabled={!s.on || !!s.problem || testing}>
-          {testing && <Loader2 className="animate-spin" />}
+          {testing && <Spinner data-icon="inline-start" />}
           {testing ? "Testing…" : "Test"}
         </Button>
         <Switch checked={s.on} aria-label="Agents can use StudCraft" onCheckedChange={(on) => void attempt(() => engine()?.agentsSet(on), setStatus)} />
@@ -230,22 +232,22 @@ function AppCard({ app, status, onChange }: { app: AgentApp; status: AgentsStatu
     <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6">
       <div className="flex items-start gap-4">
         <Logo id={app.id} />
-        <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="min-w-0 flex-1 flex flex-col gap-1.5">
           <h3 className="text-base font-semibold">{app.name}</h3>
           <p className="text-sm text-muted-foreground">{ABOUT[app.id]}</p>
         </div>
         <StateBadge state={state} />
       </div>
       {error ? (
-        <p className="flex gap-2 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          <TriangleAlert className="mt-0.5 size-(--icon) shrink-0" />
-          <span className="min-w-0 break-words">{error}</span>
-        </p>
+        <Alert variant="destructive">
+          <TriangleAlert />
+          <AlertDescription className="break-words">{error}</AlertDescription>
+        </Alert>
       ) : said ? (
-        <p className="flex gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm">
-          <Check className="mt-0.5 size-(--icon) shrink-0 text-success" />
-          {said}
-        </p>
+        <Alert>
+          <Check className="text-success" />
+          <AlertDescription>{said}</AlertDescription>
+        </Alert>
       ) : !app.installed && !app.setUp ? (
         <p className="text-sm text-muted-foreground">{app.name} isn't on this computer. Install it, then press Set up, or set it up by hand below.</p>
       ) : null}
@@ -257,17 +259,17 @@ function AppCard({ app, status, onChange }: { app: AgentApp; status: AgentsStatu
       <div className="mt-auto flex flex-wrap items-center gap-2">
         {app.setUp ? (
           <Button variant="outline" disabled={busy !== null} onClick={() => void run("remove", () => engine()!.agentRemove(app.id), `StudCraft removed from ${app.name}`)}>
-            {busy === "remove" && <Loader2 className="animate-spin" />}
+            {busy === "remove" && <Spinner data-icon="inline-start" />}
             Remove
           </Button>
         ) : (
           <Button disabled={!app.installed || busy !== null} onClick={() => void run("setup", () => engine()!.agentSetup(app.id), `StudCraft is set up in ${app.name}`)}>
-            {busy === "setup" && <Loader2 className="animate-spin" />}
+            {busy === "setup" && <Spinner data-icon="inline-start" />}
             Set up
           </Button>
         )}
         <Button variant="outline" disabled={!app.setUp || busy !== null} onClick={() => void test()}>
-          {busy === "test" && <Loader2 className="animate-spin" />}
+          {busy === "test" && <Spinner data-icon="inline-start" />}
           Test
         </Button>
       </div>
@@ -284,7 +286,7 @@ function OtherCard({ command }: { command: string[] }) {
     <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6">
       <div className="flex items-start gap-4">
         <Logo id="other" />
-        <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="min-w-0 flex-1 flex flex-col gap-1.5">
           <h3 className="text-base font-semibold">Other agents</h3>
           <p className="text-sm text-muted-foreground">Any agent that takes MCP servers: paste these settings into its MCP settings.</p>
         </div>
@@ -367,7 +369,7 @@ function Knows() {
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
                   <ScrollText className="size-(--icon)" />
                 </span>
-                <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="min-w-0 flex-1 flex flex-col gap-0.5">
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                     {s.name}
                     <Badge variant="secondary">{s.kind === "skill" ? "Skill" : "Rule"}</Badge>
@@ -375,7 +377,7 @@ function Knows() {
                   </p>
                   <p className="text-sm text-muted-foreground">{s.description}</p>
                 </div>
-                {busy === key && <Loader2 className="size-(--icon) animate-spin text-muted-foreground" />}
+                {busy === key && <Spinner className="text-muted-foreground" />}
                 <Switch checked={s.enabled} disabled={busy !== null} aria-label={`${s.name} on`} onCheckedChange={(on) => void toggle(s, on)} />
               </li>
             )
@@ -383,7 +385,7 @@ function Knows() {
         </ul>
       )}
       {list && list.warnings.length > 0 && (
-        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+        <ul className="list-disc flex flex-col gap-1 pl-5 text-sm text-muted-foreground">
           {list.warnings.map((w, i) => (
             <li key={i}>{w}</li>
           ))}
@@ -395,8 +397,8 @@ function Knows() {
 
 export function ConnectionsPage() {
   return (
-    <PageMotion className="mx-auto w-full max-w-5xl space-y-10 px-8 pt-8 pb-16">
-      <header className="space-y-1">
+    <PageMotion className="mx-auto w-full max-w-5xl flex flex-col gap-10 px-8 pt-8 pb-16">
+      <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Connections</h1>
         <p className="text-sm text-muted-foreground">Let AI agents like Claude, Claude Code, Codex and Cursor design in StudCraft. They work in this window and you see every change.</p>
       </header>

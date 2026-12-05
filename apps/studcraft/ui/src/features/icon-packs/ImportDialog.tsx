@@ -2,11 +2,12 @@
 // person's word that they have the rights to the icons (required).
 
 import { useState } from "react"
-import { FileArchive, Files, FolderOpen, Loader2 } from "@/components/icons"
+import { FileArchive, Files, FolderOpen } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { IconPackCard } from "@/bridge"
 import { getState } from "@/app/store"
+import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -70,13 +71,13 @@ export function ImportDialog({ open, onOpenChange, onImported }: { open: boolean
             </label>
           ))}
         </RadioGroup>
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="pack-name">Pack name</Label>
           <Input id="pack-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Named after the folder or zip when left empty" maxLength={60} />
         </div>
         <label htmlFor="pack-rights" className="flex cursor-pointer items-start gap-3 rounded-xl border p-3">
           <Checkbox id="pack-rights" checked={rights} onCheckedChange={(v) => setRights(v === true)} className="mt-0.5" />
-          <span className="space-y-0.5">
+          <span className="flex flex-col gap-0.5">
             <span className="block text-sm font-medium">I have the rights to use these icons.</span>
             <span className="block text-[13px] text-muted-foreground">They're mine, free to use, or licensed to me for my games.</span>
           </span>
@@ -86,7 +87,7 @@ export function ImportDialog({ open, onOpenChange, onImported }: { open: boolean
             Cancel
           </Button>
           <Button onClick={() => void run()} disabled={!rights || busy}>
-            {busy && <Loader2 className="animate-spin" />}
+            {busy && <Spinner data-icon="inline-start" />}
             {busy ? "Importing…" : "Choose and import"}
           </Button>
         </DialogFooter>

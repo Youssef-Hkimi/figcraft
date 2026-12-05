@@ -147,7 +147,7 @@ function ColorArea({ color, hsb, onHsb, onAlpha }: { color: ColorView; hsb: Hsb3
         tabIndex={0}
         aria-label="Saturation and brightness"
         aria-valuetext={`Saturation ${Math.round(s * 100)}%, brightness ${Math.round(b * 100)}%`}
-        className="relative h-60 w-60 cursor-crosshair outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative size-60 cursor-crosshair outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{ backgroundImage: `linear-gradient(to bottom, transparent, black), linear-gradient(to right, white, ${color.hue})` }}
         {...dragHandlers((x, y, phase) => onHsb([h, x, 1 - y], phase))}
         onKeyDown={(e) => {

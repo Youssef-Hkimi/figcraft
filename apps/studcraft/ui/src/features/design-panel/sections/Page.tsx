@@ -9,7 +9,7 @@ import { ChevronDown, Grid3x3, Image, Library, Sparkles, Type, type LucideIcon }
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Design } from "@/bridge"
 import type { Page as P, PageProfile, PageStyleRow } from "@/design-model/page"
 import type { PaintEdit, Phase, Picker } from "@/design-model/paints"
@@ -163,11 +163,13 @@ function ColorProfile({ p }: { p: P }) {
             <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-40">
-            {p.profiles.map((x) => (
-              <DropdownMenuItem key={x.id} className="text-xs" onClick={() => x.id !== p.profile && setChosen(x.id)}>
-                {x.label}
-              </DropdownMenuItem>
-            ))}
+            <DropdownMenuGroup>
+              {p.profiles.map((x) => (
+                <DropdownMenuItem key={x.id} className="text-xs" onClick={() => x.id !== p.profile && setChosen(x.id)}>
+                  {x.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

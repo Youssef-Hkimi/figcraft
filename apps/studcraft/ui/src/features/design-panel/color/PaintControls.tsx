@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { Blend, ChevronDown, Grid2x2, Image, MoveHorizontal, MoveVertical, RotateCw, Scaling, X } from "@/components/icons"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { ImageInfo, ImageView, PaintEdit, PaintKind, PaintView, PatternView, Phase, Picker } from "@/design-model/paints"
 import { cn } from "@/lib/utils"
 import { act, Choice, NumberField, Tip } from "../fields"
@@ -113,15 +113,17 @@ export function BlendRow({ blend, blends, onBlend }: { blend: string; blends: st
           </DropdownMenuTrigger>
         </Tip>
         <DropdownMenuContent className="max-h-80 w-52">
-          {blends.map((b) => (
-            <div key={b}>
-              <DropdownMenuItem className="text-xs" onClick={() => onBlend(b)}>
-                {b}
-                {b === blend && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
-              </DropdownMenuItem>
-              {BLEND_GROUP_ENDS.has(b) && <DropdownMenuSeparator />}
-            </div>
-          ))}
+          <DropdownMenuGroup>
+            {blends.map((b) => (
+              <div key={b}>
+                <DropdownMenuItem className="text-xs" onClick={() => onBlend(b)}>
+                  {b}
+                  {b === blend && <DropdownMenuShortcut>✓</DropdownMenuShortcut>}
+                </DropdownMenuItem>
+                {BLEND_GROUP_ENDS.has(b) && <DropdownMenuSeparator />}
+              </div>
+            ))}
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -307,32 +309,36 @@ function Presets({ info, actions }: { info: ImageInfo; actions?: ImageActions })
             </DropdownMenuTrigger>
           </Tip>
           <DropdownMenuContent className="w-48">
-            {info.presets.map(([id, label]) => (
-              <DropdownMenuItem key={id} className="text-xs" onClick={() => actions?.preset(id)}>
-                {label}
-              </DropdownMenuItem>
-            ))}
+            <DropdownMenuGroup>
+              {info.presets.map(([id, label]) => (
+                <DropdownMenuItem key={id} className="text-xs" onClick={() => actions?.preset(id)}>
+                  {label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            {info.saved.map((name) => (
-              <DropdownMenuItem key={name} className="text-xs" onClick={() => actions?.preset(name)}>
-                <span className="truncate">{name}</span>
-                <button
-                  type="button"
-                  aria-label={`Delete preset ${name}`}
-                  className="ml-auto grid size-5 place-items-center rounded-[4px] hover:bg-accent"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    actions?.deletePreset(name)
-                  }}
-                >
-                  <X className="size-(--icon-dense)" />
-                </button>
+            <DropdownMenuGroup>
+              {info.saved.map((name) => (
+                <DropdownMenuItem key={name} className="text-xs" onClick={() => actions?.preset(name)}>
+                  <span className="truncate">{name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Delete preset ${name}`}
+                    className="ml-auto grid size-5 place-items-center rounded-[4px] hover:bg-accent"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      actions?.deletePreset(name)
+                    }}
+                  >
+                    <X className="size-(--icon-dense)" />
+                  </button>
+                </DropdownMenuItem>
+              ))}
+              {info.saved.length > 0 && <DropdownMenuSeparator />}
+              <DropdownMenuItem className="text-xs" onClick={() => setNaming(`Preset ${info.saved.length + 1}`)}>
+                Save as preset…
               </DropdownMenuItem>
-            ))}
-            {info.saved.length > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuItem className="text-xs" onClick={() => setNaming(`Preset ${info.saved.length + 1}`)}>
-              Save as preset…
-            </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
         <TextButton label="Reset" tip={why ?? "Reset adjustments"} disabled={!actions || info.identity} onClick={() => actions?.preset("reset")} />

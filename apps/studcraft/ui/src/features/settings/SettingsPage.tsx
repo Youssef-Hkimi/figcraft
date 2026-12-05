@@ -4,11 +4,12 @@
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { AnimatePresence, motion } from "motion/react"
-import { HardDrive, Info, Bot, SlidersHorizontal, type LucideIcon } from "@/components/icons"
+import { HardDrive, Info, Bot, SlidersHorizontal, type LucideIcon, TriangleAlert } from "@/components/icons"
 import type { ComponentType } from "react"
 
 import { settingsSections } from "@/app/features"
 import { loadSettings, useSettings } from "@/app/settings"
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { spring } from "@/lib/motion"
@@ -55,7 +56,7 @@ export function SettingsPage() {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <nav aria-label="Settings sections" className="w-60 shrink-0 space-y-1 overflow-y-auto border-r px-3 py-6">
+      <nav aria-label="Settings sections" className="w-60 shrink-0 flex flex-col gap-1 overflow-y-auto border-r px-3 py-6">
         <h1 className="px-3 pb-3 text-2xl font-semibold tracking-tight">Settings</h1>
         {list.map((s) => (
           <button
@@ -94,7 +95,7 @@ export function SettingsPage() {
 
 function Loading() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading settings">
+    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading settings">
       <Skeleton className="h-7 w-48" />
       <Skeleton className="h-4 w-80" />
       <Skeleton className="h-36 w-full rounded-2xl" />
@@ -105,12 +106,15 @@ function Loading() {
 
 function Failed() {
   return (
-    <div className="space-y-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-6">
-      <p className="text-sm font-medium">Your settings couldn't be read.</p>
-      <p className="text-sm text-muted-foreground">StudCraft is using its defaults for now. Try again, or restart StudCraft.</p>
-      <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
-        Try again
-      </Button>
-    </div>
+    <Alert variant="destructive">
+      <TriangleAlert />
+      <AlertTitle>Your settings couldn't be read.</AlertTitle>
+      <AlertDescription>StudCraft is using its defaults for now. Try again, or restart StudCraft.</AlertDescription>
+      <AlertAction>
+        <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+          Try again
+        </Button>
+      </AlertAction>
+    </Alert>
   )
 }

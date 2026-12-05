@@ -2,7 +2,7 @@
 // open project, renamed or deleted; a search across all icons (click one to put it on the canvas).
 
 import { useCallback, useEffect, useState } from "react"
-import { Loader2, MoreHorizontal, Pencil, Plus, Search, Shapes, Trash2, X } from "@/components/icons"
+import { MoreHorizontal, Pencil, Plus, Search, Shapes, Trash2, X, TriangleAlert } from "@/components/icons"
 import { toast } from "sonner"
 
 import type { IconPackCard, IconRef } from "@/bridge"
@@ -18,9 +18,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Spinner } from "@/components/ui/spinner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -71,14 +73,14 @@ export function IconPacksSection() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
+        <div className="flex flex-col gap-1">
           <h2 className="text-xl font-semibold tracking-tight">Icon packs</h2>
           <p className="text-sm text-muted-foreground">Your own icons for your games. Your agent uses the packs that are on instead of emoji.</p>
         </div>
         <Button onClick={() => setImporting(true)}>
-          <Plus />
+          <Plus data-icon="inline-start" />
           Import pack
         </Button>
       </header>
@@ -96,18 +98,21 @@ export function IconPacksSection() {
       )}
 
       {loaded.state === "loading" ? (
-        <div className="space-y-4" aria-busy="true" aria-label="Loading icon packs">
+        <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading icon packs">
           <Skeleton className="h-44 w-full rounded-2xl" />
           <Skeleton className="h-44 w-full rounded-2xl" />
         </div>
       ) : loaded.state === "failed" ? (
-        <div className="space-y-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-6">
-          <p className="text-sm font-medium">The icon packs couldn't be read.</p>
-          <p className="text-sm text-muted-foreground">{loaded.error}</p>
-          <Button variant="outline" size="sm" onClick={refresh}>
-            Try again
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <TriangleAlert />
+          <AlertTitle>The icon packs couldn't be read.</AlertTitle>
+          <AlertDescription>{loaded.error}</AlertDescription>
+          <AlertAction>
+            <Button variant="outline" size="sm" onClick={refresh}>
+              Try again
+            </Button>
+          </AlertAction>
+        </Alert>
       ) : loaded.packs.length === 0 ? (
         <Empty className="rounded-2xl border border-dashed py-14">
           <EmptyHeader>
@@ -119,7 +124,7 @@ export function IconPacksSection() {
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={() => setImporting(true)}>
-              <Plus />
+              <Plus data-icon="inline-start" />
               Import pack
             </Button>
           </EmptyContent>
@@ -127,7 +132,7 @@ export function IconPacksSection() {
       ) : query.trim() ? (
         <SearchResults query={query.trim()} />
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           {loaded.packs.map((p) => (
             <PackCard key={p.id} pack={p} on={project.on ? (project.on[p.id] ?? true) : null} onToggle={(v) => void toggle(p.id, v)} onChanged={refresh} />
           ))}
@@ -189,7 +194,7 @@ function PackCard({ pack, on, onToggle, onChanged }: { pack: IconPackCard; on: b
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5" aria-label={pack.name}>
+    <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5" aria-label={pack.name}>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {renaming ? (
@@ -225,15 +230,19 @@ function PackCard({ pack, on, onToggle, onChanged }: { pack: IconPackCard; on: b
             <MoreHorizontal />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setRenaming(true)}>
-              <Pencil />
-              Rename
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => setRenaming(true)}>
+                <Pencil />
+                Rename
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
-              <Trash2 />
-              Delete
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
+                <Trash2 />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -308,9 +317,9 @@ function SearchResults({ query }: { query: string }) {
     return <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">No icon is called “{query}”.</p>
   }
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        {placing && <Loader2 className="size-(--icon) animate-spin" />}
+        {placing && <Spinner />}
         {found.length} {found.length === 1 ? "icon" : "icons"}
         {hasFile ? ": click one to put it on the canvas." : ". Open a file to put one on the canvas."}
       </p>

@@ -33,7 +33,7 @@ function useStyles() {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3">
+    <section className="flex flex-col gap-3">
       <h2 className="text-sm font-semibold">{title}</h2>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</ul>
     </section>
@@ -89,7 +89,7 @@ export function StylePage() {
   }
   const empty = s !== null && s.styles.length === 0 && s.variables.length === 0
   return (
-    <PageMotion className="mx-auto w-full max-w-6xl space-y-8 px-6 pt-8 pb-12">
+    <PageMotion className="mx-auto w-full max-w-6xl flex flex-col gap-8 px-6 pt-8 pb-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Style</h1>

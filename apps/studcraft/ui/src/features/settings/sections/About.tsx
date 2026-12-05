@@ -39,11 +39,11 @@ const PAGES: { label: string; url: string; icon: LucideIcon }[] = [
 export function About() {
   const version = useVersion()
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-8">
       <SectionTitle title="About" text="The version of StudCraft on this computer." />
       <section className="flex items-center gap-5 rounded-2xl border bg-card p-6">
         <BrandMark className="size-14" />
-        <div className="min-w-0 space-y-1">
+        <div className="min-w-0 flex flex-col gap-1">
           <h2 className="text-xl font-semibold tracking-tight">StudCraft</h2>
           <div className="text-sm text-muted-foreground">
             {version === undefined ? <Skeleton className="inline-block h-4 w-24 align-middle" /> : version ? `Version ${version} (beta)` : "Beta"}

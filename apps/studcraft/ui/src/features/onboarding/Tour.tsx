@@ -10,7 +10,6 @@ import {
   Bot,
   CheckCircle2,
   Gamepad2,
-  Loader2,
   Monitor,
   MonitorSmartphone,
   PenTool,
@@ -26,10 +25,12 @@ import { go } from "@/app/nav"
 import { setSettings } from "@/app/settings"
 import { getState, loop } from "@/app/store"
 import { BrandMark } from "@/components/brand-mark"
+import { Spinner } from "@/components/ui/spinner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { spring } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { SignIn } from "@/features/account/SignIn"
@@ -86,13 +87,13 @@ export function Tour({ onClose }: { onClose: () => void }) {
           {step !== "welcome" && (
             <div className="mt-8 flex items-center justify-between gap-3">
               <Button variant="ghost" onClick={back}>
-                <ArrowLeft />
+                <ArrowLeft data-icon="inline-start" />
                 Back
               </Button>
               {step === "signin" && !signedIn ? null : step !== "project" ? (
                 <Button onClick={next}>
                   {step === "agent" ? "Next" : "Continue"}
-                  <ArrowRight />
+                  <ArrowRight data-icon="inline-end" />
                 </Button>
               ) : (
                 <Button variant="ghost" onClick={finish}>
@@ -130,7 +131,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
       <p className="mt-3 max-w-md text-[15px] text-muted-foreground">Design Roblox game screens on a real canvas, with an AI agent that builds them for you.</p>
       <Button size="lg" className="mt-8 min-w-40" onClick={onStart} autoFocus>
         Start
-        <ArrowRight />
+        <ArrowRight data-icon="inline-end" />
       </Button>
     </div>
   )
@@ -155,7 +156,7 @@ function Highlights() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...spring, delay: i * 0.05 }}
-            className="space-y-3 rounded-2xl border bg-background p-5"
+            className="flex flex-col gap-3 rounded-2xl border bg-background p-5"
           >
             <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
               <h.icon className="size-5" />
@@ -219,7 +220,7 @@ function ConnectAgent() {
       <div className="mt-6 divide-y rounded-2xl border bg-background">
         {apps === null ? (
           <div className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
-            <Loader2 className="size-(--icon) animate-spin" />
+            <Spinner />
             Looking for agent apps…
           </div>
         ) : apps.length === 0 ? (
@@ -239,7 +240,7 @@ function ConnectAgent() {
                 </Badge>
               ) : (
                 <Button size="sm" disabled={!a.installed || busy !== null} onClick={() => void setUp(a)}>
-                  {busy === a.id && <Loader2 className="animate-spin" />}
+                  {busy === a.id && <Spinner data-icon="inline-start" />}
                   Set up
                 </Button>
               )}
@@ -248,7 +249,7 @@ function ConnectAgent() {
         )}
       </div>
       <Button variant="outline" className="mt-4" disabled={busy !== null || !apps?.some((a) => a.setUp)} onClick={() => void test()}>
-        {busy === "test" && <Loader2 className="animate-spin" />}
+        {busy === "test" && <Spinner data-icon="inline-start" />}
         Test the connection
       </Button>
     </div>
@@ -268,7 +269,6 @@ function FirstProject({ onDone }: { onDone: () => void }) {
   const [devices, setDevices] = useState<DeviceId[]>(["pc", "phone", "console"])
   const [busy, setBusy] = useState(false)
 
-  const flip = (id: DeviceId) => setDevices((on) => (on.includes(id) ? (on.length > 1 ? on.filter((d) => d !== id) : on) : DEVICES.map((d) => d.id).filter((d) => d === id || on.includes(d))))
 
   async function create() {
     const engine = getState().engine
@@ -296,57 +296,49 @@ function FirstProject({ onDone }: { onDone: () => void }) {
     <div>
       <h2 className="text-2xl font-semibold tracking-tight">Create your first project</h2>
       <p className="mt-2 text-sm text-muted-foreground">A file with its first screen, ready for you or your agent.</p>
-      <div className="mt-6 space-y-6">
-        <div className="space-y-2">
-          <Label htmlFor="project-name">Name</Label>
-          <Input id="project-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className="h-10" />
-        </div>
-        <div className="space-y-2">
-          <Label>Game type</Label>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Game type">
+      <div className="mt-6 flex flex-col gap-6">
+        <Field>
+          <FieldLabel htmlFor="project-name">Name</FieldLabel>
+          <Input id="project-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field>
+          <FieldLabel id="game-type">Game type</FieldLabel>
+          <ToggleGroup
+            aria-labelledby="game-type"
+            variant="outline"
+            value={[kind]}
+            onValueChange={(v) => v[0] && setKind(v[0])}
+            className="flex-wrap"
+          >
             {GAME_TYPES.map((g) => (
-              <button
-                key={g}
-                type="button"
-                role="radio"
-                aria-checked={kind === g}
-                onClick={() => setKind(g)}
-                className={cn(
-                  "h-9 rounded-full border px-4 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
-                  kind === g ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent",
-                )}
-              >
+              <ToggleGroupItem key={g} value={g}>
                 {g}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label>Devices</Label>
-          <div className="grid grid-cols-3 gap-2">
-            {DEVICES.map((d) => {
-              const on = devices.includes(d.id)
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => flip(d.id)}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-xl border py-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
-                    on ? "border-primary bg-accent" : "text-muted-foreground hover:bg-accent/50",
-                  )}
-                >
-                  <d.icon className="size-(--icon)" />
-                  {d.name}
-                </button>
-              )
-            })}
-          </div>
-          <p className="text-[13px] text-muted-foreground">At least one. You can change them later from the device tabs.</p>
-        </div>
+          </ToggleGroup>
+        </Field>
+        <Field>
+          <FieldLabel id="devices">Devices</FieldLabel>
+          <ToggleGroup
+            aria-labelledby="devices"
+            variant="outline"
+            size="lg"
+            multiple
+            value={devices}
+            onValueChange={(v) => v.length > 0 && setDevices(DEVICES.map((d) => d.id).filter((id) => v.includes(id)))}
+            className="grid w-full grid-cols-3"
+          >
+            {DEVICES.map((d) => (
+              <ToggleGroupItem key={d.id} value={d.id}>
+                <d.icon data-icon="inline-start" />
+                {d.name}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <FieldDescription>At least one. You can change them later from the device tabs.</FieldDescription>
+        </Field>
         <Button size="lg" className="w-full" disabled={busy} onClick={() => void create()}>
-          {busy && <Loader2 className="animate-spin" />}
+          {busy && <Spinner data-icon="inline-start" />}
           Create project
         </Button>
       </div>

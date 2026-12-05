@@ -10,6 +10,7 @@ import type { BezHandle, FrameLabel, Hatch, Knot, Line, Overlay, Pt, Quad, Tone,
 import { type Box, placeLabels } from "./place"
 import { fitText, textWidth } from "./text"
 import { TextMarks } from "@/features/text-edit"
+import { cn } from "@/lib/utils"
 
 const pts = (q: Pt[]) => q.map(([x, y]) => `${x},${y}`).join(" ")
 
@@ -36,7 +37,7 @@ function KnotMark({ k }: { k: Knot }) {
       fill={k.fill ? undefined : "none"}
       fillOpacity={k.fill_alpha}
       strokeOpacity={k.edge_alpha}
-      className={`${k.fill ? TONE_FILL[k.fill] : ""} ${TONE_STROKE[k.edge]}`}
+      className={cn(k.fill && TONE_FILL[k.fill], TONE_STROKE[k.edge])}
     />
   )
 }
@@ -226,7 +227,7 @@ function EdgeHandle({ a, b, tone }: { a: Pt; b: Pt; tone: string }) {
     [c[0] + u[0] + n[0], c[1] + u[1] + n[1]],
     [c[0] - u[0] + n[0], c[1] - u[1] + n[1]],
   ]
-  return <polygon points={pts(q)} strokeWidth={1} className={`fill-canvas-handle ${tone}`} />
+  return <polygon points={pts(q)} strokeWidth={1} className={cn("fill-canvas-handle", tone)} />
 }
 
 /** Smart guides: lines (dashed extension lines), point markers, the measured box and distance
@@ -297,7 +298,7 @@ export function CanvasOverlay({ o }: { o: Overlay | null }) {
       ))}
       {sel && o.boxed && <polygon points={pts(sel)} fill="none" strokeWidth={1} className={tone} />}
       {sel &&
-        sel.slice(0, o.handles).map(([x, y], i) => <rect key={i} x={x - 3.5} y={y - 3.5} width={7} height={7} rx={1} strokeWidth={1} className={`fill-canvas-handle ${tone}`} />)}
+        sel.slice(0, o.handles).map(([x, y], i) => <rect key={i} x={x - 3.5} y={y - 3.5} width={7} height={7} rx={1} strokeWidth={1} className={cn("fill-canvas-handle", tone)} />)}
       {size && o.size_text && <Pill box={size} text={o.size_text} size={11} fill={pill} />}
       {o.edges.map(([a, b], i) => (
         <EdgeHandle key={i} a={a} b={b} tone={tone} />
@@ -310,7 +311,7 @@ export function CanvasOverlay({ o }: { o: Overlay | null }) {
       ))}
       {o.origin && (
         <g>
-          <circle cx={o.origin[0]} cy={o.origin[1]} r={5} strokeWidth={1.5} className={`fill-canvas-handle ${tone}`} />
+          <circle cx={o.origin[0]} cy={o.origin[1]} r={5} strokeWidth={1.5} className={cn("fill-canvas-handle", tone)} />
           <path
             d={`M${o.origin[0] - 10} ${o.origin[1]}h5m10 0h5M${o.origin[0]} ${o.origin[1] - 10}v5m0 10v5`}
             strokeWidth={1.5}

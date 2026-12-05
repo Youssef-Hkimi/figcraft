@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import { Check, ChevronDown, Eye, MessageCircle, Zap, type LucideIcon } from "@/components/icons"
 import { toast } from "sonner"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Toolbar as Bar, ToolGroup } from "@/bridge"
 import { getState, loop, onUiRequest, useApp } from "@/app/store"
@@ -148,21 +148,23 @@ function Group({ g, tool, places }: { g: ToolGroup; tool: string; places: boolea
             <ChevronDown className="size-(--icon-dense)" strokeWidth={1.75} />
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" alignOffset={-34} sideOffset={16} className="w-[220px] rounded-[13px] p-2">
-            {g.tools.map((t) => {
-              const ToolIcon = toolIcon(t.id)
-              return (
-                <DropdownMenuItem
-                  key={t.id}
-                  className={cn("h-8 gap-0 rounded-[5px] px-0 text-xs", t.off && "text-muted-foreground")}
-                  onClick={() => (t.off ? toast(t.off) : pick(t.id, g.key))}
-                >
-                  <span className="grid w-5 place-items-center">{t.id === tool && <Check className="size-(--icon-dense)" />}</span>
-                  <ToolIcon className="ml-1 size-4" strokeWidth={1.75} />
-                  <span className="ml-2 truncate">{t.label}</span>
-                  <DropdownMenuShortcut className="pr-2 text-xs tracking-normal">{t.off ? "" : t.keys}</DropdownMenuShortcut>
-                </DropdownMenuItem>
-              )
-            })}
+            <DropdownMenuGroup>
+              {g.tools.map((t) => {
+                const ToolIcon = toolIcon(t.id)
+                return (
+                  <DropdownMenuItem
+                    key={t.id}
+                    className={cn("h-8 gap-0 rounded-[5px] px-0 text-xs", t.off && "text-muted-foreground")}
+                    onClick={() => (t.off ? toast(t.off) : pick(t.id, g.key))}
+                  >
+                    <span className="grid w-5 place-items-center">{t.id === tool && <Check className="size-(--icon-dense)" />}</span>
+                    <ToolIcon className="ml-1 size-4" strokeWidth={1.75} />
+                    <span className="ml-2 truncate">{t.label}</span>
+                    <DropdownMenuShortcut className="pr-2 text-xs tracking-normal">{t.off ? "" : t.keys}</DropdownMenuShortcut>
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       )}

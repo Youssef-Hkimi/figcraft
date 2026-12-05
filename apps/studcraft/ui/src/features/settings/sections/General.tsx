@@ -20,7 +20,7 @@ export function General() {
   const theme = useSettings((s) => s.theme)
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-8">
       <SectionTitle title="General" text="How StudCraft starts and looks." />
       <Group>
         <Row htmlFor="start-with-windows" title="Open StudCraft when Windows starts" text="StudCraft opens by itself after you sign in to Windows.">
@@ -43,7 +43,7 @@ export function General() {
               )}
             >
               <RadioGroupItem value={t.id} className="mt-0.5" />
-              <span className="space-y-1">
+              <span className="flex flex-col gap-1">
                 <span className="flex items-center gap-2 text-sm font-medium">
                   <t.icon className="size-(--icon) text-muted-foreground" />
                   {t.label}

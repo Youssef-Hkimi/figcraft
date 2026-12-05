@@ -17,7 +17,7 @@ import {
   RotateCw,
 } from "@/components/icons"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Position as P } from "@/bridge"
 import { cn } from "@/lib/utils"
 import { Choice, IconButton, NumberField, Row, run, Section, Segmented, setProps, Sublabels, Tip } from "../fields"
@@ -71,15 +71,17 @@ export function Position({ ids, p }: { ids: string[]; p: P }) {
               </DropdownMenuTrigger>
             </Tip>
             <DropdownMenuContent className="w-60">
-              <DropdownMenuItem className="text-xs" onClick={align("distribute.horizontal")}>
-                Distribute horizontal spacing
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={align("distribute.vertical")}>
-                Distribute vertical spacing
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" disabled={!p.can_tidy} onClick={align("arrange.tidy")}>
-                Tidy up
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuItem className="text-xs" onClick={align("distribute.horizontal")}>
+                  Distribute horizontal spacing
+                </DropdownMenuItem>
+                <DropdownMenuItem className="text-xs" onClick={align("distribute.vertical")}>
+                  Distribute vertical spacing
+                </DropdownMenuItem>
+                <DropdownMenuItem className="text-xs" disabled={!p.can_tidy} onClick={align("arrange.tidy")}>
+                  Tidy up
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (

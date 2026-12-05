@@ -11,6 +11,7 @@ import { BrandMark } from "@/components/brand-mark"
 import { CardPicture } from "@/components/card-picture"
 import { StatusDot } from "@/components/status-dot"
 import { PageMotion } from "@/components/page-motion"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -30,7 +31,7 @@ function SectionHead({ id, title, count, children }: { id: string; title: string
       <h2 id={id} className="text-base font-semibold">
         {title}
       </h2>
-      {count !== undefined && count > 0 && <span className="rounded-full bg-muted px-2 py-px text-xs font-medium text-muted-foreground tabular-nums">{count}</span>}
+      {count !== undefined && count > 0 && <Badge variant="secondary" className="tabular-nums">{count}</Badge>}
       {children}
     </div>
   )
@@ -75,7 +76,7 @@ function NewestScreens() {
     go("/canvas")
   }
   return (
-    <section aria-labelledby="home-screens" className="space-y-3">
+    <section aria-labelledby="home-screens" className="flex flex-col gap-3">
       <SectionHead id="home-screens" title="Newest screens">
         <Link to="/gallery" className="ml-auto text-sm text-muted-foreground hover:text-foreground">
           Gallery
@@ -181,7 +182,7 @@ export function HomePage() {
   const nothing = recent !== null && recent.length === 0 && (pinnedPaths ?? []).length === 0
 
   return (
-    <PageMotion className="mx-auto w-full max-w-6xl space-y-10 px-8 pt-8 pb-16">
+    <PageMotion className="mx-auto w-full max-w-6xl flex flex-col gap-10 px-8 pt-8 pb-16">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="flex min-w-0 items-center gap-4">
           <BrandMark className="size-12" />
@@ -210,7 +211,7 @@ export function HomePage() {
       {file && <NewestScreens />}
 
       {open.length > 1 && (
-        <section aria-labelledby="home-open" className="space-y-3">
+        <section aria-labelledby="home-open" className="flex flex-col gap-3">
           <SectionHead id="home-open" title="Open files" count={open.length} />
           <div className="flex flex-wrap gap-2">
             {open.map((f) => (
@@ -236,17 +237,17 @@ export function HomePage() {
           </EmptyHeader>
           <EmptyContent className="flex-row flex-wrap justify-center">
             <Button onClick={() => void newFile()}>
-              <Plus />
+              <Plus data-icon="inline-start" />
               New file
             </Button>
             <Button variant="outline" onClick={() => void openFile()}>
-              <FolderOpen />
+              <FolderOpen data-icon="inline-start" />
               Open…
             </Button>
           </EmptyContent>
         </Empty>
       ) : (
-        <section aria-labelledby="home-files" className="space-y-4">
+        <section aria-labelledby="home-files" className="flex flex-col gap-4">
           <SectionHead id="home-files" title="Your files" count={recent === null ? undefined : pinned.length + rest.length}>
             <div className="relative ml-auto w-full max-w-xs">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-(--icon) -translate-y-1/2 text-muted-foreground" />
@@ -261,7 +262,7 @@ export function HomePage() {
           {recent === null ? (
             <CardGrid>
               {Array.from({ length: 4 }, (_, i) => (
-                <div key={i} className="space-y-2 rounded-2xl border p-2">
+                <div key={i} className="flex flex-col gap-2 rounded-2xl border p-2">
                   <Skeleton className="aspect-[16/10] rounded-xl" />
                   <Skeleton className="h-4 w-2/3" />
                   <Skeleton className="h-3 w-1/3" />
@@ -271,9 +272,9 @@ export function HomePage() {
           ) : pinned.length + rest.length === 0 ? (
             <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">No file is called “{query}”.</p>
           ) : (
-            <div className="space-y-8">
+            <div className="flex flex-col gap-8">
               {pinned.length > 0 && (
-                <div className="space-y-3">
+                <div className="flex flex-col gap-3">
                   <h3 className="text-sm font-medium text-muted-foreground">Pinned</h3>
                   <CardGrid>
                     {pinned.map((f) => (
@@ -283,7 +284,7 @@ export function HomePage() {
                 </div>
               )}
               {rest.length > 0 && (
-                <div className="space-y-3">
+                <div className="flex flex-col gap-3">
                   {pinned.length > 0 && <h3 className="text-sm font-medium text-muted-foreground">Recent</h3>}
                   <CardGrid>
                     {rest.map((f) => (
@@ -298,7 +299,7 @@ export function HomePage() {
       )}
 
       {templates.length > 0 && (
-        <section aria-labelledby="home-templates" className="space-y-4">
+        <section aria-labelledby="home-templates" className="flex flex-col gap-4">
           <SectionHead id="home-templates" title="Start from a template" />
           <CardGrid>
             {templates.map((t) => (

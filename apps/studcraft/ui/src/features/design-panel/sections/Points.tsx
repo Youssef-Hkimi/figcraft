@@ -16,7 +16,7 @@ import {
   SquareRoundCorner,
 } from "@/components/icons"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Design } from "@/bridge"
 import type { Points as P } from "@/design-model/points"
 import { act, Choice, NumberField, Row, run, Section, Segmented, Sublabels, Tip, useDraft } from "../fields"
@@ -39,7 +39,7 @@ function PointField({ ids, axis, value }: { ids: string[]; axis: "x" | "y"; valu
   if (value !== null) return <NumberField spec={{ ids, key: `points.${axis}` }} value={value} lead={label} label={label} />
   return (
     <div className="flex h-6 min-w-0 items-center rounded-[5px] bg-muted text-xs ring-ring/60 focus-within:ring-1 hover:ring-1 hover:ring-border">
-      <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center text-muted-foreground select-none">
+      <span aria-hidden className="grid size-6 shrink-0 place-items-center text-muted-foreground select-none">
         {label}
       </span>
       <input
@@ -131,12 +131,14 @@ function AlignRow({ count }: { count: number }) {
               </DropdownMenuTrigger>
             </Tip>
             <DropdownMenuContent className="w-60">
-              <DropdownMenuItem className="text-xs" onClick={align("distribute.horizontal")}>
-                Distribute horizontal spacing
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={align("distribute.vertical")}>
-                Distribute vertical spacing
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuItem className="text-xs" onClick={align("distribute.horizontal")}>
+                  Distribute horizontal spacing
+                </DropdownMenuItem>
+                <DropdownMenuItem className="text-xs" onClick={align("distribute.vertical")}>
+                  Distribute vertical spacing
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
