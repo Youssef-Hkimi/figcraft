@@ -24,4 +24,6 @@ hidden = [
     "effect.texture",
     "layer.blend",               # blend modes
     "frame.figcraftPresets",     # the Frame tool's phone/desktop sizes (Roblox devices stay)
+    "file.newFromTemplate",      # ready-made sample designs: a fresh install starts empty (owner)
+    "template",
 ]

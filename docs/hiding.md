@@ -15,6 +15,7 @@ At runtime: `studcraft.settings.get`, `studcraft.settings.hide {id, hidden}`,
 | `effect.<type>` (`layerBlur`, `backgroundBlur`, `glass`, `noise`, `texture`, `dropShadow`, `innerShadow`) | that type in an effect's type menu | `panels/right/effects.rs` |
 | `layer.blend` | the Appearance section's blend-mode button and row | `panels/right/paints.rs` |
 | `frame.figcraftPresets` | FigCraft's phone/desktop sizes in the Frame tool (Roblox devices stay) | `panels/frame_presets.rs` |
+| `file.newFromTemplate`, `template` | the Actions palette's "New from template…" (FigCraft's sample designs): a fresh install starts empty | `menus/palette.rs`, the React palette |
 | `roblox = true` (a switch, not an id) | turns Roblox mode's section and devices on; off without a settings file | `crates/studcraft-core/src/settings.rs` |
 | `roblox.frames` | the Frame tool's Roblox devices | `crates/ui-egui/src/studcraft.rs` |
 | `roblox.check` | the Design panel's Roblox section | `crates/ui-egui/src/studcraft.rs` |
