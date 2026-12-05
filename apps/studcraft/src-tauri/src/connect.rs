@@ -131,10 +131,13 @@ fn cursor_has(path: &Path) -> bool {
 /// A file that isn't valid JSON is left alone.
 fn cursor_set(path: &Path, on: bool) -> Result<(), String> {
     let mut v: Value = match std::fs::read_to_string(path) {
-        Ok(t) if !t.trim().is_empty() => serde_json::from_str(&t).map_err(|e| format!("Cursor's mcp.json isn't valid JSON, so it was left alone: {e}"))?,
+        Ok(t) if !t.trim().is_empty() => {
+            serde_json::from_str(&t).map_err(|e| format!("Cursor's mcp.json isn't valid JSON, so it was left alone: {e}"))?
+        }
         _ => json!({}),
     };
-    let servers = v.as_object_mut().ok_or("Cursor's mcp.json isn't a JSON object, so it was left alone")?.entry("mcpServers").or_insert_with(|| json!({}));
+    let servers =
+        v.as_object_mut().ok_or("Cursor's mcp.json isn't a JSON object, so it was left alone")?.entry("mcpServers").or_insert_with(|| json!({}));
     let servers = servers.as_object_mut().ok_or("Cursor's mcpServers isn't a JSON object, so it was left alone")?;
     if on {
         servers.insert(NAME.to_owned(), entry());
@@ -156,8 +159,11 @@ fn cursor_state() -> AgentApp {
         name: "Cursor",
         installed: cursor_installed(),
         set_up: path.as_deref().is_some_and(cursor_has),
-        command: format!("Add this to {}:
-{shown}", path.map_or_else(|| "Cursor's mcp.json".to_owned(), |p| p.display().to_string())),
+        command: format!(
+            "Add this to {}:
+{shown}",
+            path.map_or_else(|| "Cursor's mcp.json".to_owned(), |p| p.display().to_string())
+        ),
     }
 }
 

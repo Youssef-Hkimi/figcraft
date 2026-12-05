@@ -80,7 +80,9 @@ pub fn icon_import(app: AppHandle, how: String, name: Option<String>, rights: bo
     };
     let pack = match how.as_str() {
         "folder" => {
-            let Some(dir) = dialog.set_title("Import an icon folder").blocking_pick_folder().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+            let Some(dir) = dialog.set_title("Import an icon folder").blocking_pick_folder().and_then(|p| p.into_path().ok()) else {
+                return Ok(None);
+            };
             icons::import(&root, &named(&dir), std::slice::from_ref(&dir))?
         }
         "files" => {
@@ -91,7 +93,8 @@ pub fn icon_import(app: AppHandle, how: String, name: Option<String>, rights: bo
             icons::import(&root, &named(&fallback), &files)?
         }
         "zip" => {
-            let Some(zip) = dialog.set_title("Import an icon zip").add_filter("Zip archive", &["zip"]).blocking_pick_file().and_then(|p| p.into_path().ok())
+            let Some(zip) =
+                dialog.set_title("Import an icon zip").add_filter("Zip archive", &["zip"]).blocking_pick_file().and_then(|p| p.into_path().ok())
             else {
                 return Ok(None);
             };
@@ -115,7 +118,12 @@ fn import_zip(root: &Path, name: &str, zip: &Path) -> Result<Pack, String> {
         let Ok(entry) = archive.by_index(i) else { continue };
         let Ok(inner) = entry.name().map(|n| n.replace('\\', "/")) else { continue };
         let file_name = inner.rsplit('/').next().unwrap_or_default().to_owned();
-        if entry.is_dir() || inner.starts_with("__MACOSX/") || file_name.starts_with("._") || Kind::of(Path::new(&file_name)).is_none() || entry.size() > MAX_ICON_BYTES {
+        if entry.is_dir()
+            || inner.starts_with("__MACOSX/")
+            || file_name.starts_with("._")
+            || Kind::of(Path::new(&file_name)).is_none()
+            || entry.size() > MAX_ICON_BYTES
+        {
             continue;
         }
         let mut bytes = Vec::new();

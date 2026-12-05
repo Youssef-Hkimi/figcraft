@@ -4,6 +4,7 @@
 
 export type { LucideIcon, LucideProps } from "lucide-react"
 export {
+  createLucideIcon,
   AlignCenterHorizontal,
   AlignCenterVertical,
   AlignEndHorizontal,
@@ -63,6 +64,7 @@ export {
   Frame,
   Fullscreen,
   Gamepad2,
+  Globe,
   Grid2x2,
   Grid3x3,
   Grip,
@@ -79,6 +81,7 @@ export {
   Layers,
   LayoutGrid,
   Library,
+  LifeBuoy,
   Lightbulb,
   LinkHorizontal,
   LinkHorizontalOff,
@@ -133,6 +136,7 @@ export {
   Settings,
   Settings2,
   Shapes,
+  ShieldCheck,
   Slash,
   Slice,
   SlidersHorizontal,
@@ -173,5 +177,4 @@ export {
   X,
   XIcon,
   Zap,
-  createLucideIcon,
 } from "lucide-react"

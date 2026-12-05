@@ -1,76 +1,70 @@
-// About: what StudCraft is and the open-source projects it is built with (Settings → About).
+// About: StudCraft's logo, name, version, one line on what it does, and its website, support and
+// privacy policy pages (Settings → About). Only StudCraft is shown here.
 
 import { useEffect, useState } from "react"
-import { FolderOpen } from "@/components/icons"
 import { toast } from "sonner"
 
 import { ping } from "@/bridge"
+import { LINKS } from "@/app/links"
 import { getState } from "@/app/store"
 import { BrandMark } from "@/components/brand-mark"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { OTHERS, PROJECTS } from "../licenses"
+import { ExternalLink, Globe, LifeBuoy, ShieldCheck, type LucideIcon } from "@/components/icons"
+import { Skeleton } from "@/components/ui/skeleton"
 import { SectionTitle } from "../parts"
 
 function useVersion() {
-  const [version, setVersion] = useState<string | null>(null)
+  const [version, setVersion] = useState<string | null | undefined>(undefined)
   useEffect(() => {
     ping()
-      .then(setVersion)
+      .then((v) => setVersion(v.replace(/^StudCraft Beta\s*/, "") || v))
       .catch(() => setVersion(null))
   }, [])
   return version
 }
 
-async function showLicenseFiles() {
+async function open(url: string) {
   try {
-    await getState().engine?.openFolder("licenses")
+    await getState().engine?.openLink(url)
   } catch (e) {
-    toast.error("Couldn't open the license files", { description: String(e) })
+    toast.error("The page didn't open", { description: String(e) })
   }
 }
+
+const PAGES: { label: string; url: string; icon: LucideIcon }[] = [
+  { label: "Website", url: LINKS.website, icon: Globe },
+  { label: "Support", url: LINKS.support, icon: LifeBuoy },
+  { label: "Privacy policy", url: LINKS.privacy, icon: ShieldCheck },
+]
 
 export function About() {
   const version = useVersion()
   return (
     <div className="space-y-8">
-      <SectionTitle title="About" text="The version of StudCraft and what it is built with." />
-      <section className="flex items-center gap-4 rounded-2xl border bg-card p-5">
-        <BrandMark className="size-12" />
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold">StudCraft</h2>
-          <p className="text-sm text-muted-foreground">{version ?? "StudCraft Beta"}</p>
-          <p className="mt-1 text-sm text-muted-foreground">Design Roblox interfaces on a real design canvas, with your AI agent.</p>
-        </div>
-      </section>
-
-      <section className="space-y-3" aria-labelledby="open-source-licenses">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 id="open-source-licenses" className="text-sm font-semibold">
-              Open-source licenses
-            </h2>
-            <p className="text-sm text-muted-foreground">StudCraft is built with these open-source projects. Thank you to everyone who made them.</p>
+      <SectionTitle title="About" text="The version of StudCraft on this computer." />
+      <section className="flex items-center gap-5 rounded-2xl border bg-card p-6">
+        <BrandMark className="size-14" />
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-xl font-semibold tracking-tight">StudCraft</h2>
+          <div className="text-sm text-muted-foreground">
+            {version === undefined ? <Skeleton className="inline-block h-4 w-24 align-middle" /> : version ? `Version ${version} (beta)` : "Beta"}
           </div>
-          <Button variant="outline" size="sm" onClick={() => void showLicenseFiles()}>
-            <FolderOpen />
-            Show license files
-          </Button>
+          <p className="text-sm">Design Roblox game screens on a real canvas, with an AI agent that builds them for you.</p>
         </div>
-        <ul className="divide-y rounded-2xl border bg-card">
-          {PROJECTS.map((p) => (
-            <li key={p.name} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{p.name}</p>
-                <p className="text-sm text-muted-foreground">{p.use}</p>
-                {p.copyright && <p className="text-xs text-muted-foreground">{p.copyright}</p>}
-              </div>
-              <Badge variant="secondary">{p.license}</Badge>
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-muted-foreground">{OTHERS}</p>
       </section>
+      <nav aria-label="StudCraft pages" className="divide-y rounded-2xl border bg-card">
+        {PAGES.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => void open(p.url)}
+            className="flex h-14 w-full items-center gap-3 px-5 text-left text-sm font-medium transition-colors outline-none first:rounded-t-2xl last:rounded-b-2xl hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/30"
+          >
+            <p.icon className="size-(--icon) text-muted-foreground" />
+            <span className="flex-1">{p.label}</span>
+            <ExternalLink className="size-(--icon) text-muted-foreground" aria-hidden />
+          </button>
+        ))}
+      </nav>
     </div>
   )
 }

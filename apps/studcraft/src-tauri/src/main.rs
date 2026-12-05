@@ -16,6 +16,7 @@ mod fonts;
 mod home;
 mod icons;
 mod library;
+mod links;
 mod prefs;
 mod settings;
 mod studio;
@@ -163,7 +164,8 @@ fn main() {
             home::file_rename,
             home::file_duplicate,
             home::file_show,
-            home::open_template
+            home::open_template,
+            links::open_link
         ])
         .run(tauri::generate_context!());
     if let Err(e) = built {

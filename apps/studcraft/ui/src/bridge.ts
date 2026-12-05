@@ -657,7 +657,7 @@ export interface Engine {
   agentRemove(id: AgentApp["id"]): Promise<AgentApp>
   /** An agent's whole way in, tested; what it found. */
   agentsTest(): Promise<string>
-  openFolder(which: "agents" | "skills" | "licenses"): Promise<void>
+  openFolder(which: "agents" | "skills"): Promise<void>
   skills(): Promise<{ root: string | null; items: SkillItem[]; warnings: string[] }>
   reloadSkills(): Promise<{ loaded: number; warnings: string[] }>
   /** Turn a skill or rule on or off (its file's `enabled:`), then load them again. */
@@ -701,6 +701,8 @@ export interface Engine {
   fileDuplicate(path: string): Promise<string>
   /** Show the file in its folder. */
   fileShow(path: string): Promise<void>
+  /** Open one of StudCraft's own web pages (https only) in the browser. */
+  openLink(url: string): Promise<void>
   /** Open a starter template as a new, unsaved file called `name`. */
   openTemplate(path: string, name: string): Promise<Opened>
 }
@@ -939,6 +941,7 @@ export function connect(): Engine {
     fileRename: (path, name) => invoke<string>("file_rename", { path, name }),
     fileDuplicate: (path) => invoke<string>("file_duplicate", { path }),
     fileShow: (path) => invoke("file_show", { path }),
+    openLink: (url) => invoke("open_link", { url }),
     openTemplate: (path, name) => invoke<Opened>("open_template", { path, name }),
     iconSearch: (query, pack, limit) => invoke<IconRef[]>("icon_search", { query, pack: pack ?? null, limit: limit ?? null }),
   }
