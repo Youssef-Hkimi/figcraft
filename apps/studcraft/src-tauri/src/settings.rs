@@ -3,6 +3,7 @@
 //! folder picker, storage used and Clear cache.
 
 use std::path::{Path, PathBuf};
+#[cfg(not(target_os = "macos"))]
 use std::process::Command;
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -109,9 +110,12 @@ fn size(path: &Path) -> u64 {
 }
 
 /// "Open StudCraft when Windows starts": the current user's Run key in the registry.
+#[cfg(not(target_os = "macos"))]
 const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(not(target_os = "macos"))]
 const RUN_NAME: &str = "StudCraft";
 
+#[cfg(not(target_os = "macos"))]
 fn autostart(on: bool) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let value = format!("\"{}\"", exe.display());
@@ -125,11 +129,13 @@ fn autostart(on: bool) -> Result<(), String> {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 fn autostart_is_on() -> bool {
     quiet(Command::new("reg")).args(["query", RUN_KEY, "/v", RUN_NAME]).output().is_ok_and(|o| o.status.success())
 }
 
 /// No console window flashing up for a helper program.
+#[cfg(not(target_os = "macos"))]
 fn quiet(mut command: Command) -> Command {
     #[cfg(windows)]
     {
@@ -138,4 +144,61 @@ fn quiet(mut command: Command) -> Command {
         command.creation_flags(CREATE_NO_WINDOW);
     }
     command
+}
+
+/// macOS only: "Open StudCraft when I sign in" as a Mac does it, a launch agent in
+/// `~/Library/LaunchAgents` that opens the app at sign-in. Turning it off removes the file.
+#[cfg(target_os = "macos")]
+fn autostart(on: bool) -> Result<(), String> {
+    let home = std::env::var_os("HOME").filter(|d| !d.is_empty()).ok_or("this Mac has no home folder for StudCraft")?;
+    let file = PathBuf::from(home).join("Library").join("LaunchAgents").join(format!("{MAC_AGENT}.plist"));
+    if !on {
+        return match std::fs::remove_file(&file) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("can't remove {}: {e}", file.display())),
+            _ => Ok(()),
+        };
+    }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    if let Some(dir) = file.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("can't make {}: {e}", dir.display()))?;
+    }
+    std::fs::write(&file, mac_launch_agent(&exe)).map_err(|e| format!("can't write {}: {e}", file.display()))
+}
+
+/// macOS only: the launch agent's name (the app's identifier).
+#[cfg(target_os = "macos")]
+const MAC_AGENT: &str = "app.studcraft.beta";
+
+/// macOS only: the launch agent: open the `.app` holding `exe` (or `exe` itself outside one).
+#[cfg(target_os = "macos")]
+fn mac_launch_agent(exe: &Path) -> String {
+    let target = exe.ancestors().find(|d| d.extension().is_some_and(|e| e == "app")).unwrap_or(exe);
+    let escape = |t: &str| t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">
+<plist version=\"1.0\">
+<dict>
+  <key>Label</key><string>{MAC_AGENT}</string>
+  <key>ProgramArguments</key><array><string>/usr/bin/open</string><string>{}</string></array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+",
+        escape(&target.to_string_lossy())
+    )
+}
+
+/// macOS only: the launch agent opens the whole app, with its path written safely.
+#[cfg(all(test, target_os = "macos"))]
+mod mac_tests {
+    use super::*;
+
+    #[test]
+    fn launch_agent_opens_the_app_bundle() {
+        let plist = mac_launch_agent(Path::new("/Applications/StudCraft & Co.app/Contents/MacOS/StudCraft"));
+        assert!(plist.contains("<string>/usr/bin/open</string><string>/Applications/StudCraft &amp; Co.app</string>"), "{plist}");
+        assert!(plist.contains("<key>RunAtLoad</key><true/>"));
+        assert!(plist.contains("<string>app.studcraft.beta</string>"));
+    }
 }
