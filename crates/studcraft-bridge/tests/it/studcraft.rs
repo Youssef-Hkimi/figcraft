@@ -263,3 +263,17 @@ fn a_device_turned_off_for_the_project_loses_its_tab_and_its_checks() {
     b.run("studcraft.project.devices", &json!({ "devices": ["pc", "phone", "console"] })).unwrap();
     assert_eq!(b.device_tabs().map(|t| t.tabs.len()), Some(3), "turned back on");
 }
+
+#[test]
+fn an_agents_first_gui_in_a_new_file_asks_about_icons_in_the_window() {
+    let mut b = Bridge::new();
+    b.resize(800.0, 600.0, 1.0);
+    // An agent makes a file and its first screen before the window has shown the file.
+    b.run("file.new", &json!({})).unwrap();
+    b.run("studcraft.agent.instructions", &json!({})).unwrap();
+    let reply = b.tick(&[]);
+    assert!(reply.ui.iter().any(|r| r.kind == "studcraft.iconChoice"), "the window gets the icon question");
+    b.run("studcraft.project.iconSource", &json!({"source": "builtin"})).unwrap();
+    b.run("studcraft.agent.instructions", &json!({})).unwrap();
+    assert!(!b.tick(&[]).ui.iter().any(|r| r.kind == "studcraft.iconChoice"), "asked once: the choice is saved");
+}

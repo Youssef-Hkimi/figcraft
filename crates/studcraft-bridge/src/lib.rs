@@ -294,7 +294,9 @@ impl Bridge {
         self.resize(vw, vh, self.dpr);
         if self.seen.insert(uid) {
             let _ = self.session.execute("view.zoomFit", &json!({}));
-            self.session.ui_requests.clear();
+            // The fit's own requests are dropped; StudCraft's (an agent's first GUI in this new file
+            // asking about icons) stay for the interface.
+            self.session.ui_requests.retain(|r| r.kind.starts_with("studcraft."));
         }
         self.retained.clear();
         self.held = None;

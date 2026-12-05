@@ -2,7 +2,8 @@
 // interface (`studcraft.iconChoice`) and this small dialog offers the same choice the agent asks
 // about: upload an icon pack (the pack import opens; the new pack is then used first, built-in icons
 // fill any gaps) or use StudCraft's built-in icons. The choice is saved in the file, so it's asked
-// once; closing the dialog leaves it to the agent's question.
+// once; closing the dialog leaves it to the agent's question. It closes itself when the choice is
+// saved elsewhere (the agent saved the person's answer).
 
 import { useEffect, useRef, useState } from "react"
 import { FolderOpen, Shapes } from "@/components/icons"
@@ -33,6 +34,18 @@ export function IconChoiceDialog() {
   const busy = useRef(false)
   /** A pack was just imported from this dialog (its choice is being saved). */
   const justImported = useRef(false)
+
+  // Chosen elsewhere (the agent saved the person's answer, or the project settings): close.
+  useEffect(() => {
+    if (!open) return
+    const t = window.setInterval(() => {
+      getState()
+        .engine?.run("studcraft.project.iconSource", {})
+        .then((r) => (r as { chosen: boolean }).chosen && setOpen(false))
+        .catch(() => {})
+    }, 1500)
+    return () => window.clearInterval(t)
+  }, [open])
 
   useEffect(
     () =>
