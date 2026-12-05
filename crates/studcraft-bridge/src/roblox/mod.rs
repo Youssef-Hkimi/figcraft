@@ -4,8 +4,10 @@
 //! the phone's thumbstick and jump button, and the layers with problems. The Design panel's
 //! Roblox section ([`Report`]) lists the problems and what the export can't convert exactly.
 //!
-//! The checks are `studcraft-core`'s (`roblox::check`) on the layers as `studcraft-export` reads
-//! them, the same as `studcraft.roblox.check`; this only keeps them per revision and draws them.
+//! The checks are `studcraft-core`'s (`roblox::check_device`: the design's own problems, then each
+//! of the device's screen sizes) on the layers as `studcraft-export` reads them, the same as
+//! `studcraft.roblox.check`; this only keeps them per revision and draws them. Each layer with a
+//! problem is outlined with its plain-words fix beside it.
 
 mod report;
 mod studio;
@@ -16,7 +18,7 @@ pub use studio::StudioExport;
 use figcraft_doc::Document;
 use serde::Serialize;
 use studcraft_core::project;
-use studcraft_core::roblox::{self, Device, Finding, Placement, Rect, Severity};
+use studcraft_core::roblox::{self, Device, Finding, Rect, Severity, SizeCheck};
 use studcraft_export::check::{items, screen_of};
 
 use crate::Bridge;
@@ -38,7 +40,27 @@ struct Checked {
     screen: Screen,
     /// The screen's top-left on the page.
     origin: (f64, f64),
-    devices: Vec<(&'static Device, Placement, Vec<Finding>)>,
+    devices: Vec<DeviceCheck>,
+    /// The screen frame's design size.
+    design: (f64, f64),
+}
+
+/// One device tab's result: the design's own problems, then each screen size.
+struct DeviceCheck {
+    device: &'static Device,
+    design: Vec<Finding>,
+    sizes: Vec<SizeCheck>,
+}
+
+impl DeviceCheck {
+    /// Every finding: the design's, then each size's.
+    fn findings(&self) -> impl Iterator<Item = &Finding> {
+        self.design.iter().chain(self.sizes.iter().flat_map(|s| s.findings.iter()))
+    }
+
+    fn fails(&self) -> usize {
+        self.findings().filter(|f| f.severity == Severity::Fail).count()
+    }
 }
 
 /// A Roblox screen: a top-level frame.
@@ -80,7 +102,7 @@ pub enum TabDot {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Marks {
     pub device: &'static str,
-    /// "Phone · 844 × 390".
+    /// "Phone 844 × 390": the device's main screen size.
     pub label: String,
     /// The device's whole screen.
     pub screen: [f64; 4],
@@ -104,6 +126,10 @@ pub struct Zone {
 pub struct Problem {
     pub rect: [f64; 4],
     pub fail: bool,
+    /// The plain-words fix of its first problem (a failing one first).
+    pub fix: String,
+    /// How many problems the layer has on this device.
+    pub count: usize,
 }
 
 /// The devices the file `doc` designs for (its project settings; every device when it says
@@ -171,12 +197,12 @@ impl Bridge {
             let devices = project_devices(doc)
                 .into_iter()
                 .map(|d| {
-                    let (p, f) = roblox::check(d, w, h, &items);
-                    (d, p, f)
+                    let (design, sizes) = roblox::check_device(d, &items);
+                    DeviceCheck { device: d, design, sizes }
                 })
                 .collect();
             let name = doc.node(screen).map(|n| n.name.clone()).unwrap_or_default();
-            self.roblox.cache = Some(Checked { key, screen: Screen { id: screen.to_string(), name }, origin, devices });
+            self.roblox.cache = Some(Checked { key, screen: Screen { id: screen.to_string(), name }, origin, devices, design: (w, h) });
         }
         self.roblox.cache.as_ref()
     }
@@ -192,8 +218,8 @@ impl Bridge {
         let tabs = on
             .into_iter()
             .map(|d| {
-                let found = checked.and_then(|c| c.devices.iter().find(|(x, ..)| x.id == d.id));
-                let problems = found.map_or(0, |(_, _, f)| f.iter().filter(|f| f.severity == Severity::Fail).count());
+                let found = checked.and_then(|c| c.devices.iter().find(|x| x.device.id == d.id));
+                let problems = found.map_or(0, DeviceCheck::fails);
                 let dot = match found {
                     None => TabDot::None,
                     Some(_) if problems > 0 => TabDot::Fail,
@@ -220,24 +246,33 @@ impl Bridge {
         self.roblox.sent = None;
     }
 
-    /// The chosen device drawn over the selection's screen.
+    /// The chosen device drawn over the selection's screen: its first (main) screen size, and
+    /// the layers with a problem on any of its sizes.
     pub fn device_marks(&mut self) -> Option<Marks> {
         let device = self.device();
         let c = self.checked()?;
-        let (d, p, findings) = c.devices.iter().find(|(d, ..)| d.id == device)?;
-        let (d, p, origin) = (*d, *p, c.origin);
-        let mut flagged: Vec<(u64, bool)> = Vec::new();
-        for f in findings {
+        let dc = c.devices.iter().find(|d| d.device.id == device)?;
+        let main = dc.sizes.first()?;
+        let (d, lay, origin, (dw, dh), tab) = (main.size, main.layout.clone(), c.origin, c.design, dc.device.id);
+        // Per layer: failing first, then the first problem's fix, and how many.
+        let mut flagged: Vec<(u64, bool, String, usize)> = Vec::new();
+        for f in dc.findings() {
             let fail = f.severity == Severity::Fail;
-            match flagged.iter_mut().find(|(n, _)| *n == f.node) {
-                Some(e) => e.1 |= fail,
-                None => flagged.push((f.node, fail)),
+            match flagged.iter_mut().find(|e| e.0 == f.node) {
+                Some(e) => {
+                    e.3 += 1;
+                    if fail && !e.1 {
+                        (e.1, e.2) = (true, f.fix.clone());
+                    }
+                }
+                None => flagged.push((f.node, fail, f.fix.clone(), 1)),
             }
         }
         let ds = self.session.ds().ok()?;
         let page = |x: f64, y: f64| ds.view.page_to_screen(x, y);
-        // A point on the device's screen, on the page: where the export puts the screen's frame.
-        let on_device = |x: f64, y: f64| page(origin.0 + (x - p.root.x) / p.scale, origin.1 + (y - p.root.y) / p.scale);
+        // A point on the device's screen, on the page: the screen frame fills the ScreenGui area.
+        let (fx, fy) = (dw / lay.area.w.max(1e-6), dh / lay.area.h.max(1e-6));
+        let on_device = |x: f64, y: f64| page(origin.0 + (x - lay.area.x) * fx, origin.1 + (y - lay.area.y) * fy);
         let device_rect = |r: Rect| {
             let ((x0, y0), (x1, y1)) = (on_device(r.x, r.y), on_device(r.x + r.w, r.y + r.h));
             [r2(x0), r2(y0), r2(x1 - x0), r2(y1 - y0)]
@@ -245,18 +280,18 @@ impl Bridge {
         let whole = Rect::new(0.0, 0.0, d.width, d.height);
         let problems = flagged
             .into_iter()
-            .filter_map(|(node, fail)| {
+            .filter_map(|(node, fail, fix, count)| {
                 let b = ds.doc.world_bounds(figcraft_doc::NodeId(node))?;
                 let ((x0, y0), (x1, y1)) = (page(b.x0, b.y0), page(b.x1, b.y1));
-                Some(Problem { rect: [r2(x0), r2(y0), r2(x1 - x0), r2(y1 - y0)], fail })
+                Some(Problem { rect: [r2(x0), r2(y0), r2(x1 - x0), r2(y1 - y0)], fail, fix, count })
             })
             .collect();
         Some(Marks {
-            device: d.id,
-            label: format!("{} · {} × {}", d.name, d.width, d.height),
+            device: tab,
+            label: d.name.to_string(),
             screen: device_rect(whole),
-            safe: device_rect(p.safe),
-            covered: around(whole, p.safe).into_iter().map(device_rect).collect(),
+            safe: device_rect(lay.safe),
+            covered: around(whole, lay.safe).into_iter().map(device_rect).collect(),
             controls: roblox::controls(d).into_iter().map(|z| Zone { label: z.label, rect: device_rect(z.rect) }).collect(),
             problems,
         })

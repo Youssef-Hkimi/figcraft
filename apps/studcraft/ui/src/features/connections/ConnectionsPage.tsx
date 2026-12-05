@@ -374,11 +374,18 @@ function Knows() {
                     {s.name}
                     <Badge variant="secondary">{s.kind === "skill" ? "Skill" : "Rule"}</Badge>
                     {s.example && <Badge variant="outline">Example</Badge>}
+                    {s.required && <Badge variant="outline">Always on</Badge>}
                   </p>
                   <p className="text-sm text-muted-foreground">{s.description}</p>
                 </div>
                 {busy === key && <Spinner className="text-muted-foreground" />}
-                <Switch checked={s.enabled} disabled={busy !== null} aria-label={`${s.name} on`} onCheckedChange={(on) => void toggle(s, on)} />
+                <Switch
+                  checked={s.enabled}
+                  disabled={busy !== null || s.required}
+                  aria-label={s.required ? `${s.name} is always on: every agent building a GUI gets it` : `${s.name} on`}
+                  title={s.required ? "Always on: every agent building a GUI gets it" : undefined}
+                  onCheckedChange={(on) => void toggle(s, on)}
+                />
               </li>
             )
           })}

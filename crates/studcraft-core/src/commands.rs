@@ -3,12 +3,12 @@
 
 use serde_json::{Value, json};
 
-use crate::roblox::{self, DEVICES, MAX_TEXT, MIN_TAP, ROOT_FILL};
+use crate::roblox::{self, DEVICES, MAX_TEXT, MIN_TAP, PANEL_MAX_SHARE, PANEL_MAX_SIZE};
 
 pub const SETTINGS_GET_PARAMS: &str = "{ids?: [id]}  the studcraft.toml in use → {file, roblox (Roblox mode on), hidden, shown?: {id: bool}} (an entry hides the id and every id under it)";
 pub const SETTINGS_HIDE_PARAMS: &str = "{id, hidden?: bool (default true)}  hide or show a FigCraft or StudCraft feature until the app closes (studcraft.toml is not changed) → {hidden}";
 pub const SETTINGS_RELOAD_PARAMS: &str = "{}  read studcraft.toml again (drops runtime changes) → {file, hidden}";
-pub const DEVICES_PARAMS: &str = "{}  Roblox mode's device frames and limits → {devices: [{id, name, kind, width, height, top_inset, side_inset, bottom_inset, tv_safe, touch, min_text, controls}], limits}";
+pub const DEVICES_PARAMS: &str = "{}  Roblox mode's device frames and limits → {devices: [{id, name, kind, width, height, top_inset, side_inset, bottom_inset, tv_safe, touch, min_text, controls, sizes: [the screen sizes it is checked at]}], limits}";
 
 fn object(p: &Value) -> Result<serde_json::Map<String, Value>, String> {
     match p {
@@ -75,11 +75,12 @@ pub fn devices(p: &Value) -> Result<Value, String> {
         .map(|d| {
             let mut v = serde_json::to_value(d).unwrap_or(Value::Null);
             v["controls"] = serde_json::to_value(roblox::controls(d)).unwrap_or(Value::Null);
+            v["sizes"] = serde_json::to_value(roblox::sizes_of(d.id)).unwrap_or(Value::Null);
             v
         })
         .collect();
     Ok(json!({
         "devices": list,
-        "limits": {"min_tap": MIN_TAP, "max_text": MAX_TEXT, "root_fill": [ROOT_FILL.0, ROOT_FILL.1]},
+        "limits": {"min_tap": MIN_TAP, "max_text": MAX_TEXT, "panel_max_share": [PANEL_MAX_SHARE.0, PANEL_MAX_SHARE.1], "panel_max_size": [PANEL_MAX_SIZE.0, PANEL_MAX_SIZE.1]},
     }))
 }

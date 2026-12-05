@@ -1,7 +1,8 @@
 // Roblox mode on the canvas (prototype v4's device tabs): PC | Phone | Console over the canvas,
 // each with a dot for the screen the selection is in, and the chosen device drawn over that
 // screen (the bridge's `roblox/`: its whole screen, the edges the game covers, the phone's
-// thumbstick and jump button, the layers with problems). Drawn only; the canvas keeps the pointer.
+// thumbstick and jump button, the layers with problems on any of its screen sizes, each with its
+// fix in plain words). Drawn only; the canvas keeps the pointer.
 
 import { Gamepad2, Monitor, Smartphone } from "@/components/icons"
 
@@ -56,6 +57,30 @@ function Marks({ m }: { m: DeviceMarks }) {
   )
 }
 
+/** Each layer with a problem gets its fix in plain words, just above it (inside when at the top). */
+function Fixes({ m }: { m: DeviceMarks }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      {m.problems.map((p, i) => {
+        const above = p.rect[1] > 30
+        return (
+          <div
+            key={i}
+            className={cn(
+              "absolute max-w-72 truncate rounded-md border bg-background px-1.5 py-0.5 text-xs font-medium shadow-sm",
+              p.fail ? "border-destructive text-destructive" : "border-warning text-foreground",
+            )}
+            style={{ left: p.rect[0], top: above ? p.rect[1] - 24 : p.rect[1] + 2 }}
+          >
+            {p.fix}
+            {p.count > 1 && ` (+${p.count - 1} more)`}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export function DeviceTabs() {
   const tabs = useApp((s) => s.devices)
   const marks = useApp((s) => s.marks)
@@ -63,6 +88,7 @@ export function DeviceTabs() {
   return (
     <>
       {marks && <Marks m={marks} />}
+      {marks && <Fixes m={marks} />}
       <div className="absolute top-3 left-1/2 z-10 -translate-x-1/2">
         <div role="tablist" aria-label="Roblox device" className="flex items-center rounded-2xl border bg-background/95 p-0.5 shadow-sm backdrop-blur">
           {tabs.tabs.map((t) => {

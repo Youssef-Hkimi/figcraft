@@ -35,13 +35,29 @@ pub fn instructions(params: &Value) -> Result<Value, String> {
     with_library(|lib| instructions_in(lib, params))
 }
 
-/// [`INSTRUCTIONS`] with the names of the skills and rules on for `gui`.
+/// [`INSTRUCTIONS`] with the names of the skills and rules on for `gui`, then the full text of the
+/// required sizing skill and rule (`library::REQUIRED`), so no agent builds a GUI without them.
 pub fn instructions_in(lib: &Library, params: &Value) -> Result<Value, String> {
     no_params(params)?;
     let names = |k: Kind| -> Vec<&str> {
         lib.entries.iter().filter(|e| e.enabled && e.kind == k && e.applies_to.iter().any(|a| a == "gui")).map(|e| e.name.as_str()).collect()
     };
-    Ok(json!({ "text": INSTRUCTIONS, "skills": names(Kind::Skill), "rules": names(Kind::Rule) }))
+    let mut text = format!("{INSTRUCTIONS}
+## Size and position: always follow these
+");
+    for (name, kind) in crate::library::REQUIRED {
+        match lib.find(name, Some(*kind)).map(|e| lib.body(e)) {
+            Some(Ok(body)) => text.push_str(&format!("
+### {} `{name}`
+
+{}
+", if *kind == Kind::Skill { "Skill" } else { "Rule" }, body.trim())),
+            _ => text.push_str(&format!("
+`{name}` is missing from the {} folder: size panels with Scale, a maximum size and an aspect-ratio lock, and run studcraft.roblox.check.
+", if *kind == Kind::Skill { "skills" } else { "rules" })),
+        }
+    }
+    Ok(json!({ "text": text, "skills": names(Kind::Skill), "rules": names(Kind::Rule) }))
 }
 
 pub fn list_in(lib: &Library, params: &Value) -> Result<Value, String> {

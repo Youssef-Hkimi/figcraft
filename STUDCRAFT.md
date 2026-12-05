@@ -74,12 +74,12 @@ FigCraft (summary of its guide, `docs/figcraft-agent-guide.md`, and `docs/archit
 StudCraft
 | Where | What |
 |---|---|
-| `crates/studcraft-core` (L2) | `REGISTRY` (feature list, empty), `studcraft.toml` settings (`is_shown`, `set_hidden`, `reload`), `search_roots`, `init()`; `roblox.rs`: devices, insets, limits, `check`; `format.rs`: the `.studcraft` file format and its header; `brand.rs`: engine text in StudCraft's words |
-| `crates/studcraft-skills` (L2) | Loads `skills/*/SKILL.md` and `rules/*.md` (frontmatter list; full text on request), `init()` |
+| `crates/studcraft-core` (L2) | `REGISTRY` (feature list, empty), `studcraft.toml` settings (`is_shown`, `set_hidden`, `reload`), `search_roots`, `init()`; `roblox.rs`: devices, screen sizes (`SIZES`), size budgets, `layout`, `check`, `check_design`; `format.rs`: the `.studcraft` file format and its header; `brand.rs`: engine text in StudCraft's words |
+| `crates/studcraft-skills` (L2) | Loads `skills/*/SKILL.md` and `rules/*.md` (frontmatter list; full text on request), `init()`; `library::REQUIRED`: the sizing skill and rule, always on |
 | `crates/studcraft-export` (L2) | Frame → Roblox instance tree → Luau or plugin JSON; `check.rs` device checks |
 | `crates/studcraft-bridge` (L6) | The bridge to the engine: `Bridge` (open, view, `render`, pointer, keys, overlay, `tick`) and one module per area (`layers.rs`, `toolbar.rs`, `actions.rs`, `keys.rs`, `design/`, `context_menu/`, `text_edit/`, `clipboard.rs`, `hiding.rs`, `view_mode.rs`, `roblox/`, `library.rs`). Details: [`docs/bridge.md`](docs/bridge.md) |
 | `studio-plugin/` | Roblox Studio import plugin (`StudCraftImport.server.luau`) and the shop example |
-| `skills/`, `rules/`, `studcraft.toml` | Example skill and rule; settings (no file = plain FigCraft) |
+| `skills/`, `rules/`, `studcraft.toml` | Example skill and rule, GUI skills `gui-from-reference`, `gui-position-and-size`, rules `gui-style-rules`, `gui-sizing-rules`; settings (no file = plain FigCraft) |
 | `apps/studcraft/` | Its own Cargo workspace (FigCraft's ci never builds it): `src-tauri/` (window, engine commands, control channel, agents and `studcraft-app.exe mcp`, Send to Studio, Gallery and Style, fonts, `prefs.json`), `ui/` (React + shadcn; `src/bridge.ts` the only door to the engine; `src/app/` the shell; features in `src/features/*`, listed once in `src/features/registry.ts`), `npm run installer` (first `npm run licenses`: `tools/licenses.mjs` writes `licenses/THIRD-PARTY-LICENSES.txt`, shipped in the install's `licenses` folder), `tools/look.mjs` (screenshots, clicks and the accessibility tree of the running app). Details: [`docs/bridge.md`](docs/bridge.md) |
 | `docs/studcraft-details.md` | Export rules, skills lookup, Roblox limits (sections on the egui look are history) |
 
@@ -103,7 +103,7 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 | Send to Studio | `send-to-studio` | `sendToStudio` | `roblox_report`, `studio_save`, `studio_copy_luau`, `studio_plugin`, `studio_install_plugin` | bridge `studcraft.rs`; app `studio.rs`; `studcraft-export` |
 | Layers | `layers` | `layers` | `layer_rows`, `layer_click`, `layer_open`, `layer_key`, `layer_drop`, `object.*`, `select.set`; bridge `layers.rs` | bridge `shell.rs` |
 | Design panel | `design-panel` | `designPanel` | `design`, `field`, `design_act`, `export_dialog`, ~40 `run` ids (`node.set`, `effect.*`, `text.*`); bridge `design/` | bridge `design*.rs` |
-| Roblox | `roblox` | `roblox` | `roblox_report`, `tick` (`device`), `select.set`; bridge `roblox/` (only the file's devices: `project_devices`), `hiding.rs`; `ProjectDevices.tsx`: `studcraft.project.devices` | bridge `studcraft.rs`; `studcraft-core`, `studcraft-export` |
+| Roblox | `roblox` | `roblox` | `roblox_report` (per device and screen size), `studcraft.roblox.preview`, `tick` (`device`), `select.set`; bridge `roblox/` (only the file's devices: `project_devices`), `hiding.rs`; `ProjectDevices.tsx`: `studcraft.project.devices` | bridge `studcraft.rs`; `studcraft-core`, `studcraft-export` |
 | Toolbar | `toolbar` | `toolbar` | `actions`, `run_action`, `tick` (`tool`, `mode`), `tool.place`, `vector.edit.*`; bridge `toolbar.rs`, `actions.rs`, `keys.rs` | bridge `toolbar.rs`, `keys.rs`, `previews.rs` |
 | Right-click menu | `context-menu` | `contextMenu` | `context_menu`, `context_menu_run`, `context_menu_select`; bridge `context_menu/`, `clipboard.rs` | bridge `context_menu.rs`; app `clipboard.rs` |
 | Text editing | `text-edit` | `textEdit` | `tick` (`text`, `preedit`, `commit`, `key`); bridge `text_edit/` | bridge `text_edit.rs`, `design_text.rs` |
@@ -118,9 +118,10 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 | `studcraft.view.fitOpened` | `{}` (sent by the canvas, `Input::Fit`, when a file opens or a page is switched) | `{zoom}`: content fitted up to 100%, clear of the canvas bars (`FIT_MARGINS`) |
 | `studcraft.skills.list` / `.get` / `.reload` | `{kind?, applies_to?, include_disabled?}` / `{name, kind?, reference?}` / `{}` | items + warnings / entry with `text` / `{loaded, warnings}` |
 | `studcraft.export.roblox` | `{id?, format?: luau\|json\|both, assets?, gui?}` | `{gui, objects, code?, json?, warnings}` |
-| `studcraft.roblox.devices` / `.check` / `.frame` | `{}` / `{id?, devices?}` / `{device, x?, y?, parent?, name?}` | devices + limits / findings per device / `{id}` (undoable) |
+| `studcraft.roblox.devices` / `.check` / `.frame` | `{}` / `{id?, devices?, sizes?}` / `{device, x?, y?, parent?, name?}` | devices, their sizes + limits / per device: the design's findings and each size's, each with a fix / `{id, sizing}` (undoable) |
+| `studcraft.roblox.preview` | `{id?, size, scale?, marks?}` | `{size, name, width, height, png}`: the screen at one size, problems outlined |
 | `studcraft.settings.get` / `.hide` / `.reload` | `{ids?}` / `{id, hidden?}` / `{}` | hidden list |
-| `studcraft.agent.instructions` | `{}` | `{text, skills, rules, devices}`: the build, check, export loop, the skills and rules that apply to `gui`, and the devices the open file designs for |
+| `studcraft.agent.instructions` | `{}` | `{text, skills, rules, devices}`: the build, check, export loop, the skills and rules that apply to `gui` (the sizing skill and rule copied in full), and the devices the open file designs for |
 | `studcraft.project.devices` | `{devices?: [pc\|phone\|console]}` | `{devices: [{id, name}]}`: the file's devices (kept in it, undoable; at least one); tabs, checks and agents follow |
 | `studcraft.project.gameType` | `{gameType?}` | `{gameType}`: the kind of game the file is for (kept in it); agents are told |
 | `studcraft.project.iconPacks` | `{pack?, on?}` | `{packs: [{id, name, count, on}]}`: the file's packs (a pack is on unless turned off; kept in the file, undoable) |
@@ -161,7 +162,6 @@ and publishable key. Waiting on the owner: the Supabase and Google setup (steps 
 `ui/src/components/icons.ts`).
 
 ## Progress log (last 10; full log in [`docs/progress-archive.md`](docs/progress-archive.md))
-- 2026-12-04: step 4: toolbar, Actions palette, canvas keys (`toolbar.rs`, `actions.rs`, `keys.rs`); 17 bridge tests.
 - 2026-12-04: step 5: Design panel (`design/`, `features/design-panel`); 39 bridge tests; field fixes (`useDraft`).
 - 2026-12-04: step 6: right-click menu and clipboard; 11 bridge tests; tall menus now fit.
 - 2026-12-04: step 7: text editing on the canvas, Typography on a range; 11 bridge tests.
@@ -171,3 +171,4 @@ and publishable key. Waiting on the owner: the Supabase and Google setup (steps 
 - 2026-12-04: app experience Part A: `.studcraft` files with a header, StudCraft wording for engine text, About page with open-source licenses, Import dialog.
 - 2026-12-05: UI fixes: standing rules; no simulated pages; icons in one module, colour brand logos; light theme and sizes from tokens; About StudCraft only; fit on open (`studcraft.view.fitOpened`); real agent setup and tests.
 - 2026-12-05: Google sign-in built (Supabase, PKCE loopback, Credential Manager, Settings → Account); off until `.env.local` has the keys.
+- 2026-12-05: GUI sizing (branch `gui-sizing`): owner's sizing skill and rules in; sizing files always given to agents; export follows each top-level layer's constraints, limits and aspect lock; real checks on 7 screen sizes with plain-words fixes on the canvas; screen preview per size.

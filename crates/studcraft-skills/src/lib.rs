@@ -65,6 +65,9 @@ pub fn with_library<T>(f: impl FnOnce(&Library) -> T) -> T {
 pub fn set_enabled(name: &str, kind: Option<library::Kind>, on: bool) -> Result<(), String> {
     let path = with_library(|lib| {
         let entry = lib.find(name, kind).ok_or_else(|| format!("there is no skill or rule `{name}`"))?;
+        if entry.required && !on {
+            return Err(format!("`{name}` is always on: every agent building a GUI needs it"));
+        }
         let root = lib.root.clone().ok_or("no skills folder is loaded")?;
         Ok::<_, String>(root.join(&entry.file))
     })?;

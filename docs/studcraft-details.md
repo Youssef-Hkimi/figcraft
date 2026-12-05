@@ -1,8 +1,13 @@
 # StudCraft details (moved out of STUDCRAFT.md to keep it short)
 
 ## Roblox export (phase 2)
-The root frame becomes a ScreenGui with a centred Frame (fits 92%x90% of the screen, keeps its
-aspect, never past design size); children are Scale relative to their parent; names ending in
+The root frame becomes a ScreenGui with a Frame that fills it (since 2026-12-05, GUI sizing). Each
+top-level layer is placed by its constraints: Scale follows the screen (anchored to the side it sits
+nearest, by thirds); left, right, centre and left-and-right keep pixels (Offset). Deeper layers are
+Scale relative to their parent. Min/max size: UISizeConstraint `SizeLimit` (a limited deeper
+layer is anchored at its centre); constrain proportions: UIAspectRatioConstraint `AspectRatio`
+(FitWithinMaxSize). `studcraft_core::roblox::layout` places layers the same way for the checks
+(test `the_check_places_top_level_layers_exactly_where_the_export_puts_them`). Names ending in
 `Button`/`Tab` become TextButtons; auto layout → UIListLayout + UIPadding; text with a drop shadow →
 holder Frame with `Shadow` + `Text`; effects, vectors and masks are reported as warnings. Studio
 side: `studio-plugin/` (README there) builds the JSON in StarterGui; agents can run `code` with the
@@ -24,6 +29,20 @@ from `Palette::get(ctx)`. Visible "FigCraft" in translated text becomes "StudCra
 (`brand::visible` in `tr`); ids, data folders and `.figcraft` keep their names. Icon:
 `assets/app-icon/studcraft.svg` (placeholder); PNG/ICO rendered with resvg 0.48.1
 (`D:/Rust/tools/bin/resvg.exe`). Before/after screenshots: `docs/images/phase-3/`.
+
+## GUI sizing checks (2026-12-05)
+Budgets in one place, the top of `crates/studcraft-core/src/roblox.rs` (`PANEL_MAX_SHARE` 90%/78%,
+`PANEL_MAX_SIZE`, `PANEL_MIN_SHARE`, `MIN_TAP` 44, `MIN_TEXT` 12/14/18, `TV_MARGIN` 5%, `TOP_BAR`).
+`SIZES`: PC 1920x1080, 1366x768, 2560x1080; phone 844x390, 667x375, tablet 1024x768 (Phone tab);
+TV 1920x1080. Per size (`check`): panel size, tap size, text size, safe area / top bar / TV
+margin, touch-control corners. Per design (`check_design`): top-level Offset, panels without a
+maximum, square layers without an aspect lock (a locked ancestor counts). A panel: a top-level
+layer with children covering at least 25% of the screen frame both ways (a screen-sized wrapper's
+children count as top level). `studcraft.roblox.preview` draws each top-level layer (and deeper
+ones with their own limits) at its laid-out box; text grows with its piece there (Roblox caps it
+at the design size). Skills: `gui-position-and-size` and `gui-sizing-rules` are required
+(`studcraft_skills::library::REQUIRED`): always on, copied in full into
+`studcraft.agent.instructions`.
 
 ## Roblox mode (phase 4)
 Devices, insets and limits: `crates/studcraft-core/src/roblox.rs` (one place). The check places the

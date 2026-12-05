@@ -329,13 +329,16 @@ export interface DeviceMarks {
   safe: Box
   covered: Box[]
   controls: { label: string; rect: Box }[]
-  problems: { rect: Box; fail: boolean }[]
+  /** Layers with a problem on any of the device's sizes, each with its first plain-words fix. */
+  problems: { rect: Box; fail: boolean; fix: string; count: number }[]
 }
 
-/** One problem of a screen on one device (`studcraft-core`'s checks). */
+/** One problem of a screen on one device (`studcraft-core`'s checks): at one screen size, or of
+ * the design itself (`size` null: every size). */
 export interface Finding {
   device: DeviceId
-  rule: "tapSize" | "textSize" | "textMax" | "safeArea" | "tvEdge" | "controls"
+  size: string | null
+  rule: "tapSize" | "textSize" | "textMax" | "safeArea" | "tvEdge" | "controls" | "panelSize" | "offset" | "noMaxSize" | "noAspect"
   severity: "fail" | "warn"
   node: number
   name: string
@@ -347,8 +350,25 @@ export interface Finding {
 export interface RobloxReport {
   screen: ScreenRef
   device: DeviceId
-  devices: { id: DeviceId; name: string; passed: boolean; findings: Finding[] }[]
+  devices: {
+    id: DeviceId
+    name: string
+    passed: boolean
+    findings: Finding[]
+    /** The screen sizes the device is checked at. */
+    sizes: { id: string; name: string; width: number; height: number; passed: boolean; problems: number }[]
+  }[]
   warnings: string[]
+}
+
+/** A picture of a screen at one Roblox screen size (`studcraft.roblox.preview`). */
+export interface ScreenPreview {
+  size: string
+  name: string
+  width: number
+  height: number
+  /** PNG, base64. */
+  png: string
 }
 
 /** StudCraft's Studio plugin in Roblox Studio's plugins folder. */
@@ -396,6 +416,8 @@ export interface SkillItem {
   version: number
   enabled: boolean
   example: boolean
+  /** Every agent building a GUI gets it: always on. */
+  required: boolean
   file: string
 }
 
@@ -642,6 +664,8 @@ export interface Engine {
   contextMenuSelect(id: string): Promise<void>
   /** The Roblox section for the selection's screen (`null`: none, or Roblox mode off). */
   robloxReport(): Promise<RobloxReport | null>
+  /** A picture of screen `id` at Roblox screen size `size`, at `scale` of its pixels. */
+  robloxPreview(id: string, size: string, scale: number): Promise<ScreenPreview>
   /** Save screen `id` as the Studio plugin's file (the system's Save dialog); where, or `null`. */
   studioSave(id: string): Promise<string | null>
   /** Send screen `id` at once ("Send automatically"): into the export folder (`undo` then works),
@@ -944,6 +968,7 @@ export function connect(): Engine {
     contextMenuRun: (id, at) => invoke("context_menu_run", { id, at }),
     contextMenuSelect: (id) => invoke("context_menu_select", { id }),
     robloxReport: () => invoke<RobloxReport | null>("roblox_report"),
+    robloxPreview: (id, size, scale) => invoke<ScreenPreview>("run", { id: "studcraft.roblox.preview", params: { id, size, scale } }),
     studioSave: (id) => invoke<string | null>("studio_save", { id }),
     studioSend: (id) => invoke<{ path: string; undo: boolean } | null>("studio_send", { id }),
     studioUnsend: (path) => invoke("studio_unsend", { path }),

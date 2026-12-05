@@ -85,3 +85,4 @@ the Gallery, the Style page and Home's agent strip, each a registered feature. S
 not decided).
 - 2026-12-04: app experience Part A: `.studcraft` files with a header (`studcraft_core::format`, engine `app_format`), StudCraft wording for engine text (`studcraft_core::brand`), About page with open-source licenses, Import dialog; 3 bridge tests (`branding.rs`).
 - 2026-12-04: step 2: app shell from prototype v4, file flows, recent files, layers panel.
+- 2026-12-04: step 4: toolbar, Actions palette, canvas keys (`toolbar.rs`, `actions.rs`, `keys.rs`); 17 bridge tests.

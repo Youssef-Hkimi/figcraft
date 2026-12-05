@@ -10,4 +10,4 @@ pub mod json;
 pub mod luau;
 pub mod tree;
 
-pub use convert::{Export, Options, ROOT_FILL, export, gui_name_for, is_clickable, roblox_family, weight_of};
+pub use convert::{Export, Options, axes, export, gui_name_for, is_clickable, limited, roblox_family, weight_of};

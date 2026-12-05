@@ -173,3 +173,33 @@ fn bad_params_are_refused_not_panics() {
     assert!(list_in(&Library::default(), &Value::Null).is_ok(), "an empty library lists nothing");
     assert_eq!(Kind::parse("rule"), Some(Kind::Rule));
 }
+
+#[test]
+fn the_shipped_sizing_skill_and_rule_are_always_on_and_copied_into_the_instructions() {
+    let lib = Library::load(&repo_root());
+    assert!(lib.warnings.is_empty(), "{:?}", lib.warnings);
+    for (name, kind) in [("gui-position-and-size", Kind::Skill), ("gui-sizing-rules", Kind::Rule)] {
+        let e = lib.find(name, Some(kind)).unwrap();
+        assert!(e.required && e.enabled, "{name}");
+    }
+    for name in ["gui-from-reference", "gui-style-rules"] {
+        assert!(lib.find(name, None).is_some_and(|e| e.enabled && !e.required), "{name} is shipped, on, and can be turned off");
+    }
+    let out = instructions_in(&lib, &json!({})).unwrap();
+    let text = out["text"].as_str().unwrap();
+    assert!(text.contains("### Skill `gui-position-and-size`") && text.contains("Decide the size budget first"));
+    assert!(text.contains("### Rule `gui-sizing-rules`") && text.contains("Never make a tap target smaller than 44"));
+    assert!(out["skills"].as_array().unwrap().iter().any(|s| s == "gui-position-and-size"));
+}
+
+#[test]
+fn a_required_file_switched_off_in_its_frontmatter_still_counts_as_on() {
+    let root = scratch("required");
+    write(root.join("rules/gui-sizing-rules.md"), &front("gui-sizing-rules", "rule", "applies_to: [gui]\nenabled: false\n"));
+    let lib = Library::load(&root);
+    let out = instructions_in(&lib, &json!({})).unwrap();
+    assert_eq!(out["rules"], json!(["gui-sizing-rules"]));
+    let text = out["text"].as_str().unwrap();
+    assert!(text.contains("Text of gui-sizing-rules"));
+    assert!(text.contains("`gui-position-and-size` is missing"), "a missing one is said, not skipped silently");
+}

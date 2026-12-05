@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use figcraft_color::{Color, ColorStop, Gradient, GradientKind, ImageScaleMode, Paint};
-use figcraft_doc::{AutoLayout, Document, Effect, EffectKind, LayoutMode, MainAlign, NodeId, NodeKind, Shadow, TextData};
+use figcraft_doc::{AutoLayout, Constraints, Document, Effect, EffectKind, HConstraint, LayoutMode, MainAlign, NodeId, NodeKind, Shadow, TextData, VConstraint};
 use serde_json::{Value, json};
 use studcraft_export::commands::roblox;
 use studcraft_export::tree::{Inst, Prop};
@@ -46,7 +46,7 @@ fn find<'a>(gui: &'a Inst, name: &str) -> &'a Inst {
 }
 
 #[test]
-fn root_frame_becomes_a_centred_screen_that_keeps_its_shape() {
+fn a_frame_that_isnt_a_screen_becomes_one_centred_panel_that_keeps_its_shape() {
     let (d, root) = doc_with_root(800.0, 500.0);
     let (gui, _) = run(&d, root);
     assert_eq!(gui.class, "ScreenGui");
@@ -57,6 +57,23 @@ fn root_frame_becomes_a_centred_screen_that_keeps_its_shape() {
     assert!((ratio - 800.0 / 500.0).abs() < 1e-3);
     // Never larger than designed.
     assert_eq!(shop.child_of_class("UISizeConstraint").unwrap().get("MaxSize"), Some(&Prop::Vector2(800.0, 500.0)));
+}
+
+#[test]
+fn a_screen_frame_becomes_the_whole_screen_and_draws_nothing_itself() {
+    let (mut d, root) = doc_with_root(1920.0, 1080.0);
+    d.get_mut(root).unwrap().fills = vec![Paint::solid(Color::WHITE)];
+    let (gui, warnings) = run(&d, root);
+    let shop = gui.child("Shop").unwrap();
+    assert_eq!(udim2(shop, "Size"), (1.0, 0.0, 1.0, 0.0), "fills the ScreenGui");
+    assert!(shop.get("Position").is_none() && shop.get("AnchorPoint").is_none());
+    assert!(shop.child_of_class("UIAspectRatioConstraint").is_none() && shop.child_of_class("UISizeConstraint").is_none());
+    assert_eq!(shop.get("BackgroundTransparency"), Some(&Prop::Num(1.0)), "it would cover the game");
+    assert!(warnings.iter().any(|w| w.contains("backdrop")), "and the person is told");
+}
+
+fn constraints(d: &mut Document, id: NodeId, h: HConstraint, v: VConstraint) {
+    d.get_mut(id).unwrap().constraints = Constraints { horizontal: h, vertical: v };
 }
 
 #[test]
@@ -73,6 +90,122 @@ fn children_are_placed_in_scale_inside_their_parent() {
     let (iws, _, ihs, _) = udim2(find(&gui, "Inner"), "Size");
     assert!((ixs - 0.25).abs() < 1e-6 && (iys - 0.25).abs() < 1e-6);
     assert!(ixs + iws <= 1.0 && iys + ihs <= 1.0, "inside its parent");
+}
+
+#[test]
+fn a_scale_layer_on_a_screen_is_anchored_to_the_side_it_sits_nearest() {
+    let (mut d, root) = doc_with_root(1920.0, 1080.0);
+    let card = frame(&mut d, root, "Card", 480.0, 270.0, 960.0, 540.0);
+    constraints(&mut d, card, HConstraint::Scale, VConstraint::Scale);
+    let side = frame(&mut d, root, "Side", 1800.0, 40.0, 100.0, 100.0);
+    constraints(&mut d, side, HConstraint::Scale, VConstraint::Scale);
+    let (gui, _) = run(&d, root);
+    assert_eq!(find(&gui, "Card").get("AnchorPoint"), Some(&Prop::Vector2(0.5, 0.5)));
+    assert_eq!(udim2(find(&gui, "Card"), "Position"), (0.5, 0.0, 0.5, 0.0));
+    assert_eq!(udim2(find(&gui, "Card"), "Size"), (0.5, 0.0, 0.5, 0.0));
+    assert_eq!(find(&gui, "Side").get("AnchorPoint"), Some(&Prop::Vector2(1.0, 0.0)), "top right");
+}
+
+#[test]
+fn top_level_constraints_choose_scale_or_pixels_and_limits_become_roblox_constraints() {
+    let (mut d, root) = doc_with_root(1920.0, 1080.0);
+    let fixed = frame(&mut d, root, "Coins", 1500.0, 40.0, 380.0, 70.0);
+    constraints(&mut d, fixed, HConstraint::Right, VConstraint::Top);
+    let bar = frame(&mut d, root, "Bar", 100.0, 980.0, 1720.0, 60.0);
+    constraints(&mut d, bar, HConstraint::LeftRight, VConstraint::Bottom);
+    let shop = frame(&mut d, root, "Store", 210.0, 90.0, 1500.0, 900.0);
+    constraints(&mut d, shop, HConstraint::Scale, VConstraint::Scale);
+    {
+        let n = d.get_mut(shop).unwrap();
+        n.child_layout.max_w = Some(1100.0);
+        n.child_layout.max_h = Some(800.0);
+        n.constrain_proportions = true;
+    }
+    let buy = frame(&mut d, shop, "BuyButton", 300.0, 800.0, 200.0, 60.0);
+    {
+        let n = d.get_mut(buy).unwrap();
+        n.child_layout.min_w = Some(44.0);
+        n.child_layout.min_h = Some(44.0);
+    }
+    let (gui, _) = run(&d, root);
+    let coins = find(&gui, "Coins");
+    assert_eq!(coins.get("AnchorPoint"), Some(&Prop::Vector2(1.0, 0.0)));
+    assert_eq!(udim2(coins, "Position"), (1.0, -40.0, 0.0, 40.0), "kept 40 px from the right");
+    assert_eq!(udim2(coins, "Size"), (0.0, 380.0, 0.0, 70.0), "pixels");
+    assert_eq!(udim2(find(&gui, "Bar"), "Size"), (1.0, -200.0, 0.0, 60.0), "stretches between both sides");
+    let s = find(&gui, "Store");
+    assert_eq!(s.child("SizeLimit").unwrap().get("MaxSize"), Some(&Prop::Vector2(1100.0, 800.0)));
+    let aspect = s.child("AspectRatio").unwrap();
+    assert_eq!(aspect.get("AspectType"), Some(&Prop::Enum("AspectType", "FitWithinMaxSize")));
+    assert!(matches!(aspect.get("AspectRatio"), Some(Prop::Num(r)) if (r - 1500.0 / 900.0).abs() < 1e-3));
+    let b = find(&gui, "BuyButton");
+    assert_eq!(b.child("SizeLimit").unwrap().get("MinSize"), Some(&Prop::Vector2(44.0, 44.0)));
+    assert_eq!(b.get("AnchorPoint"), Some(&Prop::Vector2(0.5, 0.5)), "a limited layer keeps its centre");
+}
+
+/// Where Roblox puts a top-level instance on a screen area: Position, Size, AnchorPoint, then
+/// its size and aspect-ratio constraints.
+fn roblox_place(i: &Inst, area: studcraft_core::roblox::Rect) -> (f64, f64, f64, f64) {
+    let (pxs, pxo, pys, pyo) = udim2(i, "Position");
+    let (sxs, sxo, sys, syo) = udim2(i, "Size");
+    let (ax, ay) = match i.get("AnchorPoint") {
+        Some(Prop::Vector2(x, y)) => (*x, *y),
+        _ => (0.0, 0.0),
+    };
+    // A size below nothing shows nothing.
+    let (mut w, mut h) = ((sxs * area.w + sxo).max(0.0), (sys * area.h + syo).max(0.0));
+    if let Some(c) = i.child_of_class("UISizeConstraint") {
+        if let Some(Prop::Vector2(mx, my)) = c.get("MaxSize") {
+            (w, h) = (w.min(*mx), h.min(*my));
+        }
+        if let Some(Prop::Vector2(mx, my)) = c.get("MinSize") {
+            (w, h) = (w.max(*mx), h.max(*my));
+        }
+    }
+    if let Some(Prop::Num(r)) = i.child_of_class("UIAspectRatioConstraint").and_then(|c| c.get("AspectRatio")) {
+        if w / h > *r { w = h * r } else { h = w / r }
+    }
+    (area.x + pxs * area.w + pxo - ax * w, area.y + pys * area.h + pyo - ay * h, w, h)
+}
+
+#[test]
+fn the_check_places_top_level_layers_exactly_where_the_export_puts_them() {
+    let (mut d, root) = doc_with_root(1920.0, 1080.0);
+    let rules = [
+        (HConstraint::Scale, VConstraint::Scale),
+        (HConstraint::Right, VConstraint::Top),
+        (HConstraint::Center, VConstraint::Bottom),
+        (HConstraint::LeftRight, VConstraint::TopBottom),
+        (HConstraint::Left, VConstraint::Center),
+        (HConstraint::Scale, VConstraint::Scale),
+    ];
+    let mut ids = Vec::new();
+    for (k, (h, v)) in rules.into_iter().enumerate() {
+        let x = 60.0 + 300.0 * k as f64;
+        let id = frame(&mut d, root, &format!("Piece{k}"), x, 100.0 + 120.0 * k as f64, 240.0, 160.0);
+        constraints(&mut d, id, h, v);
+        if k == 0 || k == 5 {
+            let n = d.get_mut(id).unwrap();
+            n.child_layout.max_w = Some(200.0);
+            n.child_layout.min_h = Some(150.0);
+            n.constrain_proportions = k == 5;
+        }
+        ids.push(id);
+    }
+    let (gui, _) = run(&d, root);
+    let (_, _, items) = studcraft_export::check::items(&d, root).unwrap();
+    for size in studcraft_core::roblox::SIZES {
+        let lay = studcraft_core::roblox::layout(size, &items);
+        for (k, id) in ids.iter().enumerate() {
+            let at = items.iter().position(|i| i.id == id.0).unwrap();
+            let r = lay.rects[at];
+            let (x, y, w, h) = roblox_place(find(&gui, &format!("Piece{k}")), lay.area);
+            for (a, b) in [(r.x, x), (r.y, y), (r.w, w), (r.h, h)] {
+                // Scale is written with 4 decimals: a fraction of a pixel apart at most.
+                assert!((a - b).abs() < 0.5, "{} piece {k}: check {r:?} vs export {:?}", size.id, (x, y, w, h));
+            }
+        }
+    }
 }
 
 #[test]

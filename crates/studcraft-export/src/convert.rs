@@ -3,25 +3,29 @@
 //! strokes, corners, auto layout and text to the target's nearest construct, and say what the
 //! target cannot show instead of dropping it silently.
 //!
-//! Sizes: the root frame becomes a centred Frame that fits the screen (Scale, with an aspect-ratio
-//! constraint and at most its design size); everything inside it is in Scale relative to its parent,
-//! so the whole screen grows and shrinks together on PC, phone, tablet and console. Text scales with
-//! its box (`TextScaled`, capped at the design font size). Stroke widths stay in pixels.
+//! Sizes (`studcraft_core::roblox::layout` places them the same way for the checks): a screen frame
+//! (a device's screen size) fills the ScreenGui; any other root frame is one panel, centred, keeping
+//! its shape and never past its design size. Each top-level layer is placed by its constraints: Scale follows the screen,
+//! left, right, centre and left-and-right keep pixels (Offset). Everything deeper is in Scale
+//! relative to its parent. A layer's minimum and maximum size become a UISizeConstraint and its
+//! aspect-ratio lock a UIAspectRatioConstraint (it then keeps its shape, as large as fits). Text
+//! scales with its box (`TextScaled`, capped at the design font size). Stroke widths stay in pixels.
 
 use std::collections::BTreeMap;
 
 use figcraft_color::{Color, GradientKind, ImageScaleMode, Paint, PaintKind};
 use figcraft_doc::{
-    CrossAlign, Document, EffectKind, LayoutMode, LetterSpacing, LineHeight, MainAlign, Node, NodeId, NodeKind, StrokeAlign, StrokeJoin, TextAlignH,
-    TextAlignV, TextCase,
+    CrossAlign, Document, EffectKind, HConstraint, LayoutMode, LetterSpacing, LineHeight, MainAlign, Node, NodeId, NodeKind, StrokeAlign, StrokeJoin, TextAlignH,
+    TextAlignV, TextCase, VConstraint,
 };
 use figcraft_geom::{Point, Rect};
 
+use studcraft_core::roblox::{Axis, PANEL_FILL, is_screen, top_axis};
+
 use crate::tree::{Inst, Prop};
 
-/// Share of the screen the root may take (width, height) before its aspect ratio is kept. One
-/// value with Roblox mode's device check, so the check sees what the export builds.
-pub const ROOT_FILL: (f64, f64) = studcraft_core::roblox::ROOT_FILL;
+/// A size limit with no limit on that side (Roblox's own default is infinite).
+const NO_LIMIT: f64 = 100_000.0;
 /// Deepest layer nesting exported; deeper layers are left out with a warning.
 const MAX_DEPTH: usize = 64;
 /// Roblox allows at most 20 keypoints in a ColorSequence or NumberSequence.
@@ -101,17 +105,30 @@ pub fn export(doc: &Document, root: NodeId, opts: &Options) -> Result<Export, St
         .set("ZIndexBehavior", Prop::Enum("ZIndexBehavior", "Sibling"))
         .set("IgnoreGuiInset", Prop::Bool(false));
     let mut frame = cx.layer(node, None, 1.0, 0)?;
-    // The root: centred, as large as fits the screen, never past its design size.
-    frame.set("AnchorPoint", Prop::Vector2(0.5, 0.5));
-    frame.set("Position", Prop::UDim2(0.5, 0.0, 0.5, 0.0));
-    frame.set("Size", Prop::UDim2(ROOT_FILL.0, 0.0, ROOT_FILL.1, 0.0));
     frame.props.retain(|(k, _)| *k != "Rotation" && *k != "LayoutOrder");
-    let mut aspect = Inst::new("UIAspectRatioConstraint", "AspectRatio");
-    aspect.set("AspectRatio", Prop::Num(round(node.width / node.height, 4)));
-    let mut max = Inst::new("UISizeConstraint", "DesignSize");
-    max.set("MaxSize", Prop::Vector2(round(node.width, 1), round(node.height, 1)));
-    frame.children.insert(0, max);
-    frame.children.insert(0, aspect);
+    frame.children.retain(|c| !matches!(c.class, "UISizeConstraint" | "UIAspectRatioConstraint"));
+    if is_screen(node.width, node.height) {
+        // A screen frame is the screen: it fills the ScreenGui and draws nothing itself (its fill
+        // would cover the game); each top-level layer sizes itself (constraints, size limits and
+        // aspect lock), so the GUI fits every screen shape.
+        frame.props.retain(|(k, _)| !matches!(*k, "Position" | "AnchorPoint" | "BackgroundColor3"));
+        frame.children.retain(|c| !matches!(c.class, "UIGradient" | "UIStroke" | "UICorner"));
+        frame.set("Size", Prop::UDim2(1.0, 0.0, 1.0, 0.0)).set("BackgroundTransparency", Prop::Num(1.0));
+        if visible(&node.fills).next().is_some() {
+            cx.warn(node, "the screen's own fill is only a backdrop here: it isn't exported (put a full-screen layer inside for a background)");
+        }
+    } else {
+        // Any other frame is one panel: centred, as large as fits, never past its design size.
+        frame.set("AnchorPoint", Prop::Vector2(0.5, 0.5));
+        frame.set("Position", Prop::UDim2(0.5, 0.0, 0.5, 0.0));
+        frame.set("Size", Prop::UDim2(PANEL_FILL.0, 0.0, PANEL_FILL.1, 0.0));
+        let mut aspect = Inst::new("UIAspectRatioConstraint", "AspectRatio");
+        aspect.set("AspectRatio", Prop::Num(round(node.width / node.height, 4)));
+        let mut max = Inst::new("UISizeConstraint", "DesignSize");
+        max.set("MaxSize", Prop::Vector2(round(node.width, 1), round(node.height, 1)));
+        frame.children.insert(0, max);
+        frame.children.insert(0, aspect);
+    }
     gui.children.push(frame);
     drop_defaults(&mut gui);
     Ok(Export { gui, warnings: cx.warnings })
@@ -150,6 +167,8 @@ struct ParentBox {
     w: f64,
     h: f64,
     list: bool,
+    /// The parent is the screen (the root frame): its children are the top-level layers.
+    screen: bool,
 }
 
 impl Cx<'_> {
@@ -191,7 +210,8 @@ impl Cx<'_> {
                 self.warn(c, "absolute position inside auto layout: Roblox's list layout places it in the row");
             }
             order += 1;
-            let mut child = self.layer(c, Some(ParentBox { list, ..me }), alpha, depth + 1)?;
+            let screen = depth == 0 && is_screen(n.width, n.height);
+            let mut child = self.layer(c, Some(ParentBox { list, screen, ..me }), alpha, depth + 1)?;
             child.set("ZIndex", Prop::Num(f64::from(order)));
             if list {
                 child.set("LayoutOrder", Prop::Num(f64::from(order)));
@@ -218,7 +238,7 @@ impl Cx<'_> {
 
     fn own_box(&self, n: &Node) -> ParentBox {
         let origin = self.doc.world_bounds(n.id).map_or(Point::ZERO, |r: Rect| Point::new(r.x0, r.y0));
-        ParentBox { origin, w: n.width.max(1e-6), h: n.height.max(1e-6), list: false }
+        ParentBox { origin, w: n.width.max(1e-6), h: n.height.max(1e-6), list: false, screen: false }
     }
 
     /// Position and size in Scale relative to the parent box; a rotated layer turns around its centre.
@@ -235,11 +255,52 @@ impl Cx<'_> {
                 inst.set("Position", Prop::UDim2(round((c.x - p.origin.x) / p.w, 4), 0.0, round((c.y - p.origin.y) / p.h, 4), 0.0));
             }
             inst.set("Rotation", Prop::Num(round(angle, 2)));
+        } else if p.screen {
+            // A top-level layer: placed by its constraints (Scale or pixels).
+            let r = self.doc.world_bounds(n.id).unwrap_or_default();
+            let (h, v) = axes(n);
+            let (ax, (pxs, pxo), (sxs, sxo)) = top_axis(h, r.x0 - p.origin.x, r.x1 - r.x0, p.w);
+            let (ay, (pys, pyo), (sys, syo)) = top_axis(v, r.y0 - p.origin.y, r.y1 - r.y0, p.h);
+            if ax != 0.0 || ay != 0.0 {
+                inst.set("AnchorPoint", Prop::Vector2(ax, ay));
+            }
+            inst.set("Position", Prop::UDim2(round(pxs, 4), round(pxo, 1), round(pys, 4), round(pyo, 1)));
+            inst.set("Size", Prop::UDim2(round(sxs, 4), round(sxo, 1), round(sys, 4), round(syo, 1)));
+            self.limits(n, inst);
+            return;
         } else if !p.list {
             let r = self.doc.world_bounds(n.id).unwrap_or_default();
-            inst.set("Position", Prop::UDim2(round((r.x0 - p.origin.x) / p.w, 4), 0.0, round((r.y0 - p.origin.y) / p.h, 4), 0.0));
+            // A layer with size limits shrinks and grows around its centre.
+            let a = if limited(n) { 0.5 } else { 0.0 };
+            if a != 0.0 {
+                inst.set("AnchorPoint", Prop::Vector2(a, a));
+            }
+            let (x, y) = (r.x0 + a * (r.x1 - r.x0) - p.origin.x, r.y0 + a * (r.y1 - r.y0) - p.origin.y);
+            inst.set("Position", Prop::UDim2(round(x / p.w, 4), 0.0, round(y / p.h, 4), 0.0));
         }
         inst.set("Size", Prop::UDim2(round(sw, 4), 0.0, round(sh, 4), 0.0));
+        self.limits(n, inst);
+    }
+
+    /// The layer's size limits and aspect-ratio lock as Roblox constraints.
+    fn limits(&mut self, n: &Node, inst: &mut Inst) {
+        let cl = &n.child_layout;
+        if cl.min_w.is_some() || cl.min_h.is_some() || cl.max_w.is_some() || cl.max_h.is_some() {
+            let mut c = Inst::new("UISizeConstraint", "SizeLimit");
+            if cl.min_w.is_some() || cl.min_h.is_some() {
+                c.set("MinSize", Prop::Vector2(round(cl.min_w.unwrap_or(0.0), 1), round(cl.min_h.unwrap_or(0.0), 1)));
+            }
+            if cl.max_w.is_some() || cl.max_h.is_some() {
+                c.set("MaxSize", Prop::Vector2(round(cl.max_w.unwrap_or(NO_LIMIT), 1), round(cl.max_h.unwrap_or(NO_LIMIT), 1)));
+            }
+            inst.children.push(c);
+        }
+        if n.constrain_proportions && n.width > 0.0 && n.height > 0.0 {
+            let mut c = Inst::new("UIAspectRatioConstraint", "AspectRatio");
+            c.set("AspectRatio", Prop::Num(round(n.width / n.height, 4)));
+            c.set("AspectType", Prop::Enum("AspectType", "FitWithinMaxSize"));
+            inst.children.push(c);
+        }
     }
 
     /// A frame, group or shape: Frame, TextButton (name ends in `Button` or `Tab`), ImageLabel or
@@ -649,6 +710,31 @@ impl Cx<'_> {
 /// Paints that are shown.
 fn visible(paints: &[Paint]) -> impl DoubleEndedIterator<Item = &Paint> {
     paints.iter().filter(|p| p.visible)
+}
+
+/// How a top-level layer is placed across and down, from its constraints.
+pub fn axes(n: &Node) -> (Axis, Axis) {
+    let h = match n.constraints.horizontal {
+        HConstraint::Left => Axis::Start,
+        HConstraint::Right => Axis::End,
+        HConstraint::LeftRight => Axis::Stretch,
+        HConstraint::Center => Axis::Center,
+        HConstraint::Scale => Axis::Scale,
+    };
+    let v = match n.constraints.vertical {
+        VConstraint::Top => Axis::Start,
+        VConstraint::Bottom => Axis::End,
+        VConstraint::TopBottom => Axis::Stretch,
+        VConstraint::Center => Axis::Center,
+        VConstraint::Scale => Axis::Scale,
+    };
+    (h, v)
+}
+
+/// The layer has a size limit or an aspect-ratio lock (it gets Roblox constraints).
+pub fn limited(n: &Node) -> bool {
+    let cl = &n.child_layout;
+    n.constrain_proportions || cl.min_w.is_some() || cl.min_h.is_some() || cl.max_w.is_some() || cl.max_h.is_some()
 }
 
 /// The house naming contract: a layer whose name ends in `Button` or `Tab` is clickable.

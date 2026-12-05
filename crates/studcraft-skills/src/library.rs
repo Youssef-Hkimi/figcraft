@@ -42,6 +42,9 @@ pub struct Entry {
     pub enabled: bool,
     /// Shipped as an example of the format, not real guidance.
     pub example: bool,
+    /// Every agent building a GUI gets it, whatever its switch says ([`REQUIRED`]): it can't be
+    /// turned off.
+    pub required: bool,
     /// The file, relative to the library root (`skills/x/SKILL.md`), with `/` separators.
     pub file: String,
 }
@@ -53,6 +56,9 @@ pub struct Library {
     pub entries: Vec<Entry>,
     pub warnings: Vec<String>,
 }
+
+/// The skill and rule on the size and position of GUIs: every agent building a GUI gets them.
+pub const REQUIRED: &[(&str, Kind)] = &[("gui-position-and-size", Kind::Skill), ("gui-sizing-rules", Kind::Rule)];
 
 const KNOWN_KEYS: &[&str] = &["name", "description", "kind", "applies_to", "version", "enabled", "example"];
 
@@ -177,11 +183,14 @@ fn entry_from(fields: frontmatter::Fields, kind: Kind, expected_name: &str, rel:
             warnings.push(format!("{rel}: unknown field `{k}` ignored"));
         }
     }
+    let required = REQUIRED.iter().any(|(n, k)| *n == name && *k == kind);
     Ok(Entry {
         description: text("description")?,
         version: text("version")?,
-        enabled: flag("enabled", true)?,
+        // A required one is always on (its file may say otherwise from before).
+        enabled: required || flag("enabled", true)?,
         example: flag("example", false)?,
+        required,
         name,
         kind,
         applies_to,

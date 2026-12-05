@@ -1,5 +1,6 @@
 //! The Design panel's Roblox section: the screen the selection is in, its problems on each device
-//! (a click selects the layer) and what the export can't convert exactly.
+//! and each of the device's screen sizes (a click selects the layer), and what the export can't
+//! convert exactly.
 
 use serde::Serialize;
 use studcraft_core::roblox::{Finding, Severity};
@@ -23,7 +24,21 @@ pub struct DeviceReport {
     pub name: &'static str,
     /// No problem fails the check (warnings may remain).
     pub passed: bool,
+    /// The design's own problems (every size), then each size's (`size` says which).
     pub findings: Vec<Finding>,
+    /// The screen sizes the device is checked at.
+    pub sizes: Vec<SizeReport>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct SizeReport {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub width: f64,
+    pub height: f64,
+    pub passed: bool,
+    /// Problems that fail the check at this size.
+    pub problems: usize,
 }
 
 impl Bridge {
@@ -35,7 +50,24 @@ impl Bridge {
         let devices = c
             .devices
             .iter()
-            .map(|(d, _, f)| DeviceReport { id: d.id, name: d.name, passed: !f.iter().any(|f| f.severity == Severity::Fail), findings: f.clone() })
+            .map(|d| DeviceReport {
+                id: d.device.id,
+                name: d.device.name,
+                passed: d.fails() == 0,
+                findings: d.findings().cloned().collect(),
+                sizes: d
+                    .sizes
+                    .iter()
+                    .map(|s| SizeReport {
+                        id: s.size.id,
+                        name: s.size.name,
+                        width: s.size.width,
+                        height: s.size.height,
+                        passed: s.passed(),
+                        problems: s.findings.iter().filter(|f| f.severity == Severity::Fail).count(),
+                    })
+                    .collect(),
+            })
             .collect();
         let doc = self.session.doc().ok()?;
         let warnings = match studcraft_export::export(doc, id, &studcraft_export::Options::default()) {

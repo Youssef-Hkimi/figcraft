@@ -6,13 +6,13 @@ use figcraft_doc::{Document, Node, NodeId, NodeKind};
 use serde_json::{Value, json};
 use studcraft_core::roblox::{self, DEVICES, Device, Item, Rect, Severity};
 
-use crate::{Options, export, is_clickable};
+use crate::{Options, axes, export, is_clickable};
 
 /// Deepest layer the check looks at (the export's own limit).
 const MAX_DEPTH: usize = 64;
 
 /// Params doc of `studcraft.roblox.check`.
-pub const CHECK_PARAMS: &str = "{id? (a frame; default the screen the selection is in), devices?: [pc|phone|console] (default all)}  how the frame's Roblox export lands on each device: buttons too small to tap, text too small or too big, layers past the safe area or the TV edge, buttons under the phone's touch controls, and what the exporter can't convert → {frame, design: {width, height}, passed, devices: [{id, name, width, height, scale, area, safe, root, controls, passed, findings: [{device, rule, severity, node, name, message, fix}]}], export: [warning]}";
+pub const CHECK_PARAMS: &str = "{id? (a frame; default the screen the selection is in), devices?: [pc|phone|console] (default the project's), sizes?: [pc-1920x1080|pc-1366x768|pc-2560x1080|phone-844x390|phone-667x375|tablet-1024x768|console-1920x1080] (default every size of each device)}  how the frame's Roblox export lands on each screen size. Per size: main panels over 90% of the usable width or 78% of the height, buttons under 44 × 44 on touch screens, text under 14 px on phones and tablets or 18 px on console, layers under the top bar, past the safe area or the 5% TV margin, buttons or information in the phone's thumbstick and jump corners. For the design: top-level layers sized in pixels instead of Scale, panels without a maximum size, square layers without an aspect-ratio lock. Each finding has a plain-words fix; also what the exporter can't convert → {frame, design: {width, height}, passed, devices: [{id, name, passed, design: [finding], sizes: [{id, name, width, height, area, safe, controls, passed, findings: [{device, size, rule, severity, node, name, message, fix}]}]}], export: [warning]}";
 
 /// The frame's design size and its layers, parent first, as the export keeps them: hidden layers,
 /// masks and vector shapes are left out with their children.
@@ -36,14 +36,17 @@ fn walk(doc: &Document, n: &Node, origin: (f64, f64), depth: usize, out: &mut Ve
         NodeKind::Text(t) => Some(t.style.font_size.max(1.0)),
         _ => None,
     };
-    out.push(Item {
-        id: n.id.0,
-        name: n.name.trim().to_string(),
-        rect: Rect::new(b.x0 - origin.0, b.y0 - origin.1, b.x1 - b.x0, b.y1 - b.y0),
-        depth,
-        clickable: depth > 0 && is_clickable(&n.name),
-        text,
-    });
+    let mut it = Item::new(n.id.0, n.name.trim(), Rect::new(b.x0 - origin.0, b.y0 - origin.1, b.x1 - b.x0, b.y1 - b.y0), depth);
+    it.clickable = depth > 0 && is_clickable(&n.name);
+    it.text = text;
+    // Only top-level layers are placed by their constraints; deeper ones are always Scale.
+    if depth == 1 {
+        (it.h, it.v) = axes(n);
+    }
+    let cl = &n.child_layout;
+    (it.min, it.max) = ((cl.min_w, cl.min_h), (cl.max_w, cl.max_h));
+    it.aspect = n.constrain_proportions && n.width > 0.0 && n.height > 0.0;
+    out.push(it);
     if text.is_some() || depth >= MAX_DEPTH {
         return;
     }
@@ -69,15 +72,23 @@ pub fn screen_of(doc: &Document, id: NodeId) -> Option<NodeId> {
     None
 }
 
-/// One device's result as JSON.
-pub fn device_result(d: &Device, w: f64, h: f64, items: &[Item]) -> Value {
-    let (p, findings) = roblox::check(d, w, h, items);
-    let passed = !findings.iter().any(|f| f.severity == Severity::Fail);
-    json!({
-        "id": d.id, "name": d.name, "width": d.width, "height": d.height,
-        "scale": p.scale, "area": p.area, "safe": p.safe, "root": p.root,
-        "controls": roblox::controls(d), "passed": passed, "findings": findings,
-    })
+/// One device's result as JSON: the design's own problems, then each screen size (all of the
+/// device's sizes, or only those in `only`).
+pub fn device_result(d: &Device, items: &[Item], only: Option<&[&Device]>) -> Value {
+    let (design, sizes) = roblox::check_device(d, items);
+    let sizes: Vec<Value> = sizes
+        .iter()
+        .filter(|s| only.is_none_or(|o| o.iter().any(|x| x.id == s.size.id)))
+        .map(|s| {
+            json!({
+                "id": s.size.id, "name": s.size.name, "width": s.size.width, "height": s.size.height,
+                "area": s.layout.area, "safe": s.layout.safe, "controls": roblox::controls(s.size),
+                "passed": s.passed(), "findings": s.findings,
+            })
+        })
+        .collect();
+    let passed = !design.iter().any(|f| f.severity == Severity::Fail) && sizes.iter().all(|s| s["passed"] == true);
+    json!({ "id": d.id, "name": d.name, "passed": passed, "design": design, "sizes": sizes })
 }
 
 /// Run `studcraft.roblox.check` on layer `id` with the command's params.
@@ -87,18 +98,27 @@ pub fn run(doc: &Document, id: NodeId, params: &Value) -> Result<Value, String> 
         Value::Object(m) => m.clone(),
         _ => return Err("params must be an object".into()),
     };
-    if let Some(k) = p.keys().find(|k| !matches!(k.as_str(), "id" | "ids" | "devices")) {
+    if let Some(k) = p.keys().find(|k| !matches!(k.as_str(), "id" | "ids" | "devices" | "sizes")) {
         return Err(format!("unknown parameter `{k}`"));
     }
-    let devices: Vec<&Device> = match p.get("devices") {
+    let mut devices: Vec<&Device> = match p.get("devices") {
         None | Some(Value::Null) => DEVICES.iter().collect(),
         Some(Value::Array(list)) => {
             list.iter().map(|v| v.as_str().and_then(roblox::device).ok_or_else(|| format!("devices: {}", ids_hint()))).collect::<Result<_, _>>()?
         }
         Some(_) => return Err(format!("devices: a list of {}", ids_hint())),
     };
+    let sizes: Option<Vec<&Device>> = match p.get("sizes") {
+        None | Some(Value::Null) => None,
+        Some(Value::Array(list)) => Some(list.iter().map(|v| v.as_str().and_then(roblox::size).ok_or_else(sizes_hint)).collect::<Result<_, _>>()?),
+        Some(_) => return Err(sizes_hint()),
+    };
+    // Sizes asked for: only their devices.
+    if let Some(only) = &sizes {
+        devices.retain(|d| only.iter().any(|s| s.device == d.id));
+    }
     let (w, h, items) = items(doc, id)?;
-    let results: Vec<Value> = devices.iter().map(|d| device_result(d, w, h, &items)).collect();
+    let results: Vec<Value> = devices.iter().map(|d| device_result(d, &items, sizes.as_deref())).collect();
     let passed = results.iter().all(|r| r["passed"] == true);
     let exported = export(doc, id, &Options::default())?;
     let frame = doc.node(id).map(|n| n.name.clone()).unwrap_or_default();
@@ -106,6 +126,10 @@ pub fn run(doc: &Document, id: NodeId, params: &Value) -> Result<Value, String> 
         "frame": frame, "design": {"width": w, "height": h}, "passed": passed,
         "devices": results, "export": exported.warnings,
     }))
+}
+
+fn sizes_hint() -> String {
+    format!("sizes: a list of {}", roblox::SIZES.iter().map(|s| s.id).collect::<Vec<_>>().join("|"))
 }
 
 fn ids_hint() -> String {

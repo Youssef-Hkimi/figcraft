@@ -147,6 +147,9 @@ fn a_too_small_button_fails_on_the_phone_and_is_marked_and_the_dots_follow() {
     let button = id(&b
         .run("node.create", &json!({ "type": "frame", "x": 400, "y": 180, "width": 20, "height": 20, "parent": screen, "name": "BuyButton" }))
         .unwrap());
+    // Sized for every screen (Scale, square kept square): only its size is wrong.
+    let scale = json!({ "ids": [button], "props": { "constraints": { "horizontal": "scale", "vertical": "scale" }, "constrainProportions": true } });
+    b.run("node.set", &scale).unwrap();
     b.run("select.set", &json!({ "ids": [button] })).unwrap();
     let reply = phone_tick(&mut b);
     let tabs = reply.devices.expect("the tabs, sent the first time");
@@ -161,6 +164,7 @@ fn a_too_small_button_fails_on_the_phone_and_is_marked_and_the_dots_follow() {
         inner[0] >= outer[0] && inner[1] >= outer[1] && inner[0] + inner[2] <= outer[0] + outer[2] && inner[1] + inner[3] <= outer[1] + outer[3]
     };
     let marked = marks.problems.iter().find(|p| p.fail).expect("the button is marked");
+    assert!(marked.fix.contains("44"), "with its fix in plain words: {}", marked.fix);
     assert!(inside(marks.screen, marked.rect) && inside(marks.screen, marks.safe), "{marks:?}");
     assert!(marks.controls.len() == 2 && marks.controls.iter().all(|z| inside(marks.screen, z.rect)), "thumbstick and jump button");
     assert!(!marks.covered.is_empty(), "the top bar at least");

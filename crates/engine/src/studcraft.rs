@@ -8,7 +8,7 @@ use crate::{Result, Session};
 use studcraft_core::commands as core;
 use studcraft_core::icons;
 use studcraft_core::project;
-use studcraft_core::roblox::Device;
+use studcraft_core::roblox::{Device, Rect as ScreenRect};
 use studcraft_export::check;
 use studcraft_export::commands as export;
 use studcraft_skills::commands as skills;
@@ -22,7 +22,12 @@ const ICONS_GET_PARAMS: &str = "{pack, name}  one icon's file → {pack, name, k
 const ICONS_PLACE_PARAMS: &str = "{pack, name, x?, y?, parent? (a frame), width?, height?}  put an icon on the page (SVG: an editable frame; PNG: an image layer) → what file.import returns";
 const PROJECT_ICON_PACKS_PARAMS: &str = "{pack?, on?}  the icon packs this file uses (kept in it; a pack is on unless turned off). With pack and on: turn it on or off → {packs: [{id, name, count, on}]}";
 
-const FRAME_PARAMS: &str = "{device: pc|phone|console, x?, y?, parent?, name? (default \"<Device> Screen\"), select? (default true)}  a frame the size of a Roblox device's screen (no position: beside the page's right-most layer) → {id}";
+const FRAME_PARAMS: &str = "{device: pc|phone|console, x?, y?, parent?, name? (default \"<Device> Screen\"), select? (default true)}  a frame the size of a Roblox device's screen (no position: beside the page's right-most layer) → {id, sizing}";
+
+const PREVIEW_PARAMS: &str = "{id? (a frame; default the screen the selection is in), size: pc-1920x1080|pc-1366x768|pc-2560x1080|phone-844x390|phone-667x375|tablet-1024x768|console-1920x1080, scale? (0.1 to 1, default 1), marks? (default true: the top bar, TV margin and touch controls, and the problems outlined)}  a picture of how the frame's export lands on that screen size: each top-level layer drawn at the size and place Roblox gives it (inside a layer everything scales with it) → {size, name, width, height, png (base64)}";
+
+/// What every new Roblox screen reminds the agent of.
+const SIZING_HINT: &str = "Size every top-level layer with Scale constraints (node.set constraints {horizontal: scale, vertical: scale}), give panels a maximum size (maxWidth, maxHeight) and lock square layers (constrainProportions), as the skill gui-position-and-size and the rule gui-sizing-rules say; then studcraft.roblox.check checks every screen size.";
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -34,6 +39,7 @@ pub fn specs() -> Vec<CommandSpec> {
         crate::spec!("studcraft.roblox.devices", "List Roblox devices", core::DEVICES_PARAMS, false, roblox_devices),
         crate::spec!("studcraft.roblox.check", "Check frame on Roblox devices", check::CHECK_PARAMS, false, roblox_check),
         crate::spec!("studcraft.roblox.frame", "New Roblox device frame", FRAME_PARAMS, true, roblox_frame),
+        crate::spec!("studcraft.roblox.preview", "Preview a frame on a Roblox screen size", PREVIEW_PARAMS, false, roblox_preview),
         crate::spec!("studcraft.project.devices", "Devices for this project", PROJECT_DEVICES_PARAMS, true, project_devices),
         crate::spec!("studcraft.project.gameType", "Game type for this project", PROJECT_GAME_TYPE_PARAMS, true, project_game_type),
         crate::spec!("studcraft.project.iconPacks", "Icon packs for this project", PROJECT_ICON_PACKS_PARAMS, true, project_icon_packs),
@@ -304,7 +310,187 @@ fn roblox_frame(s: &mut Session, p: &Value) -> Result<Value> {
         q.insert("x".into(), json!(x));
         q.insert("y".into(), json!(y));
     }
-    crate::cmd::create::create(s, &Value::Object(q))
+    let mut out = crate::cmd::create::create(s, &Value::Object(q))?;
+    if let Value::Object(m) = &mut out {
+        m.insert("sizing".into(), json!(SIZING_HINT));
+    }
+    Ok(out)
+}
+
+/// `studcraft.roblox.preview`: the frame's top-level layers (and deeper ones with their own size
+/// limits) drawn where `studcraft_core::roblox::layout` puts them on one screen size.
+fn roblox_preview(s: &mut Session, p: &Value) -> Result<Value> {
+    use base64::Engine as _;
+    use studcraft_core::roblox;
+    let cmd = "studcraft.roblox.preview";
+    let Value::Object(m) = p else { return Err(crate::bad(cmd, "params must be an object")) };
+    if let Some(k) = m.keys().find(|k| !matches!(k.as_str(), "id" | "ids" | "size" | "scale" | "marks")) {
+        return Err(crate::bad(cmd, format!("unknown parameter `{k}`")));
+    }
+    let hint = || format!("size: {}", roblox::SIZES.iter().map(|d| d.id).collect::<Vec<_>>().join("|"));
+    let size = m.get("size").and_then(Value::as_str).and_then(roblox::size).ok_or_else(|| crate::bad(cmd, hint()))?;
+    let k = m.get("scale").and_then(Value::as_f64).unwrap_or(1.0).clamp(0.1, 1.0);
+    let marks = m.get("marks").and_then(Value::as_bool).unwrap_or(true);
+    let given = m.contains_key("id") || m.contains_key("ids");
+    let mut id = crate::params::req_targets(cmd, s, p)?.first().copied().ok_or_else(|| crate::bad(cmd, "select a frame"))?;
+    if !given {
+        id = check::screen_of(s.doc()?, id).ok_or_else(|| crate::bad(cmd, "select a frame on the page or a layer in one"))?;
+    }
+    let mut doc = s.doc()?.clone();
+    let (_, _, items) = check::items(&doc, id).map_err(|e| crate::bad(cmd, e))?;
+    let (lay, findings) = roblox::check(size, &items);
+    let parents = roblox::parents(&items);
+    let mut img = Canvas::new((size.width * k).round().max(1.0) as u32, (size.height * k).round().max(1.0) as u32, k)
+        .ok_or_else(|| crate::bad(cmd, "the picture is too large"))?;
+    img.fill(roblox::Rect::new(0.0, 0.0, size.width, size.height), [58, 63, 71, 255], false);
+    // Pieces: the top-level layers of a screen (its own fill isn't exported), or the whole frame
+    // when it is one panel, and deeper layers with their own limits (they size themselves).
+    let screen = items.first().is_some_and(|r| roblox::is_screen(r.rect.w, r.rect.h));
+    let top = if screen { 1 } else { 0 };
+    let piece: Vec<bool> = items.iter().map(|it| it.depth == top || (it.depth > top && it.constrained())).collect();
+    let inside = |j: usize, i: usize| {
+        let mut a = parents[j];
+        while let Some(x) = a {
+            if x == i {
+                return true;
+            }
+            a = parents[x];
+        }
+        false
+    };
+    for i in (0..items.len()).filter(|&i| piece[i]) {
+        let (r, it) = (lay.rects[i], &items[i]);
+        let own: Vec<usize> = (0..items.len()).filter(|&j| piece[j] && inside(j, i)).collect();
+        let show = |doc: &mut figcraft_doc::Document, on: bool| {
+            for &j in &own {
+                if let Ok(n) = doc.get_mut(figcraft_doc::NodeId(items[j].id)) {
+                    n.visible = on;
+                }
+            }
+        };
+        show(&mut doc, false);
+        let nid = figcraft_doc::NodeId(it.id);
+        let scale = ((r.w / it.rect.w.max(1e-6)).max(r.h / it.rect.h.max(1e-6)) * k).clamp(0.01, 8.0);
+        let drawn = doc.world_bounds(nid).and_then(|b| figcraft_render::render_area(&doc, &[nid], b, scale));
+        show(&mut doc, true);
+        if let Some(pic) = drawn {
+            img.draw(&pic, r);
+        }
+    }
+    if marks {
+        let (w, h) = (size.width, size.height);
+        let bands = |o: roblox::Rect| {
+            [
+                roblox::Rect::new(0.0, 0.0, w, o.y),
+                roblox::Rect::new(0.0, o.y + o.h, w, h - o.y - o.h),
+                roblox::Rect::new(0.0, o.y, o.x, o.h),
+                roblox::Rect::new(o.x + o.w, o.y, w - o.x - o.w, o.h),
+            ]
+        };
+        for band in bands(lay.area) {
+            img.fill(band, [20, 22, 26, 210], false);
+        }
+        if lay.safe != lay.area {
+            for band in bands(lay.safe) {
+                img.fill(band, [255, 196, 0, 50], false);
+            }
+        }
+        for z in roblox::controls(size) {
+            img.fill(z.rect, [255, 255, 255, 70], true);
+        }
+        let t = 3.0 / k;
+        for f in &findings {
+            let Some(at) = items.iter().position(|it| it.id == f.node) else { continue };
+            let r = lay.rects[at];
+            let c = if f.severity == roblox::Severity::Fail { [239, 68, 68, 255] } else { [245, 158, 11, 255] };
+            for edge in [
+                roblox::Rect::new(r.x, r.y, r.w, t),
+                roblox::Rect::new(r.x, r.y + r.h - t, r.w, t),
+                roblox::Rect::new(r.x, r.y, t, r.h),
+                roblox::Rect::new(r.x + r.w - t, r.y, t, r.h),
+            ] {
+                img.fill(edge, c, false);
+            }
+        }
+    }
+    let png = figcraft_render::encode_png(&img.pix).map_err(|e| crate::bad(cmd, format!("could not make the picture: {e}")))?;
+    Ok(json!({
+        "size": size.id, "name": size.name, "width": img.pix.width(), "height": img.pix.height(),
+        "png": base64::engine::general_purpose::STANDARD.encode(png),
+    }))
+}
+
+/// The preview's picture: premultiplied RGBA, drawn in screen units times `k`.
+struct Canvas {
+    pix: figcraft_render::Pixmap,
+    k: f64,
+}
+
+impl Canvas {
+    fn new(w: u32, h: u32, k: f64) -> Option<Self> {
+        Some(Self { pix: figcraft_render::Pixmap::new(w, h)?, k })
+    }
+
+    /// Pixel bounds of `r` on the canvas: x0, y0, x1, y1.
+    fn span(&self, r: ScreenRect) -> (u32, u32, u32, u32) {
+        let (w, h) = (f64::from(self.pix.width()), f64::from(self.pix.height()));
+        let at = |v: f64, max: f64| (v * self.k).round().clamp(0.0, max) as u32;
+        (at(r.x, w), at(r.y, h), at(r.x + r.w, w), at(r.y + r.h, h))
+    }
+
+    /// Paint `c` (straight RGBA) over `r`; `round`: only the ellipse inside it.
+    fn fill(&mut self, r: ScreenRect, c: [u8; 4], round: bool) {
+        let (x0, y0, x1, y1) = self.span(r);
+        let (cx, cy, rx, ry) = ((r.x + r.w / 2.0) * self.k, (r.y + r.h / 2.0) * self.k, (r.w * self.k / 2.0).max(1e-6), (r.h * self.k / 2.0).max(1e-6));
+        let a = f64::from(c[3]) / 255.0;
+        let src = [f64::from(c[0]) * a, f64::from(c[1]) * a, f64::from(c[2]) * a, a * 255.0];
+        let width = self.pix.width() as usize;
+        let data = self.pix.data_mut();
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let (dx, dy) = ((f64::from(x) + 0.5 - cx) / rx, (f64::from(y) + 0.5 - cy) / ry);
+                if round && dx * dx + dy * dy > 1.0 {
+                    continue;
+                }
+                let o = (y as usize * width + x as usize) * 4;
+                for i in 0..4 {
+                    data[o + i] = (src[i] + f64::from(data[o + i]) * (1.0 - a)).round().clamp(0.0, 255.0) as u8;
+                }
+            }
+        }
+    }
+
+    /// Draw `pic` stretched over `r` (bilinear), over what is there.
+    fn draw(&mut self, pic: &figcraft_render::Pixmap, r: ScreenRect) {
+        let (x0, y0, x1, y1) = self.span(r);
+        let (pw, ph) = (pic.width() as usize, pic.height() as usize);
+        if pw == 0 || ph == 0 || x1 <= x0 || y1 <= y0 {
+            return;
+        }
+        let (fx, fy) = (pw as f64 / f64::from(x1 - x0), ph as f64 / f64::from(y1 - y0));
+        let src = pic.data();
+        let at = |x: usize, y: usize, i: usize| f64::from(src[(y.min(ph - 1) * pw + x.min(pw - 1)) * 4 + i]);
+        let width = self.pix.width() as usize;
+        let data = self.pix.data_mut();
+        for y in y0..y1 {
+            let sy = ((f64::from(y - y0) + 0.5) * fy - 0.5).max(0.0);
+            let (iy, ty) = (sy.floor() as usize, sy.fract());
+            for x in x0..x1 {
+                let sx = ((f64::from(x - x0) + 0.5) * fx - 0.5).max(0.0);
+                let (ix, tx) = (sx.floor() as usize, sx.fract());
+                let px = |i| {
+                    let top = at(ix, iy, i) * (1.0 - tx) + at(ix + 1, iy, i) * tx;
+                    let bottom = at(ix, iy + 1, i) * (1.0 - tx) + at(ix + 1, iy + 1, i) * tx;
+                    top * (1.0 - ty) + bottom * ty
+                };
+                let a = px(3) / 255.0;
+                let o = (y as usize * width + x as usize) * 4;
+                for i in 0..4 {
+                    data[o + i] = (px(i) + f64::from(data[o + i]) * (1.0 - a)).round().clamp(0.0, 255.0) as u8;
+                }
+            }
+        }
+    }
 }
 
 /// Where a new top-level frame of `w` x `h` goes: 100 px right of the right-most layer on the
@@ -386,11 +572,26 @@ mod tests {
         let pc = studcraft_core::roblox::device("pc").map(|d| (d.width, d.height));
         let node = figcraft_doc::NodeId(screen.as_u64().expect("numeric id"));
         assert_eq!(s.doc().expect("doc").node(node).map(|n| (n.width, n.height)), pc, "the frame is the device's screen");
-        s.execute("frame.create", &json!({"parent": screen, "x": 860, "y": 500, "width": 200, "height": 80, "name": "PlayButton"})).expect("button");
+        let play = s
+            .execute("frame.create", &json!({"parent": screen, "x": 860, "y": 500, "width": 200, "height": 80, "name": "PlayButton"}))
+            .expect("button")["id"]
+            .clone();
+        // New layers keep pixels from the top-left: every device fails until they use Scale.
+        let out = s.execute("studcraft.roblox.check", &json!({"id": screen})).expect("check");
+        let design = |out: &Value, dev: &str| out["devices"].as_array().into_iter().flatten().find(|d| d["id"] == dev).map(|d| d["design"].clone());
+        assert!(design(&out, "pc").is_some_and(|f| f.as_array().is_some_and(|f| f.iter().any(|f| f["rule"] == "offset"))));
+        s.execute("node.set", &json!({"id": play, "props": {"constraints": {"horizontal": "scale", "vertical": "scale"}}})).expect("scale");
         let out = s.execute("studcraft.roblox.check", &json!({"id": screen})).expect("check");
         let failed = |dev: &str| out["devices"].as_array().into_iter().flatten().find(|d| d["id"] == dev).is_some_and(|d| d["passed"] == false);
         assert!(failed("phone"), "200x80 at 1080p shrinks below a finger on a phone");
         assert!(!failed("pc") && !failed("console"));
+        let small_phone = out["devices"][1]["sizes"].as_array().and_then(|z| z.iter().find(|z| z["id"] == "phone-667x375").cloned()).unwrap_or_default();
+        assert!(small_phone["findings"].as_array().is_some_and(|f| f.iter().any(|f| f["rule"] == "tapSize" && f["fix"].as_str().is_some_and(|t| t.contains("44")))));
+        // Only the sizes asked for.
+        let one = s.execute("studcraft.roblox.check", &json!({"id": screen, "sizes": ["pc-2560x1080"]})).expect("one size");
+        assert_eq!(one["devices"].as_array().map(Vec::len), Some(1));
+        assert_eq!(one["devices"][0]["sizes"].as_array().map(Vec::len), Some(1));
+        assert!(s.execute("studcraft.roblox.check", &json!({"id": screen, "sizes": ["pc-800x600"]})).is_err());
         assert!(s.execute("studcraft.roblox.frame", &json!({"device": "watch"})).is_err());
         // From a selected button: the screen it is in is checked, as in the Design panel.
         let button = s
@@ -399,6 +600,22 @@ mod tests {
             .clone();
         s.execute("select.set", &json!({"ids": [button]})).expect("select");
         assert_eq!(s.execute("studcraft.roblox.check", &json!({})).expect("from selection")["design"]["width"], json!(1920.0));
+    }
+
+    #[test]
+    fn a_preview_is_a_picture_of_the_screen_size_and_new_screens_remind_agents_of_sizing() {
+        use base64::Engine as _;
+        let mut s = Session::new();
+        let made = s.execute("studcraft.roblox.frame", &json!({"device": "pc"})).expect("frame");
+        assert!(made["sizing"].as_str().is_some_and(|t| t.contains("gui-position-and-size")));
+        let screen = made["id"].clone();
+        s.execute("frame.create", &json!({"parent": screen, "x": 460, "y": 190, "width": 1000, "height": 700, "name": "Shop"})).expect("panel");
+        let out = s.execute("studcraft.roblox.preview", &json!({"id": screen, "size": "pc-2560x1080", "scale": 0.5})).expect("preview");
+        assert_eq!((out["width"].clone(), out["height"].clone()), (json!(1280), json!(540)));
+        let png = base64::engine::general_purpose::STANDARD.decode(out["png"].as_str().unwrap_or_default()).unwrap_or_default();
+        assert!(png.starts_with(&[0x89, b'P', b'N', b'G']), "a PNG picture");
+        assert!(s.execute("studcraft.roblox.preview", &json!({"id": screen, "size": "huge"})).is_err());
+        assert!(s.execute("studcraft.roblox.preview", &json!({"id": screen, "size": "pc-1920x1080", "zoom": 2})).is_err());
     }
 
     #[test]
