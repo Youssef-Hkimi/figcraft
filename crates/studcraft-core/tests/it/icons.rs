@@ -5,24 +5,23 @@ use std::path::PathBuf;
 
 use studcraft_core::icons::{self, Kind};
 
-fn scratch(name: &str) -> PathBuf {
+fn scratch(name: &str) -> std::io::Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("studcraft-icons-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
+    std::fs::create_dir_all(&dir).map(|()| dir)
 }
 
 const SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>"#;
 
 #[test]
 fn a_folder_import_keeps_only_icons_and_finds_nested_ones() {
-    let source = scratch("source");
+    let source = scratch("source").unwrap();
     std::fs::write(source.join("coin.svg"), SVG).unwrap();
     std::fs::write(source.join("readme.txt"), "not an icon").unwrap();
     std::fs::create_dir_all(source.join("ui")).unwrap();
     std::fs::write(source.join("ui").join("shop-cart.svg"), SVG).unwrap();
     std::fs::write(source.join("ui").join("coin.svg"), SVG).unwrap();
-    let root = scratch("root-folder");
+    let root = scratch("root-folder").unwrap();
     let pack = icons::import(&root, "  Game UI  ", &[source]).unwrap();
     assert_eq!(pack.name, "Game UI");
     assert_eq!(pack.icons, ["coin", "coin 2", "shop-cart"], "a taken name gets a number; the text file is left out");
@@ -32,16 +31,16 @@ fn a_folder_import_keeps_only_icons_and_finds_nested_ones() {
 
 #[test]
 fn nothing_to_import_keeps_no_empty_pack() {
-    let source = scratch("empty-source");
+    let source = scratch("empty-source").unwrap();
     std::fs::write(source.join("notes.txt"), "x").unwrap();
-    let root = scratch("root-empty");
+    let root = scratch("root-empty").unwrap();
     assert!(icons::import(&root, "Empty", &[source]).is_err());
     assert!(icons::packs(&root).is_empty());
 }
 
 #[test]
 fn rename_delete_and_paths_stay_inside_the_packs_folder() {
-    let root = scratch("root-manage");
+    let root = scratch("root-manage").unwrap();
     let pack = icons::create(&root, "Shop").unwrap();
     assert!(icons::add(&root, &pack.id, "gem.svg", SVG).unwrap());
     assert!(!icons::add(&root, &pack.id, "virus.exe", b"MZ").unwrap(), "only SVG and PNG");
@@ -57,7 +56,7 @@ fn rename_delete_and_paths_stay_inside_the_packs_folder() {
 
 #[test]
 fn search_matches_every_word_and_projects_turn_packs_off() {
-    let root = scratch("root-search");
+    let root = scratch("root-search").unwrap();
     let pack = icons::create(&root, "UI").unwrap();
     for name in ["shop-cart.svg", "cart.svg", "shop_bag.svg"] {
         icons::add(&root, &pack.id, name, SVG).unwrap();

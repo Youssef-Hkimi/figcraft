@@ -235,7 +235,10 @@ fn icon_bytes(s: &Session, cmd: &str, p: &Value) -> Result<(String, String, icon
         return Err(crate::bad(cmd, format!("the icon pack `{pack}` is turned off for this project")));
     }
     let (path, kind) = icons::file(&root, pack, name).map_err(|e| crate::bad(cmd, e))?;
-    let bytes = std::fs::read(&path).map_err(|e| crate::bad(cmd, format!("can't read the icon: {e}")))?;
+    // STUDCRAFT: the icon library is the app's own folder (the path comes from `icons::file`, not
+    // from the command), so an agent confined to its folders may still use the person's icons.
+    let bytes = crate::automation::file_access::app_owned(|| crate::automation::file_access::read_capped(&path, icons::MAX_ICON_BYTES))
+        .map_err(|e| crate::bad(cmd, format!("can't read the icon: {e}")))?;
     Ok((pack.to_owned(), name.to_owned(), kind, bytes))
 }
 
@@ -441,7 +444,8 @@ impl Canvas {
     /// Paint `c` (straight RGBA) over `r`; `round`: only the ellipse inside it.
     fn fill(&mut self, r: ScreenRect, c: [u8; 4], round: bool) {
         let (x0, y0, x1, y1) = self.span(r);
-        let (cx, cy, rx, ry) = ((r.x + r.w / 2.0) * self.k, (r.y + r.h / 2.0) * self.k, (r.w * self.k / 2.0).max(1e-6), (r.h * self.k / 2.0).max(1e-6));
+        let (cx, cy, rx, ry) =
+            ((r.x + r.w / 2.0) * self.k, (r.y + r.h / 2.0) * self.k, (r.w * self.k / 2.0).max(1e-6), (r.h * self.k / 2.0).max(1e-6));
         let a = f64::from(c[3]) / 255.0;
         let src = [f64::from(c[0]) * a, f64::from(c[1]) * a, f64::from(c[2]) * a, a * 255.0];
         let width = self.pix.width() as usize;
@@ -585,8 +589,13 @@ mod tests {
         let failed = |dev: &str| out["devices"].as_array().into_iter().flatten().find(|d| d["id"] == dev).is_some_and(|d| d["passed"] == false);
         assert!(failed("phone"), "200x80 at 1080p shrinks below a finger on a phone");
         assert!(!failed("pc") && !failed("console"));
-        let small_phone = out["devices"][1]["sizes"].as_array().and_then(|z| z.iter().find(|z| z["id"] == "phone-667x375").cloned()).unwrap_or_default();
-        assert!(small_phone["findings"].as_array().is_some_and(|f| f.iter().any(|f| f["rule"] == "tapSize" && f["fix"].as_str().is_some_and(|t| t.contains("44")))));
+        let small_phone =
+            out["devices"][1]["sizes"].as_array().and_then(|z| z.iter().find(|z| z["id"] == "phone-667x375").cloned()).unwrap_or_default();
+        assert!(
+            small_phone["findings"]
+                .as_array()
+                .is_some_and(|f| f.iter().any(|f| f["rule"] == "tapSize" && f["fix"].as_str().is_some_and(|t| t.contains("44"))))
+        );
         // Only the sizes asked for.
         let one = s.execute("studcraft.roblox.check", &json!({"id": screen, "sizes": ["pc-2560x1080"]})).expect("one size");
         assert_eq!(one["devices"].as_array().map(Vec::len), Some(1));
@@ -672,6 +681,14 @@ mod tests {
                 .as_str()
                 .is_some_and(|t| t.contains("<svg"))
         );
+        // An agent kept to its own folder still reads the person's icon library (the app's own).
+        let agent = std::env::temp_dir().join(format!("studcraft-engine-agent-{}", std::process::id()));
+        std::fs::create_dir_all(&agent).expect("agent folder");
+        let roots = std::sync::Arc::new(crate::automation::file_access::Roots::new(&[], &[agent.to_string_lossy().into_owned()]).expect("roots"));
+        let confined =
+            crate::automation::file_access::confined(Some(&roots), || s.execute("studcraft.icons.get", &json!({"pack": pack.id, "name": "coin"})));
+        let _ = std::fs::remove_dir_all(&agent);
+        assert!(confined.is_ok_and(|v| v["svg"].as_str().is_some_and(|t| t.contains("<svg"))));
         let placed = s.execute("studcraft.icons.place", &json!({"pack": pack.id, "name": "coin", "x": 10, "y": 10})).expect("place");
         assert!(placed.get("id").is_some() || placed.get("ids").is_some(), "a layer on the page: {placed}");
         s.execute("studcraft.project.iconPacks", &json!({"pack": pack.id, "on": false})).expect("off");

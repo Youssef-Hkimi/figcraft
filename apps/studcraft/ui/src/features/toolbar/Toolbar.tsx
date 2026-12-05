@@ -323,7 +323,7 @@ export function Toolbar() {
         <Divider />
         <Modes mode={bar.mode} />
       </Pill>
-      {palette && <ActionsPalette width={width} onClose={close} toggle={actions.current} />}
+      {palette && <ActionsPalette width={width} onClose={close} toggle={actions} />}
     </>
   )
 }

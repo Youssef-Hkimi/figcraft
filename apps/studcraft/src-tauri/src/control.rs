@@ -40,7 +40,9 @@ fn call(bridge: &Mutex<Bridge>, method: &str, params: Value, roots: Option<&Arc<
             }
             let session = std::mem::replace(b.session(), figcraft_engine::Session::new());
             let mut headless = figcraft_mcp::Headless::with_session(session);
-            let out = headless.call(method, params);
+            // `agent.folders` is a window's own answer (the folders this connection may use), not
+            // an engine command: FigCraft's app answers it the same way.
+            let out = if method == "agent.folders" { headless.agent_folders() } else { headless.call(method, params) };
             *b.session() = headless.session;
             out
         })
@@ -101,5 +103,23 @@ fn serve(stream: TcpStream, agents: &Agents, channel: &Channel) {
         if writeln!(out, "{reply}").is_err() {
             return;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn agents_are_told_the_folders_they_may_use() {
+        let dir = std::env::temp_dir().join(format!("studcraft-control-agent-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("agent folder");
+        let roots = Arc::new(Roots::new(&[], &[dir.to_string_lossy().into_owned()]).expect("roots"));
+        let bridge = Mutex::new(Bridge::new());
+        let answer = call(&bridge, "agent.folders", json!({}), Some(&roots));
+        let _ = std::fs::remove_dir_all(&dir);
+        let answer = answer.expect("an answer, not `unknown method`");
+        assert_eq!(answer["confined"], json!(true), "{answer}");
+        assert!(answer["write_folder"].as_str().is_some_and(|f| f.contains("studcraft-control-agent")), "{answer}");
     }
 }

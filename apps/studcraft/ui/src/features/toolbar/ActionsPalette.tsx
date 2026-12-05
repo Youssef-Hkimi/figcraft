@@ -4,7 +4,7 @@
 // it, Escape or a press outside closes. Which rows show is the bridge's (`actions.rs`); this only
 // draws them, on FigCraft's sizes (rows 34 high, 6 apart; the list 360 high).
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { toast } from "sonner"
 
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -34,7 +34,8 @@ export function ActionsPalette({
 }: {
   width: number
   onClose: () => void
-  toggle: HTMLElement | null
+  /** The Actions button, which opens and closes the palette itself. */
+  toggle: RefObject<HTMLElement | null>
 }) {
   const [query, setQuery] = useState("")
   const [tab, setTab] = useState<ActionTab>("all")
@@ -64,7 +65,7 @@ export function ActionsPalette({
   useEffect(() => {
     const down = (e: PointerEvent) => {
       const t = e.target as Node
-      if (panel.current?.contains(t) || toggle?.contains(t)) return
+      if (panel.current?.contains(t) || toggle.current?.contains(t)) return
       onClose()
     }
     window.addEventListener("pointerdown", down, true)

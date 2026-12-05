@@ -5,7 +5,7 @@
 import { useState } from "react"
 
 import { auth } from "@/bridge"
-import { BrandLogo } from "@/components/brand-logo"
+import { BrandMark as ServiceMark } from "@/components/brand-logo"
 import { BrandMark } from "@/components/brand-mark"
 import { CircleAlert } from "@/components/icons"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -56,7 +56,7 @@ export function SignIn() {
           </>
         ) : (
           <Button size="lg" variant="outline" className="w-full" onClick={() => void start()} autoFocus>
-            <BrandLogo id="google" size={18} />
+            <ServiceMark id="google" className="size-(--icon)" />
             Continue with Google
           </Button>
         )}
