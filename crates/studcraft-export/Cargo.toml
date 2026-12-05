@@ -12,5 +12,6 @@ workspace = true
 figcraft-geom = { workspace = true }
 figcraft-color = { workspace = true }
 figcraft-doc = { workspace = true }
+figcraft-text = { workspace = true }
 serde_json = { workspace = true }
 studcraft-core = { workspace = true }

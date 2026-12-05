@@ -4,7 +4,7 @@
 
 use figcraft_doc::{Document, Node, NodeId, NodeKind};
 use serde_json::{Value, json};
-use studcraft_core::roblox::{self, DEVICES, Device, Item, Rect, Severity};
+use studcraft_core::roblox::{self, DEVICES, Device, Item, Rect, Severity, TextContent};
 
 use crate::{Options, axes, export, is_clickable};
 
@@ -12,7 +12,7 @@ use crate::{Options, axes, export, is_clickable};
 const MAX_DEPTH: usize = 64;
 
 /// Params doc of `studcraft.roblox.check`.
-pub const CHECK_PARAMS: &str = "{id? (a frame; default the screen the selection is in), devices?: [pc|phone|console] (default the project's), sizes?: [pc-1920x1080|pc-1366x768|pc-2560x1080|phone-844x390|phone-667x375|tablet-1024x768|console-1920x1080] (default every size of each device)}  how the frame's Roblox export lands on each screen size. Per size: main panels over 90% of the usable width or 78% of the height, buttons under 44 × 44 on touch screens, text under 14 px on phones and tablets or 18 px on console, layers under the top bar, past the safe area or the 5% TV margin, buttons or information in the phone's thumbstick and jump corners. For the design: top-level layers sized in pixels instead of Scale, panels without a maximum size, square layers without an aspect-ratio lock. Each finding has a plain-words fix; also what the exporter can't convert → {frame, design: {width, height}, passed, devices: [{id, name, passed, design: [finding], sizes: [{id, name, width, height, area, safe, controls, passed, findings: [{device, size, rule, severity, node, name, message, fix}]}]}], export: [warning]}";
+pub const CHECK_PARAMS: &str = "{id? (a frame; default the screen the selection is in), devices?: [pc|phone|console] (default the project's), sizes?: [pc-1920x1080|pc-1366x768|pc-2560x1080|phone-844x390|phone-667x375|tablet-1024x768|console-1920x1080] (default every size of each device)}  how the frame's Roblox export lands on each screen size. Per size: main panels over 90% of the usable width or 78% of the height, buttons under 44 × 44 on touch screens, text under 14 px on phones and tablets or 18 px on console, text too big for its box (exported text never shrinks under 14 px), layers that run into a sibling or stick out of their parent, layers under the top bar, past the safe area or the 5% TV margin, buttons or information in the phone's thumbstick and jump corners. For the design: top-level layers sized in pixels instead of Scale, panels without a maximum size, square layers without an aspect-ratio lock. Each finding has a plain-words fix; also what the exporter can't convert → {frame, design: {width, height}, passed, devices: [{id, name, passed, design: [finding], sizes: [{id, name, width, height, area, safe, controls, passed, findings: [{device, size, rule, severity, node, name, message, fix}]}]}], export: [warning]}";
 
 /// The frame's design size and its layers, parent first, as the export keeps them: hidden layers,
 /// masks and vector shapes are left out with their children.
@@ -32,13 +32,14 @@ pub fn items(doc: &Document, root: NodeId) -> Result<(f64, f64, Vec<Item>), Stri
 
 fn walk(doc: &Document, n: &Node, origin: (f64, f64), depth: usize, out: &mut Vec<Item>) {
     let Some(b) = doc.world_bounds(n.id) else { return };
-    let text = match &n.kind {
-        NodeKind::Text(t) => Some(t.style.font_size.max(1.0)),
-        _ => None,
+    let (text, content) = match &n.kind {
+        NodeKind::Text(t) => (Some(t.style.font_size.max(1.0)), Some(measure(t))),
+        _ => (None, None),
     };
     let mut it = Item::new(n.id.0, n.name.trim(), Rect::new(b.x0 - origin.0, b.y0 - origin.1, b.x1 - b.x0, b.y1 - b.y0), depth);
     it.clickable = depth > 0 && is_clickable(&n.name);
     it.text = text;
+    it.content = content;
     // Only top-level layers are placed by their constraints; deeper ones are always Scale.
     if depth == 1 {
         (it.h, it.v) = axes(n);
@@ -56,6 +57,15 @@ fn walk(doc: &Document, n: &Node, origin: (f64, f64), depth: usize, out: &mut Ve
             walk(doc, c, origin, depth + 1, out);
         }
     }
+}
+
+/// Text laid out at its design size with each paragraph on one line (StudCraft's own fonts, close
+/// to but not exactly Roblox's).
+fn measure(t: &figcraft_doc::TextData) -> TextContent {
+    let l = figcraft_text::layout_cached(t, None, None);
+    let lines = t.characters.lines().count().max(1);
+    let words = t.characters.split_whitespace().count().max(lines);
+    TextContent { w: l.width, h: l.height, lines, words }
 }
 
 /// The top-level frame (the Roblox screen) layer `id` is in: itself when it sits on the page.

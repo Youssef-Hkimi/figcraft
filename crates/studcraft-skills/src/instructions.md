@@ -18,10 +18,13 @@ person's open StudCraft window: they see every change as you make it.
    from the budgets in `gui-position-and-size`.
 3. **Check it.** `studcraft.roblox.check {id}` checks every screen size of each device (PC
    1920 × 1080, 1366 × 768 and 2560 × 1080; phone 844 × 390 and 667 × 375, tablet 1024 × 768; TV
-   1920 × 1080): panels too big, buttons too small to tap, text too small to read, parts under the
-   top bar, past the safe area or the TV margin, or in the phone's thumbstick and jump corners,
-   layers sized in pixels, panels without a maximum size, square layers that stretch. Each finding
-   says how to fix it. Fix each one and check again until it passes.
+   1920 × 1080): panels too big, buttons too small to tap, text too small to read or too big for
+   its box, layers that run into each other or stick out of their parent, parts under the top bar,
+   past the safe area or the TV margin, or in the phone's thumbstick and jump corners, layers sized
+   in pixels, panels without a maximum size, square layers that stretch. Each finding says how to
+   fix it. Fix each one and check again until it passes. Exported text never shrinks under 14 px
+   (or its design size when smaller), so design text at the size it should have on a PC and give
+   small text boxes room (a minimum size) rather than making the text huge.
    `studcraft.roblox.preview {id, size}` gives a picture of the screen at one of those sizes.
 4. **Export.** `studcraft.export.roblox {id, format: "json"}` gives the file the StudCraft Studio
    plugin imports (`format: "luau"` gives a script instead). Both list what could not be converted

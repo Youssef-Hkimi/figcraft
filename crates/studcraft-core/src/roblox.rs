@@ -29,6 +29,10 @@ pub const MIN_TAP: f64 = 44.0;
 pub const MAX_TEXT: f64 = 100.0;
 /// Readable text, at the size the player sees: PC, phones and tablets, console.
 pub const MIN_TEXT: (f64, f64, f64) = (12.0, 14.0, 18.0);
+/// The export never lets scaled text shrink under this (Roblox's `MinTextSize`), or under its
+/// design size when that is smaller: phones' minimum, so a design sized for a PC stays readable
+/// on a phone without huge text on the PC. Text held at it needs a box big enough for it.
+pub const TEXT_FLOOR: f64 = 14.0;
 /// Share of the ScreenGui area a frame that isn't a screen (one panel) may take, width and height.
 pub const PANEL_FILL: (f64, f64) = (0.8, 0.7);
 /// Share of each edge a TV may cut off.
@@ -240,6 +244,20 @@ pub struct Item {
     pub max: (Option<f64>, Option<f64>),
     /// Keeps its width-to-height ratio (Roblox's UIAspectRatioConstraint).
     pub aspect: bool,
+    /// For text: its text laid out at the design size, one line per paragraph. Without it the
+    /// text is taken to fill its box.
+    pub content: Option<TextContent>,
+}
+
+/// A text layer's text at its design size, each paragraph on one line.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct TextContent {
+    /// The longest paragraph's width and all the lines' height.
+    pub w: f64,
+    pub h: f64,
+    /// Paragraphs (lines when nothing wraps) and words: text with more words than lines can wrap.
+    pub lines: usize,
+    pub words: usize,
 }
 
 impl Item {
@@ -257,6 +275,7 @@ impl Item {
             min: (None, None),
             max: (None, None),
             aspect: false,
+            content: None,
         }
     }
 
@@ -384,12 +403,72 @@ fn constrain(it: &Item, w: f64, h: f64) -> (f64, f64) {
     (w.max(0.0), h.max(0.0))
 }
 
-/// The text size a player sees for text `it` shown in box `r`: it scales with its box and never
-/// grows past its design size (`TextScaled` with a maximum).
-pub fn text_seen(it: &Item, r: &Rect) -> Option<f64> {
+/// How a text layer shows in its box on a screen.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TextShown {
+    /// The text size the player sees.
+    pub size: f64,
+    /// The text fits its box at that size (it doesn't when [`TEXT_FLOOR`] holds it up).
+    pub fits: bool,
+    /// The smallest box (at least the box it has) its text fits in at that size.
+    pub needs: (f64, f64),
+}
+
+/// How text `it` shows in box `r`: Roblox makes it as large as fits its box (`TextScaled`, wrapping
+/// it), never past its design size (`MaxTextSize`) nor under [`TEXT_FLOOR`] (`MinTextSize`).
+pub fn text_shown(it: &Item, r: &Rect) -> Option<TextShown> {
     let size = it.text?;
-    let s = (r.w / it.rect.w.max(1e-6)).min(r.h / it.rect.h.max(1e-6));
-    Some((size * s).min(size))
+    let floor = TEXT_FLOOR.min(size);
+    let largest = largest_fit(it, r) * size;
+    let shown = largest.clamp(floor, size);
+    let fits = largest >= floor - 0.05;
+    let needs = if fits { (r.w, r.h) } else { text_needs(it, r, shown / size) };
+    Some(TextShown { size: shown, fits, needs })
+}
+
+/// The width and height text `it` takes at `k` times its design size in a box `w` wide (wrapped
+/// where it has room to wrap), as (width, height).
+fn text_at(c: &TextContent, k: f64, w: f64) -> (f64, f64) {
+    let lines = c.lines.max(1) as f64;
+    let (line_w, line_h) = (c.w * k, c.h / lines * k);
+    if c.words <= c.lines || line_w <= w + 0.5 {
+        return (line_w, lines * line_h);
+    }
+    // Each paragraph wraps into as many lines as its width needs, but never more than its words.
+    let per = (line_w / w.max(1e-6)).ceil().min((c.words as f64 / lines).ceil()).max(1.0);
+    (w, lines * per * line_h)
+}
+
+/// The largest share (up to 1) of its design size text `it` can take in box `r`.
+fn largest_fit(it: &Item, r: &Rect) -> f64 {
+    let Some(c) = it.content else {
+        return (r.w / it.rect.w.max(1e-6)).min(r.h / it.rect.h.max(1e-6)).min(1.0);
+    };
+    let fits = |k: f64| {
+        let (w, h) = text_at(&c, k, r.w);
+        w <= r.w + 0.5 && h <= r.h + 0.5
+    };
+    if fits(1.0) {
+        return 1.0;
+    }
+    let (mut lo, mut hi) = (0.0, 1.0);
+    for _ in 0..30 {
+        let mid = (lo + hi) / 2.0;
+        if fits(mid) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    lo
+}
+
+/// The box text `it` needs at `k` times its design size: as wide as its box when it can wrap, else
+/// as wide as its line; never smaller than the box it has.
+fn text_needs(it: &Item, r: &Rect, k: f64) -> (f64, f64) {
+    let c = it.content.unwrap_or(TextContent { w: it.rect.w, h: it.rect.h, lines: 1, words: 1 });
+    let (w, h) = text_at(&c, k, r.w);
+    (w.max(r.w).ceil(), h.max(r.h).ceil())
 }
 
 /// Which check a finding comes from.
@@ -402,6 +481,12 @@ pub enum Rule {
     TextSize,
     /// Text larger than Roblox draws ([`MAX_TEXT`]).
     TextMax,
+    /// Text held at [`TEXT_FLOOR`] that doesn't fit its box any more.
+    TextFit,
+    /// Two layers side by side in the design that run into each other on a screen.
+    Overlap,
+    /// A layer inside its parent in the design that sticks out of it on a screen.
+    Spill,
     /// A layer past the ScreenGui area (under the top bar, the notch or off the screen).
     SafeArea,
     /// A layer in the edge a TV may cut off.
@@ -566,13 +651,26 @@ pub fn check(d: &Device, items: &[Item]) -> (Layout, Vec<Finding>) {
                 format!("Give it a minimum size of {MIN_TAP:.0} × {MIN_TAP:.0}, or make it bigger"),
             );
         }
-        if let Some(seen) = text_seen(it, &rect) {
+        if let Some(TextShown { size: seen, fits, needs }) = text_shown(it, &rect) {
+            if !fits {
+                add(
+                    Rule::TextFit,
+                    Severity::Fail,
+                    format!(
+                        "{}'s text stays at {seen:.0} px on {} to be readable, but its box ({}) is too small for it: the text spills out",
+                        it.name,
+                        d.name,
+                        px(&rect)
+                    ),
+                    format!("Give it a minimum size of about {:.0} × {:.0}, or shorten the text", needs.0, needs.1),
+                );
+            }
             if seen < d.min_text - 0.05 {
                 add(
                     Rule::TextSize,
                     Severity::Fail,
                     format!("{} shows {seen:.0} px text on {}: too small to read ({:.0} px needed)", it.name, d.name, d.min_text),
-                    format!("Make its text box bigger or the text larger, so it shows at {:.0} px or more here", d.min_text),
+                    format!("Make the text larger (and its box with it), so it shows at {:.0} px or more here", d.min_text),
                 );
             } else if seen > MAX_TEXT + 0.05 {
                 add(
@@ -620,7 +718,97 @@ pub fn check(d: &Device, items: &[Item]) -> (Layout, Vec<Finding>) {
             );
         }
     }
+    out.extend(crowding(d, items, &lay));
     (lay, out)
+}
+
+/// Layers that run into a sibling or stick out of their parent on screen size `d` while they
+/// didn't in the design (size limits, aspect locks and pixel layers don't scale like the rest).
+fn crowding(d: &Device, items: &[Item], lay: &Layout) -> Vec<Finding> {
+    let parent = parents(items);
+    let apart = |a: &Rect, b: &Rect| {
+        let both = intersect(a, b);
+        both.w.min(both.h) <= 0.5
+    };
+    let mut out = Vec::new();
+    let mut spill_at: Option<usize> = None;
+    for (i, it) in items.iter().enumerate() {
+        if spill_at.is_some_and(|k| it.depth <= k) {
+            spill_at = None;
+        }
+        let Some(p) = parent[i] else { continue };
+        let rect = lay.rects[i];
+        let mut add = |rule, message: String, fix: String| {
+            out.push(Finding {
+                device: d.device,
+                size: Some(d.id),
+                rule,
+                severity: Severity::Fail,
+                node: it.id,
+                name: it.name.clone(),
+                message,
+                fix,
+            });
+        };
+        // The screen frame's own edges are the safe-area check's.
+        let screen = parent[p].is_none() && is_screen(items[p].rect.w, items[p].rect.h);
+        if !screen && spill_at.is_none() && items[p].rect.contains(&it.rect) && !lay.rects[p].contains(&rect) {
+            spill_at = Some(it.depth);
+            let (edges, moves) = past_edges(&lay.rects[p], &rect);
+            add(
+                Rule::Spill,
+                format!("{} sticks out of {} on {}: {edges}", it.name, items[p].name, d.name),
+                match moves {
+                    Some(moves) => format!(
+                        "Move it {moves} inside {} in the design, or give {} a minimum size big enough to hold it (buttons stay at least {MIN_TAP:.0} × {MIN_TAP:.0})",
+                        items[p].name, items[p].name
+                    ),
+                    None => format!(
+                        "It is bigger than {} here ({} vs {}): give {} a minimum size of at least {}, or lower its own minimum size (buttons stay at least {MIN_TAP:.0} × {MIN_TAP:.0})",
+                        items[p].name,
+                        px(&rect),
+                        px(&lay.rects[p]),
+                        items[p].name,
+                        px(&rect)
+                    ),
+                },
+            );
+        }
+        // Siblings drawn before it that it now runs into.
+        for (j, other) in items.iter().enumerate().take(i) {
+            if parent[j] == Some(p) && apart(&other.rect, &it.rect) && !apart(&lay.rects[j], &rect) {
+                let both = intersect(&lay.rects[j], &rect);
+                add(
+                    Rule::Overlap,
+                    format!("{} runs into {} on {}: they overlap by {:.0} × {:.0} px", it.name, other.name, d.name, both.w, both.h),
+                    format!(
+                        "Leave about {:.0} px more between {} and {} on this screen: move them apart, make {} bigger here (a minimum size), or lower their minimum sizes (buttons stay at least {MIN_TAP:.0} × {MIN_TAP:.0})",
+                        both.w.min(both.h).ceil(),
+                        it.name,
+                        other.name,
+                        items[p].name
+                    ),
+                );
+            }
+        }
+    }
+    out
+}
+
+/// Where `r` goes past `outer`, in words ("8 px past its top edge"), and the move that brings it
+/// back ("8 px down"), in screen pixels; no move when it is too big for `outer` on some axis.
+fn past_edges(outer: &Rect, r: &Rect) -> (String, Option<String>) {
+    let sides = [
+        (outer.y - r.y, "top", "down"),
+        (r.y + r.h - outer.y - outer.h, "bottom", "up"),
+        (outer.x - r.x, "left", "right"),
+        (r.x + r.w - outer.x - outer.w, "right", "left"),
+    ];
+    let past: Vec<_> = sides.iter().filter(|(n, ..)| *n > 0.5).collect();
+    let edges = past.iter().map(|(n, e, _)| format!("{:.0} px past its {e} edge", n.ceil())).collect::<Vec<_>>().join(", ");
+    let too_big = r.w > outer.w + 0.5 || r.h > outer.h + 0.5;
+    let moves = (!too_big).then(|| past.iter().map(|(n, _, m)| format!("{:.0} px {m}", n.ceil())).collect::<Vec<_>>().join(" and "));
+    (edges, moves)
 }
 
 /// One screen size's result.

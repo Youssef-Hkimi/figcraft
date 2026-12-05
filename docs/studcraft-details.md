@@ -32,10 +32,16 @@ from `Palette::get(ctx)`. Visible "FigCraft" in translated text becomes "StudCra
 
 ## GUI sizing checks (2026-12-05)
 Budgets in one place, the top of `crates/studcraft-core/src/roblox.rs` (`PANEL_MAX_SHARE` 90%/78%,
-`PANEL_MAX_SIZE`, `PANEL_MIN_SHARE`, `MIN_TAP` 44, `MIN_TEXT` 12/14/18, `TV_MARGIN` 5%, `TOP_BAR`).
+`PANEL_MAX_SIZE`, `PANEL_MIN_SHARE`, `MIN_TAP` 44, `MIN_TEXT` 12/14/18, `TEXT_FLOOR` 14,
+`TV_MARGIN` 5%, `TOP_BAR`).
 `SIZES`: PC 1920x1080, 1366x768, 2560x1080; phone 844x390, 667x375, tablet 1024x768 (Phone tab);
-TV 1920x1080. Per size (`check`): panel size, tap size, text size, safe area / top bar / TV
-margin, touch-control corners. Per design (`check_design`): top-level Offset, panels without a
+TV 1920x1080. Per size (`check`): panel size, tap size, text size, text that no longer fits its
+box (`TextFit`), safe area / top bar / TV margin, touch-control corners, siblings apart in the
+design that run into each other (`Overlap`) and layers inside their parent in the design that
+stick out of it (`Spill`, not for the screen frame's own edges). Text: exported with `TextScaled`,
+`MaxTextSize` = design size and `MinTextSize` = `TEXT_FLOOR` (or the design size when smaller);
+the check measures each text with StudCraft's fonts (one line per paragraph, `TextContent`) and
+takes the largest size that fits its box, wrapping where it has words to wrap (`text_shown`). Per design (`check_design`): top-level Offset, panels without a
 maximum, square layers without an aspect lock (a locked ancestor counts). A panel: a top-level
 layer with children covering at least 25% of the screen frame both ways (a screen-sized wrapper's
 children count as top level). `studcraft.roblox.preview` draws each top-level layer (and deeper

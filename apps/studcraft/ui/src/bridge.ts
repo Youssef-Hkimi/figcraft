@@ -338,7 +338,7 @@ export interface DeviceMarks {
 export interface Finding {
   device: DeviceId
   size: string | null
-  rule: "tapSize" | "textSize" | "textMax" | "safeArea" | "tvEdge" | "controls" | "panelSize" | "offset" | "noMaxSize" | "noAspect"
+  rule: "tapSize" | "textSize" | "textMax" | "safeArea" | "tvEdge" | "controls" | "panelSize" | "offset" | "noMaxSize" | "noAspect" | "textFit" | "overlap" | "spill"
   severity: "fail" | "warn"
   node: number
   name: string

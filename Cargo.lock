@@ -7104,6 +7104,7 @@ dependencies = [
  "figcraft-color",
  "figcraft-doc",
  "figcraft-geom",
+ "figcraft-text",
  "serde_json",
  "studcraft-core",
 ]

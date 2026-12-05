@@ -3,7 +3,9 @@
 #![allow(clippy::unwrap_used)]
 
 use figcraft_color::{Color, ColorStop, Gradient, GradientKind, ImageScaleMode, Paint};
-use figcraft_doc::{AutoLayout, Constraints, Document, Effect, EffectKind, HConstraint, LayoutMode, MainAlign, NodeId, NodeKind, Shadow, TextData, VConstraint};
+use figcraft_doc::{
+    AutoLayout, Constraints, Document, Effect, EffectKind, HConstraint, LayoutMode, MainAlign, NodeId, NodeKind, Shadow, TextData, VConstraint,
+};
 use serde_json::{Value, json};
 use studcraft_export::commands::roblox;
 use studcraft_export::tree::{Inst, Prop};
@@ -253,6 +255,31 @@ fn auto_layout_becomes_a_list_layout_in_layer_order() {
         .collect();
     assert!(orders.windows(2).all(|w| w[0] < w[1]), "layer order kept: {orders:?}");
     assert!(find(&gui, "A").get("Position").is_none(), "the list places its items");
+}
+
+#[test]
+fn text_never_shrinks_under_the_text_minimum_and_the_check_measures_it() {
+    let (mut d, root) = doc_with_root(400.0, 300.0);
+    text(&mut d, root, "Title", "Buy coins", 40.0);
+    text(
+        &mut d,
+        root,
+        "Note",
+        "small print
+second line",
+        10.0,
+    );
+    let (gui, _) = run(&d, root);
+    let cap = |name: &str| find(&gui, name).child("TextSize").map(|c| (c.get("MinTextSize").cloned(), c.get("MaxTextSize").cloned()));
+    let floor = studcraft_core::roblox::TEXT_FLOOR;
+    assert_eq!(cap("Title"), Some((Some(Prop::Num(floor)), Some(Prop::Num(40.0)))));
+    assert_eq!(cap("Note"), Some((Some(Prop::Num(10.0)), Some(Prop::Num(10.0)))), "never larger than its design size");
+    let (_, _, items) = studcraft_export::check::items(&d, root).unwrap();
+    let title = items.iter().find(|i| i.name == "Title").and_then(|i| i.content).unwrap();
+    assert!(title.w > 60.0 && title.w < 400.0 && title.h > 30.0, "{title:?}");
+    assert_eq!((title.lines, title.words), (1, 2));
+    let note = items.iter().find(|i| i.name == "Note").and_then(|i| i.content).unwrap();
+    assert_eq!((note.lines, note.words), (2, 4));
 }
 
 #[test]

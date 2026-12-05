@@ -9,18 +9,19 @@
 //! left, right, centre and left-and-right keep pixels (Offset). Everything deeper is in Scale
 //! relative to its parent. A layer's minimum and maximum size become a UISizeConstraint and its
 //! aspect-ratio lock a UIAspectRatioConstraint (it then keeps its shape, as large as fits). Text
-//! scales with its box (`TextScaled`, capped at the design font size). Stroke widths stay in pixels.
+//! scales with its box (`TextScaled`, at most the design font size and at least `TEXT_FLOOR`, or the
+//! design size when smaller). Stroke widths stay in pixels.
 
 use std::collections::BTreeMap;
 
 use figcraft_color::{Color, GradientKind, ImageScaleMode, Paint, PaintKind};
 use figcraft_doc::{
-    CrossAlign, Document, EffectKind, HConstraint, LayoutMode, LetterSpacing, LineHeight, MainAlign, Node, NodeId, NodeKind, StrokeAlign, StrokeJoin, TextAlignH,
-    TextAlignV, TextCase, VConstraint,
+    CrossAlign, Document, EffectKind, HConstraint, LayoutMode, LetterSpacing, LineHeight, MainAlign, Node, NodeId, NodeKind, StrokeAlign, StrokeJoin,
+    TextAlignH, TextAlignV, TextCase, VConstraint,
 };
 use figcraft_geom::{Point, Rect};
 
-use studcraft_core::roblox::{Axis, PANEL_FILL, is_screen, top_axis};
+use studcraft_core::roblox::{Axis, PANEL_FILL, TEXT_FLOOR, is_screen, top_axis};
 
 use crate::tree::{Inst, Prop};
 
@@ -661,7 +662,7 @@ impl Cx<'_> {
             inst.set("LineHeight", Prop::Num(round(line.clamp(1.0, 3.0), 3)));
         }
         let mut cap = Inst::new("UITextSizeConstraint", "TextSize");
-        cap.set("MaxTextSize", Prop::Num(size.round()));
+        cap.set("MaxTextSize", Prop::Num(size.round())).set("MinTextSize", Prop::Num(TEXT_FLOOR.min(size).round()));
         inst.children.push(cap);
         if let Some(mut s) = self.stroke(n, alpha, "Contextual") {
             if let Some(c) = tint {

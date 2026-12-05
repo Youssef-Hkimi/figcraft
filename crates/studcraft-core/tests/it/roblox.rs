@@ -1,6 +1,6 @@
 //! Roblox mode: the screen sizes, where a design lands on each one, and the checks.
 
-use studcraft_core::roblox::{self, Axis, Device, Finding, Item, MIN_TAP, PANEL_MAX_SHARE, Rect, Rule, Severity};
+use studcraft_core::roblox::{self, Axis, Device, Finding, Item, MIN_TAP, PANEL_MAX_SHARE, Rect, Rule, Severity, TEXT_FLOOR, TextContent};
 
 const W: f64 = 1920.0;
 const H: f64 = 1080.0;
@@ -138,9 +138,13 @@ fn text_must_show_at_14_px_on_phones_and_18_px_on_console() {
     assert!(has(&run("console-1920x1080", &body), Rule::TextSize, 2), "read from the sofa");
     assert!(!has(&run("pc-1920x1080", &body), Rule::TextSize, 2));
     assert!(!has(&run("phone-667x375", &body), Rule::TextSize, 2), "pixels keep 16 px");
-    // Scale text shrinks with the screen.
+    // Scale text shrinks with the screen, but never under the export's text minimum (14 px)...
     let scaled = [root(), text(2, 24.0, 1)];
-    assert!(has(&run("phone-667x375", &scaled), Rule::TextSize, 2));
+    assert!(!has(&run("phone-667x375", &scaled), Rule::TextSize, 2));
+    // ...unless it is smaller than that in the design.
+    let small = [root(), text(2, 13.0, 1)];
+    assert!(has(&run("phone-667x375", &small), Rule::TextSize, 2));
+    assert!(!has(&run("console-1920x1080", &scaled), Rule::TextSize, 2), "24 px scaled to the TV stays over 18");
     let huge = [root(), pixels(text(3, 400.0, 1))];
     let pc = run("pc-1920x1080", &huge);
     assert!(pc.iter().any(|f| f.rule == Rule::TextMax && f.severity == Severity::Warn));
@@ -234,4 +238,95 @@ fn a_frame_that_isnt_a_screen_is_one_centred_panel_that_fits_every_size() {
     let pc = roblox::device("pc").unwrap_or(&roblox::DEVICES[0]);
     let f = roblox::check_design(pc, &items);
     assert!(!has(&f, Rule::Offset, 2) && !has(&f, Rule::NoMaxSize, 1), "{f:?}");
+}
+
+#[test]
+fn text_held_at_the_minimum_must_fit_its_box() {
+    // A 24 px label whose text fills its box: on the small phone the box shrinks under what 14 px
+    // text needs, so the text spills out.
+    let mut label = text(2, 24.0, 1);
+    label.content = Some(TextContent { w: 300.0, h: 28.8, lines: 1, words: 1 });
+    let items = [root(), label.clone()];
+    let phone = run("phone-667x375", &items);
+    let f = phone.iter().find(|f| f.rule == Rule::TextFit && f.node == 2);
+    assert!(f.is_some_and(|f| f.severity == Severity::Fail && f.fix.contains("minimum size")), "{phone:?}");
+    assert!(!has(&run("pc-1920x1080", &items), Rule::TextFit, 2));
+    let shown = roblox::text_shown(&label, &rect_of("phone-667x375", &items, 1));
+    assert!(shown.is_some_and(|t| (t.size - TEXT_FLOOR).abs() < 1e-6 && !t.fits && t.needs.0 >= 175.0));
+    // Short text in a big box has room to spare: it fits at 14 px.
+    let mut short = at(2, "Label", 800.0, 500.0, 300.0, 120.0, 1);
+    short.text = Some(24.0);
+    short.content = Some(TextContent { w: 60.0, h: 28.8, lines: 1, words: 1 });
+    assert!(!has(&run("phone-667x375", &[root(), short]), Rule::TextFit, 2));
+    // A minimum size as big as the fix says makes it fit.
+    let needs = shown.map_or((0.0, 0.0), |t| t.needs);
+    let mut sized = label;
+    sized.min = (Some(needs.0), Some(needs.1));
+    assert!(!has(&run("phone-667x375", &[root(), sized]), Rule::TextFit, 2));
+}
+
+#[test]
+fn wrapping_text_takes_more_lines_before_it_shrinks() {
+    // Four words on one line, in a box that only gets narrower: Roblox wraps it.
+    let mut label = at(2, "Info", 800.0, 400.0, 400.0, 120.0, 1);
+    label.text = Some(20.0);
+    label.content = Some(TextContent { w: 400.0, h: 24.0, lines: 1, words: 4 });
+    let r = Rect::new(0.0, 0.0, 200.0, 120.0);
+    let shown = roblox::text_shown(&label, &r);
+    assert!(shown.is_some_and(|t| (t.size - 20.0).abs() < 1e-6 && t.fits), "two lines of 20 px fit 200 × 120");
+}
+
+#[test]
+fn layers_that_run_into_each_other_or_out_of_their_parent_fail() {
+    // Two HUD buttons side by side, each held at its tap size: on the small phone they touch.
+    let mut a = at(2, "MenuButton", 1700.0, 900.0, 60.0, 60.0, 1);
+    let mut b = at(3, "BagButton", 1765.0, 900.0, 60.0, 60.0, 1);
+    a.min = (Some(64.0), Some(64.0));
+    b.min = (Some(64.0), Some(64.0));
+    let items = [root(), a, b];
+    let phone = run("phone-667x375", &items);
+    assert!(
+        phone.iter().any(|f| f.rule == Rule::Overlap
+            && f.node == 3
+            && f.message.contains("MenuButton")
+            && f.message.contains("overlap by")
+            && f.fix.contains("px more")
+            && f.severity == Severity::Fail),
+        "{phone:?}"
+    );
+    assert!(!has(&phone, Rule::Overlap, 2), "each pair once");
+    assert!(!has(&run("pc-1920x1080", &items), Rule::Overlap, 3));
+    // Layers that overlap in the design (a background behind a label) are meant to.
+    let back = at(2, "Back", 100.0, 100.0, 400.0, 200.0, 1);
+    let label = at(3, "Title", 120.0, 120.0, 200.0, 40.0, 1);
+    assert!(!has(&run("phone-667x375", &[root(), back, label]), Rule::Overlap, 3));
+
+    // A close button held at 44 × 44 in a thin header sticks out of it; its icon goes with it.
+    let panel = at(2, "Shop", 460.0, 240.0, 1000.0, 600.0, 1);
+    let header = at(3, "Header", 460.0, 240.0, 1000.0, 60.0, 2);
+    let mut close = at(4, "CloseButton", 1405.0, 250.0, 40.0, 40.0, 3);
+    close.min = (Some(MIN_TAP), Some(MIN_TAP));
+    let icon = at(5, "Icon", 1410.0, 255.0, 30.0, 30.0, 4);
+    let items = [root(), panel, header, close, icon];
+    let phone = run("phone-667x375", &items);
+    assert!(
+        phone.iter().any(|f| f.rule == Rule::Spill && f.node == 4 && f.message.contains("bottom edge") && f.fix.contains("minimum size of at least")),
+        "{phone:?}"
+    );
+    assert!(!has(&phone, Rule::Spill, 5), "the icon goes with its button");
+    assert!(!has(&run("pc-1920x1080", &items), Rule::Spill, 4));
+    // In a tall enough header it only pokes out at the top: moving it in fixes that.
+    let tall = at(3, "Header", 460.0, 240.0, 1000.0, 200.0, 2);
+    let mut low = at(4, "CloseButton", 1405.0, 242.0, 40.0, 40.0, 3);
+    low.min = (Some(MIN_TAP), Some(MIN_TAP));
+    let items = [root(), at(2, "Shop", 460.0, 240.0, 1000.0, 600.0, 1), tall, low];
+    let phone = run("phone-667x375", &items);
+    assert!(
+        phone.iter().any(|f| f.rule == Rule::Spill
+            && f.node == 4
+            && f.message.contains("top edge")
+            && f.fix.starts_with("Move it")
+            && f.fix.contains("down")),
+        "{phone:?}"
+    );
 }
