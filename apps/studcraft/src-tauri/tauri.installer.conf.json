@@ -11,7 +11,6 @@
       "../../../studcraft.toml": "studcraft.toml",
       "../../../skills/": "skills/",
       "../../../rules/": "rules/",
-      "../examples/shop.studcraft": "examples/shop.studcraft",
       "../../../LICENSE-MIT": "licenses/LICENSE-MIT",
       "../../../LICENSE-APACHE": "licenses/LICENSE-APACHE",
       "../../../NOTICE": "licenses/NOTICE",

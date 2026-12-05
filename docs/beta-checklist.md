@@ -11,8 +11,9 @@ in `target/release/bundle/nsis/StudCraft Beta_<version>_x64-setup.exe`.
 - [ ] `npm run installer` made the setup file. Its first step (`npm run licenses`) wrote
       `apps/studcraft/licenses/THIRD-PARTY-LICENSES.txt` and ended with "Wrote …"; it stops with
       "No licence text for: …" when a new dependency has none: find its licence before shipping.
-- [ ] Installed on a PC (or a test folder) and opened from the Start menu: the Home page shows the
-      shop example; opening it shows the device tabs (Roblox mode is on); the Connections page
+- [ ] Installed on a PC (or a test folder) and opened from the Start menu: Home offers no example
+      or template (a fresh install starts empty); a new file with a frame shows the device tabs
+      (Roblox mode is on); the Connections page
       lists the example skill and rule; Test it says "Works".
 - [ ] Send to Studio saves a file; the Studio plugin installs and imports it in Roblox Studio.
 - [ ] Uninstalled again: the app, its Start menu entry and its entry in Installed apps are gone;
@@ -33,8 +34,8 @@ menus and HUDs. It runs on Windows 11 (Windows 10 should work too, but hasn't be
 4. Open **StudCraft Beta** from the Start menu.
 
 **Try these**
-1. On Home, open the **Shop (example)**.
-2. Click the shop, then the **PC**, **Phone** and **Console** tabs above the canvas: StudCraft
+1. On Home, click **New file** and draw a frame (a screen) with a few buttons and some text in it.
+2. Click the frame, then the **PC**, **Phone** and **Console** tabs above the canvas: StudCraft
    shows how the screen fits each device and marks what's too small. The Design panel's
    **Roblox** section lists each problem; click one to select that layer.
 3. Change things: move, resize, recolour, type text, use the toolbar and the right-click menu.

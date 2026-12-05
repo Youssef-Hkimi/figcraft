@@ -202,13 +202,14 @@ struct Example {
     path: String,
 }
 
-/// Example files: the ones the setup put in the `examples` folder beside the installed app, else
-/// (a developer's build) FigCraft's heaviest example and the shop from the checkout. Their names
-/// never say FigCraft: people see StudCraft only.
+/// Starter files offered under New file. None in an installed (release) build: a fresh install
+/// starts with an empty canvas and no ready-made GUI (owner, 2026-12-05). A developer's build
+/// offers FigCraft's heaviest example and the shop from the checkout (the measure tool uses them);
+/// their names never say FigCraft: people see StudCraft only.
 #[tauri::command]
 fn examples() -> Vec<Example> {
-    if let Some(shipped) = shipped_examples() {
-        return shipped;
+    if !cfg!(debug_assertions) {
+        return Vec::new();
     }
     let app = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
     let files =
@@ -220,27 +221,6 @@ fn examples() -> Vec<Example> {
             Some(Example { name: name.to_owned(), path: path.to_string_lossy().trim_start_matches(r"\\?\").to_owned() })
         })
         .collect()
-}
-
-/// The StudCraft files in the `examples` folder beside the app, named after the file ("shop" is
-/// "Shop (example)"); `None` without that folder or without design files in it (a developer's
-/// build has Cargo's own, empty `examples` folder there).
-fn shipped_examples() -> Option<Vec<Example>> {
-    let dir = std::env::current_exe().ok()?.parent()?.join("examples");
-    let mut found: Vec<Example> = std::fs::read_dir(dir)
-        .ok()?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().and_then(|x| x.to_str()).is_some_and(format::is_design_file))
-        .filter_map(|p| {
-            let stem = p.file_stem()?.to_string_lossy().replace(['-', '_'], " ");
-            let mut letters = stem.chars();
-            let name = letters.next().map(|c| c.to_uppercase().chain(letters).collect::<String>())?;
-            Some(Example { name: format!("{name} (example)"), path: p.to_string_lossy().into_owned() })
-        })
-        .collect();
-    found.sort_by(|a, b| a.name.cmp(&b.name));
-    // An empty folder is Cargo's `target/<profile>/examples`, not a shipped one.
-    (!found.is_empty()).then_some(found)
 }
 
 #[tauri::command(async)]
