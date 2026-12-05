@@ -373,13 +373,18 @@ export interface AgentsStatus {
   command: string[]
 }
 
-/** Claude Code or Codex, and whether StudCraft is set up in it. */
+/** An agent app (Claude, Claude Code, Codex, Cursor), and whether StudCraft is set up in it. */
 export interface AgentApp {
-  id: "claude" | "codex" | "cursor"
+  id: "claude-desktop" | "claude" | "codex" | "cursor"
   name: string
   installed: boolean
   setUp: boolean
+  /** How to set it up by hand: a command, or what to add to which file. */
   command: string
+  /** What to do after setting up (restart, new session). */
+  after: string
+  /** The settings file StudCraft changes and backs up first. */
+  config: string | null
 }
 
 /** A skill or rule (Markdown in `skills/` and `rules/`). */
@@ -657,6 +662,8 @@ export interface Engine {
   agentRemove(id: AgentApp["id"]): Promise<AgentApp>
   /** An agent's whole way in, tested; what it found. */
   agentsTest(): Promise<string>
+  /** A real test of one agent app: what it will run reaches this window. */
+  agentTest(id: AgentApp["id"]): Promise<string>
   openFolder(which: "agents" | "skills"): Promise<void>
   skills(): Promise<{ root: string | null; items: SkillItem[]; warnings: string[] }>
   reloadSkills(): Promise<{ loaded: number; warnings: string[] }>
@@ -916,6 +923,7 @@ export function connect(): Engine {
     agentSetup: (id) => invoke<AgentApp>("agent_setup", { id }),
     agentRemove: (id) => invoke<AgentApp>("agent_remove", { id }),
     agentsTest: () => invoke<string>("agents_test"),
+    agentTest: (id) => invoke<string>("agent_test", { id }),
     openFolder: (which) => invoke("open_folder", { which }),
     skills: () => invoke("run", { id: "studcraft.skills.list", params: { include_disabled: true } }),
     skillSetEnabled: (name, kind, enabled) => invoke("skill_set_enabled", { name, kind, enabled }),

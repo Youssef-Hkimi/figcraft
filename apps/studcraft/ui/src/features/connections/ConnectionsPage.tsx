@@ -34,7 +34,8 @@ async function attempt<T>(f: () => Promise<T> | undefined, ok?: (v: T) => void):
 }
 
 const ABOUT: Record<string, string> = {
-  claude: "Anthropic's coding agent, in a terminal or the Claude app",
+  "claude-desktop": "The Claude app for Windows: chat with Claude and let it design here",
+  claude: "Anthropic's coding agent, in a terminal or the Claude app's Code tab",
   codex: "OpenAI's coding agent",
   cursor: "The AI code editor",
 }
@@ -158,11 +159,20 @@ function StatusCard() {
 
 type State = { label: string; tone: "pass" | "idle" | "warn" | "fail" }
 
+/** How each app names itself when it connects (the "Last agent"). */
+const NAMES: Record<AgentApp["id"], string[]> = {
+  "claude-desktop": ["claude-ai", "claude desktop"],
+  claude: ["claude-code", "claude code"],
+  codex: ["codex"],
+  cursor: ["cursor"],
+}
+
 function stateOf(app: AgentApp, s: AgentsStatus | null, error: string | null): State {
   if (error) return { label: "Error", tone: "fail" }
   if (!app.installed && !app.setUp) return { label: "Not installed", tone: "idle" }
-  if (!app.setUp) return { label: "Not connected", tone: "warn" }
-  const here = !!s && s.connected > 0 && !!s.agent && s.agent.toLowerCase().includes(app.id === "codex" ? "codex" : app.id)
+  if (!app.setUp) return { label: "Not set up", tone: "warn" }
+  const agent = s?.agent?.toLowerCase() ?? ""
+  const here = !!s && s.connected > 0 && NAMES[app.id].some((n) => agent.includes(n))
   return here ? { label: "Connected", tone: "pass" } : { label: "Set up", tone: "pass" }
 }
 
@@ -186,15 +196,17 @@ function StateBadge({ state }: { state: State }) {
 function AppCard({ app, status, onChange }: { app: AgentApp; status: AgentsStatus | null; onChange: (a: AgentApp) => void }) {
   const [busy, setBusy] = useState<"setup" | "remove" | "test" | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tested, setTested] = useState<string | null>(null)
+  const [said, setSaid] = useState<string | null>(null)
   const state = stateOf(app, status, error)
 
   async function run(kind: "setup" | "remove", f: () => Promise<AgentApp>, said: string) {
     setBusy(kind)
     setError(null)
     try {
-      onChange(await f())
+      const next = await f()
+      onChange(next)
       toast.success(said)
+      setSaid(kind === "setup" ? `Set up. Next: ${next.after}` : null)
     } catch (e) {
       setError(String(e))
     } finally {
@@ -206,7 +218,7 @@ function AppCard({ app, status, onChange }: { app: AgentApp; status: AgentsStatu
     setBusy("test")
     setError(null)
     try {
-      setTested(await engine()!.agentsTest())
+      setSaid(await engine()!.agentTest(app.id))
     } catch (e) {
       setError(String(e))
     } finally {
@@ -229,14 +241,19 @@ function AppCard({ app, status, onChange }: { app: AgentApp; status: AgentsStatu
           <TriangleAlert className="mt-0.5 size-(--icon) shrink-0" />
           <span className="min-w-0 break-words">{error}</span>
         </p>
-      ) : tested ? (
+      ) : said ? (
         <p className="flex gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm">
           <Check className="mt-0.5 size-(--icon) shrink-0 text-success" />
-          {tested}
+          {said}
         </p>
       ) : !app.installed && !app.setUp ? (
-        <p className="text-sm text-muted-foreground">Install {app.name} on this computer, then Set up appears here. Or set it up by hand below.</p>
+        <p className="text-sm text-muted-foreground">{app.name} isn't on this computer. Install it, then press Set up, or set it up by hand below.</p>
       ) : null}
+      {app.installed && app.config && (
+        <p className="text-xs break-all text-muted-foreground">
+          Settings: {app.config}. StudCraft copies this file before it changes it.
+        </p>
+      )}
       <div className="mt-auto flex flex-wrap items-center gap-2">
         {app.setUp ? (
           <Button variant="outline" disabled={busy !== null} onClick={() => void run("remove", () => engine()!.agentRemove(app.id), `StudCraft removed from ${app.name}`)}>
@@ -244,7 +261,7 @@ function AppCard({ app, status, onChange }: { app: AgentApp; status: AgentsStatu
             Remove
           </Button>
         ) : (
-          <Button disabled={!app.installed || busy !== null} onClick={() => void run("setup", () => engine()!.agentSetup(app.id), `StudCraft is set up in ${app.name}: start a new chat there`)}>
+          <Button disabled={!app.installed || busy !== null} onClick={() => void run("setup", () => engine()!.agentSetup(app.id), `StudCraft is set up in ${app.name}`)}>
             {busy === "setup" && <Loader2 className="animate-spin" />}
             Set up
           </Button>
@@ -255,7 +272,7 @@ function AppCard({ app, status, onChange }: { app: AgentApp; status: AgentsStatu
         </Button>
       </div>
       <Expander label="Manual setup">
-        <Code text={app.command} said={app.id === "cursor" ? "Settings copied" : "Command copied: run it in a terminal"} />
+        <Code text={app.command} said={app.id === "cursor" || app.id === "claude-desktop" ? "Settings copied" : "Command copied: run it in a terminal"} />
       </Expander>
     </article>
   )
@@ -286,7 +303,7 @@ function Agents() {
   }, [])
   const replace = (a: AgentApp) => setApps((list) => list?.map((x) => (x.id === a.id ? a : x)) ?? null)
   return (
-    <Section title="Your agents" text="Set up adds StudCraft to the agent with one click. Start a new chat in the agent afterwards.">
+    <Section title="Your agents" text="Set up adds StudCraft to the agent's settings with one click (a copy of them is kept first). Test checks that the agent reaches StudCraft.">
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {apps === null
           ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-56 rounded-3xl" />)
@@ -381,7 +398,7 @@ export function ConnectionsPage() {
     <PageMotion className="mx-auto w-full max-w-5xl space-y-10 px-8 pt-8 pb-16">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Connections</h1>
-        <p className="text-sm text-muted-foreground">Let AI agents like Claude Code, Codex and Cursor design in StudCraft. They work in this window and you see every change.</p>
+        <p className="text-sm text-muted-foreground">Let AI agents like Claude, Claude Code, Codex and Cursor design in StudCraft. They work in this window and you see every change.</p>
       </header>
       <StatusCard />
       <Agents />

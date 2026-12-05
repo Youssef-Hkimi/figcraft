@@ -172,7 +172,7 @@ function ConnectAgent() {
       if (!status.on) await engine.agentsSet(true)
       const done = await engine.agentSetup(app.id)
       setApps((list) => list?.map((a) => (a.id === done.id ? done : a)) ?? null)
-      toast.success(`StudCraft is set up in ${app.name}: start a new chat there`)
+      toast.success(`StudCraft is set up in ${app.name}`, { description: `Next: ${done.after}`, duration: 10000 })
     } catch (e) {
       toast.error(`${app.name} wasn't set up`, { description: String(e) })
     } finally {
@@ -180,15 +180,19 @@ function ConnectAgent() {
     }
   }
 
+  /** A real test of each app that is set up: what it will run reaches this window. */
   async function test() {
+    const engine = getState().engine
+    if (!engine || !apps) return
     setBusy("test")
-    try {
-      toast(await getState().engine!.agentsTest())
-    } catch (e) {
-      toast.error("The test didn't pass", { description: String(e) })
-    } finally {
-      setBusy(null)
+    for (const a of apps.filter((x) => x.setUp)) {
+      try {
+        toast.success(a.name, { description: await engine.agentTest(a.id), duration: 10000 })
+      } catch (e) {
+        toast.error(`${a.name}: the test didn't pass`, { description: String(e), duration: 15000 })
+      }
     }
+    setBusy(null)
   }
 
   return (
@@ -209,7 +213,7 @@ function ConnectAgent() {
               <BrandLogo id={a.id} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{a.name}</p>
-                <p className="text-sm text-muted-foreground">{a.setUp ? "Set up: ready to use StudCraft" : a.installed ? "Installed, not set up yet" : "Not installed on this computer"}</p>
+                <p className="text-sm text-muted-foreground">{a.setUp ? "Set up: ready to use StudCraft" : a.installed ? "Installed, not set up yet" : "Not on this computer"}</p>
               </div>
               {a.setUp ? (
                 <Badge variant="secondary" className="gap-1">

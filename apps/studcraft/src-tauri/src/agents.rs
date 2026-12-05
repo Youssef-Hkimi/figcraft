@@ -28,6 +28,9 @@ use studcraft_bridge::Bridge;
 
 use crate::control::{self, Channel};
 
+/// The name StudCraft's own connection test gives itself (not shown as an agent).
+pub const TEST_AGENT: &str = "StudCraft connection test";
+
 /// The app's name in craft-control's messages.
 const APP_NAME: &str = "StudCraft";
 /// The first port tried (the next free one when it is taken).
@@ -242,6 +245,10 @@ impl Agents {
     /// An agent sent `method`: note when, and the command an `engine.execute` ran and the agent
     /// that sent it.
     pub fn heard(&self, method: &str, params: &Value) {
+        // StudCraft's own connection test isn't an agent's activity.
+        if params.get("agent").and_then(Value::as_str) == Some(TEST_AGENT) {
+            return;
+        }
         let mut s = self.lock();
         s.last_seen = Some(now());
         if method == "engine.execute" {
