@@ -47,8 +47,18 @@ pub fn control_app() -> auth::App {
     auth::App { name: APP_NAME, data_dir, env, utc, default_port: DEFAULT_PORT }
 }
 
+#[cfg(not(target_os = "macos"))]
 fn data_dir() -> Option<PathBuf> {
     std::env::var_os("APPDATA").filter(|d| !d.is_empty()).map(|d| PathBuf::from(d).join(SETTINGS_FOLDER))
+}
+
+/// macOS only: `~/Library/Application Support/app.studcraft.beta` (the same as Tauri's folder
+/// for the app's identifier on a Mac).
+#[cfg(target_os = "macos")]
+fn data_dir() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .filter(|d| !d.is_empty())
+        .map(|d| PathBuf::from(d).join("Library").join("Application Support").join(SETTINGS_FOLDER))
 }
 
 fn env(name: &str) -> Option<OsString> {
