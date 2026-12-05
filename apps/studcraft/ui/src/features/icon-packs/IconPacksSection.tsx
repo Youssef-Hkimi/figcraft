@@ -1,5 +1,7 @@
-// Settings → Icon packs: every imported pack with a preview grid and its count, on or off for the
-// open project, renamed or deleted; a search across all icons (click one to put it on the canvas).
+// Settings → Icon packs: where the open project's icons come from (my packs, built-in or both);
+// StudCraft's built-in library and every imported pack with a preview grid and its count, on or off
+// for the open project; imported packs can be renamed or deleted; a search across all icons (click
+// one to put it on the canvas).
 
 import { useCallback, useEffect, useState } from "react"
 import { MoreHorizontal, Pencil, Plus, Search, Shapes, Trash2, X, TriangleAlert } from "@/components/icons"
@@ -29,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ImportDialog } from "./ImportDialog"
+import { IconSourcePicker } from "./IconSource"
 
 type Loaded = { state: "loading" } | { state: "failed"; error: string } | { state: "ready"; packs: IconPackCard[] }
 
@@ -77,13 +80,18 @@ export function IconPacksSection() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="text-xl font-semibold tracking-tight">Icon packs</h2>
-          <p className="text-sm text-muted-foreground">Your own icons for your games. Your agent uses the packs that are on instead of emoji.</p>
+          <p className="text-sm text-muted-foreground">Real icons for your games: your own packs and StudCraft's built-in icons. Your agent uses the ones that are on, never emoji.</p>
         </div>
         <Button onClick={() => setImporting(true)}>
           <Plus data-icon="inline-start" />
           Import pack
         </Button>
       </header>
+
+      <section className="flex flex-col gap-3" aria-label="Icons for this project">
+        <h3 className="text-base font-semibold">Icons for this project</h3>
+        <IconSourcePicker onChanged={project.read} />
+      </section>
 
       {loaded.state === "ready" && loaded.packs.length > 0 && (
         <div className="relative">
@@ -113,22 +121,6 @@ export function IconPacksSection() {
             </Button>
           </AlertAction>
         </Alert>
-      ) : loaded.packs.length === 0 ? (
-        <Empty className="rounded-2xl border border-dashed py-14">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Shapes />
-            </EmptyMedia>
-            <EmptyTitle>No icon packs yet</EmptyTitle>
-            <EmptyDescription>Import a folder, a zip or a few SVG and PNG files. Your agent will use them in your designs.</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button onClick={() => setImporting(true)}>
-              <Plus data-icon="inline-start" />
-              Import pack
-            </Button>
-          </EmptyContent>
-        </Empty>
       ) : query.trim() ? (
         <SearchResults query={query.trim()} />
       ) : (
@@ -136,11 +128,32 @@ export function IconPacksSection() {
           {loaded.packs.map((p) => (
             <PackCard key={p.id} pack={p} on={project.on ? (project.on[p.id] ?? true) : null} onToggle={(v) => void toggle(p.id, v)} onChanged={refresh} />
           ))}
+          {!loaded.packs.some((p) => !p.builtIn) && <NoPacks onImport={() => setImporting(true)} />}
         </div>
       )}
 
       <ImportDialog open={importing} onOpenChange={setImporting} onImported={refresh} />
     </div>
+  )
+}
+
+function NoPacks({ onImport }: { onImport: () => void }) {
+  return (
+    <Empty className="rounded-2xl border border-dashed py-14">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Shapes />
+        </EmptyMedia>
+        <EmptyTitle>No icon packs of your own yet</EmptyTitle>
+        <EmptyDescription>Import a folder, a zip or a few SVG and PNG files so your GUIs match your game. Your agent will use them in your designs.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button onClick={onImport}>
+          <Plus data-icon="inline-start" />
+          Import pack
+        </Button>
+      </EmptyContent>
+    </Empty>
   )
 }
 
@@ -154,14 +167,14 @@ function IconTile({ icon, onPick }: { icon: IconRef; onPick?: () => void }) {
             type="button"
             onClick={onPick}
             disabled={!onPick}
-            aria-label={icon.name}
+            aria-label={icon.title}
             className="grid aspect-square place-items-center rounded-xl border bg-muted p-2.5 transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-default disabled:hover:border-border dark:bg-foreground/90"
           />
         }
       >
         {broken ? <Shapes className="size-5 text-muted-foreground" /> : <img src={icon.url} alt="" className="size-full object-contain" onError={() => setBroken(true)} />}
       </TooltipTrigger>
-      <TooltipContent>{icon.name}</TooltipContent>
+      <TooltipContent>{icon.title}</TooltipContent>
     </Tooltip>
   )
 }
@@ -220,35 +233,43 @@ function PackCard({ pack, on, onToggle, onChanged }: { pack: IconPackCard; on: b
           <Badge variant="secondary">
             {pack.count} {pack.count === 1 ? "icon" : "icons"}
           </Badge>
+          {pack.builtIn && <Badge variant="outline">Built-in</Badge>}
         </div>
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           {on === null ? "Open a file to choose" : "On for this project"}
           <Switch checked={on ?? false} disabled={on === null} onCheckedChange={onToggle} aria-label={`${pack.name} on for this project`} />
         </label>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`More for ${pack.name}`} />}>
-            <MoreHorizontal />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => setRenaming(true)}>
-                <Pencil />
-                Rename
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
-                <Trash2 />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {!pack.builtIn && (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`More for ${pack.name}`} />}>
+              <MoreHorizontal />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => setRenaming(true)}>
+                  <Pencil />
+                  Rename
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
+                  <Trash2 />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
+      {pack.builtIn && (
+        <p className="text-sm text-muted-foreground">
+          Ships with StudCraft and works offline: {pack.parts.map((p) => `${p.name} (${p.count})`).join(", ")}.
+        </p>
+      )}
       <div className="grid grid-cols-8 gap-2 sm:grid-cols-10 lg:grid-cols-12">
         {pack.preview.map((i) => (
-          <IconTile key={i.name} icon={i} />
+          <IconTile key={`${i.pack}/${i.name}`} icon={i} />
         ))}
       </div>
       {pack.count > pack.preview.length && <p className="text-sm text-muted-foreground">And {pack.count - pack.preview.length} more: search to find them.</p>}
@@ -296,7 +317,7 @@ function SearchResults({ query }: { query: string }) {
     try {
       await getState().engine?.run("studcraft.icons.place", { pack: icon.pack, name: icon.name })
       loop.kick()
-      toast.success(`Placed ${icon.name} on the canvas`, { action: { label: "Show", onClick: () => go("/canvas") } })
+      toast.success(`Placed ${icon.title} on the canvas`, { action: { label: "Show", onClick: () => go("/canvas") } })
     } catch (e) {
       toast.error("The icon wasn't placed", { description: String(e) })
     } finally {

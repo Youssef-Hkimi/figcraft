@@ -109,7 +109,9 @@ pub fn create(root: &Path, name: &str) -> Result<Pack, String> {
     let base: String = name.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
     let base = base.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-");
     let base = if base.is_empty() { "pack".to_owned() } else { base.chars().take(40).collect() };
-    let id = std::iter::once(base.clone()).chain((2..).map(|n| format!("{base}-{n}"))).find(|id| !root.join(id).exists()).unwrap_or(base);
+    // The built-in library's id is never a person's pack.
+    let free = |id: &String| !root.join(id).exists() && id != crate::icon_library::ID;
+    let id = std::iter::once(base.clone()).chain((2..).map(|n| format!("{base}-{n}"))).find(free).unwrap_or(base);
     let dir = root.join(&id);
     std::fs::create_dir_all(&dir).map_err(|e| format!("can't make {}: {e}", dir.display()))?;
     write_meta(&dir, &name)?;
@@ -126,6 +128,10 @@ fn write_meta(dir: &Path, name: &str) -> Result<(), String> {
 pub fn add(root: &Path, id: &str, file_name: &str, bytes: &[u8]) -> Result<bool, String> {
     let given = Path::new(file_name);
     let (Some(kind), Some(stem)) = (Kind::of(given), given.file_stem().and_then(|s| s.to_str())) else { return Ok(false) };
+    // Mac junk beside the real files (`._coin.png` holds no picture).
+    if stem.starts_with("._") || stem.starts_with('.') {
+        return Ok(false);
+    }
     if bytes.len() as u64 > MAX_ICON_BYTES || !valid_id(id) {
         return Ok(false);
     }
@@ -242,4 +248,74 @@ pub fn store_off(stored: Option<&str>, id: &str, on: bool) -> Option<String> {
     }
     list.sort();
     (!list.is_empty()).then(|| list.join(","))
+}
+
+/// The key in the document's `studcraft` map: where this project's icons come from ([`Source`]).
+/// Missing: nobody chose yet (agents then ask the person, see [`ASK`]).
+pub const SOURCE_KEY: &str = "iconSource";
+
+/// What agents ask the person the first time they build a GUI in a project without a choice.
+pub const ASK: &str = "Do you have your own icon pack for this game? Uploading it is recommended so the GUI matches your game. Otherwise I'll use StudCraft's built-in icons.";
+
+/// Where a project's icons come from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    /// The person's own icon packs only.
+    Mine,
+    /// StudCraft's built-in library only.
+    Builtin,
+    /// The person's packs first, the built-in library when nothing fits.
+    Both,
+}
+
+impl Source {
+    pub fn parse(text: &str) -> Option<Self> {
+        match text.trim() {
+            "mine" => Some(Self::Mine),
+            "builtin" => Some(Self::Builtin),
+            "both" => Some(Self::Both),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Mine => "mine",
+            Self::Builtin => "builtin",
+            Self::Both => "both",
+        }
+    }
+
+    pub fn uses_mine(self) -> bool {
+        matches!(self, Self::Mine | Self::Both)
+    }
+
+    pub fn uses_builtin(self) -> bool {
+        matches!(self, Self::Builtin | Self::Both)
+    }
+
+    /// The source chosen in a project's stored text (`None`: not chosen yet).
+    pub fn stored(stored: Option<&str>) -> Option<Self> {
+        stored.and_then(Self::parse)
+    }
+
+    /// The source in use: the chosen one, or both until someone chooses.
+    pub fn in_use(stored: Option<&str>) -> Self {
+        Self::stored(stored).unwrap_or(Self::Both)
+    }
+
+    /// After turning the built-in library on or off (the person's packs stay as they were).
+    pub fn with_builtin(self, on: bool) -> Self {
+        match (on, self.uses_mine()) {
+            (true, true) => Self::Both,
+            (true, false) => Self::Builtin,
+            (false, _) => Self::Mine,
+        }
+    }
+
+    /// After turning one of the person's packs on: they are used again.
+    pub fn with_mine(self) -> Self {
+        if self.uses_builtin() { Self::Both } else { Self::Mine }
+    }
 }

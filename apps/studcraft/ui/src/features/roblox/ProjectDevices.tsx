@@ -1,6 +1,7 @@
 // Project devices: which Roblox devices this file designs for (PC, Phone, Console), kept in the
 // file (`studcraft.project.devices`). A device turned off loses its tab and its checks, and agents
-// are told to design only for the devices that are on. At least one stays on.
+// are told to design only for the devices that are on. At least one stays on. The same dialog
+// holds the project's icon choice (`IconSourcePicker`, from the icon-packs feature).
 
 import { useCallback, useEffect, useState } from "react"
 import { Gamepad2, Monitor, Settings2, Smartphone } from "@/components/icons"
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
+import { IconSourcePicker } from "@/features/icon-packs/IconSource"
 import {
   Tooltip,
   TooltipContent,
@@ -72,13 +74,17 @@ export function ProjectDevicesDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Devices for {name}</DialogTitle>
+          <DialogTitle>Settings for {name}</DialogTitle>
           <DialogDescription>
-            Design and check only for the devices your game supports. Your agent
-            is told which ones are on.
+            The devices your game supports and where its icons come from. Your
+            agent follows both.
           </DialogDescription>
         </DialogHeader>
         <DeviceSwitches onFail={close} />
+        <section className="flex flex-col gap-2" aria-label="Icons">
+          <h3 className="text-sm font-medium">Icons</h3>
+          <IconSourcePicker stacked />
+        </section>
         <p className="text-sm text-muted-foreground">
           Saved in the file: undo works, and the choice travels with it.
         </p>
@@ -167,7 +173,7 @@ export function ProjectDevicesButton() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Devices for this project"
+              aria-label="Settings for this project"
               className="rounded-xl"
               onClick={() => setOpen(true)}
             />
@@ -175,7 +181,7 @@ export function ProjectDevicesButton() {
         >
           <Settings2 />
         </TooltipTrigger>
-        <TooltipContent side="bottom">Devices for this project</TooltipContent>
+        <TooltipContent side="bottom">Devices and icons for this project</TooltipContent>
       </Tooltip>
       <ProjectDevicesDialog open={open} onOpenChange={setOpen} />
     </>

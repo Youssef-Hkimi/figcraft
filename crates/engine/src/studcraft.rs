@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use crate::cmd::CommandSpec;
 use crate::{Result, Session};
 use studcraft_core::commands as core;
+use studcraft_core::icon_library;
 use studcraft_core::icons;
 use studcraft_core::project;
 use studcraft_core::roblox::{Device, Rect as ScreenRect};
@@ -17,10 +18,12 @@ const PROJECT_DEVICES_PARAMS: &str = "{devices?: [pc|phone|console] (at least on
 
 const PROJECT_GAME_TYPE_PARAMS: &str = "{gameType? (a few words: simulator, obby, tycoon…; empty clears it)}  the kind of game this file is for, kept in it; agents match the style to it → {gameType: string|null}";
 
-const ICONS_LIST_PARAMS: &str = "{query? (words in the icon's name), pack? (a pack id), limit? (default 200)}  the icons of the person's icon packs this project uses (names only; studcraft.icons.get gives a file). Use real icons from here instead of emoji → {packs: [{id, name, count}], icons: [{pack, name}], more}";
-const ICONS_GET_PARAMS: &str = "{pack, name}  one icon's file → {pack, name, kind: svg|png, svg? (the SVG text), data (base64)}";
-const ICONS_PLACE_PARAMS: &str = "{pack, name, x?, y?, parent? (a frame), width?, height?}  put an icon on the page (SVG: an editable frame; PNG: an image layer) → what file.import returns";
-const PROJECT_ICON_PACKS_PARAMS: &str = "{pack?, on?}  the icon packs this file uses (kept in it; a pack is on unless turned off). With pack and on: turn it on or off → {packs: [{id, name, count, on}]}";
+const ICONS_SEARCH_PARAMS: &str = "{query (words: coin, settings, close…), limit? (default 10, at most 50)}  find icons in the source this project uses (the person's packs first, then StudCraft's built-in library); search before building and place what fits with studcraft.icons.place {id} → {icons: [{id, name}], more (how many others matched), source: mine|builtin|both, askUser? (ask the person this first)}";
+const ICONS_LIST_PARAMS: &str = "{query? (words in the icon's name), pack? (a pack id; builtin: the built-in library), limit? (default 200)}  the icons of the packs this project uses (names only; studcraft.icons.search is shorter, studcraft.icons.get gives a file). The built-in library is listed only with a query or pack builtin → {packs: [{id, name, count}], icons: [{id, pack, name}], more}";
+const ICONS_GET_PARAMS: &str = "{id? (from studcraft.icons.search), pack?, name? (instead of id)}  one icon's file → {id, pack, name, kind: svg|png, svg? (the SVG text), data (base64)}";
+const ICONS_PLACE_PARAMS: &str = "{id? (from studcraft.icons.search), pack?, name? (instead of id), x?, y?, parent? (a frame), width?, height?}  put an icon on the page (SVG: an editable frame; PNG: an image layer) → what file.import returns";
+const PROJECT_ICON_PACKS_PARAMS: &str = "{pack?, on?}  the icon packs this file uses (kept in it), the built-in library (id builtin) first. With pack and on: turn it on or off → {source, packs: [{id, name, count, on, builtIn}]}";
+const PROJECT_ICON_SOURCE_PARAMS: &str = "{source?: mine|builtin|both}  where this project's icons come from, kept in the file: the person's icon packs, StudCraft's built-in icons, or both (their packs first). Without source: the choice (chosen false: nobody chose yet, so ask the person `ask`) → {source, chosen, ask?}";
 
 const FRAME_PARAMS: &str = "{device: pc|phone|console, x?, y?, parent?, name? (default \"<Device> Screen\"), select? (default true)}  a frame the size of a Roblox device's screen (no position: beside the page's right-most layer) → {id, sizing}";
 
@@ -43,6 +46,8 @@ pub fn specs() -> Vec<CommandSpec> {
         crate::spec!("studcraft.project.devices", "Devices for this project", PROJECT_DEVICES_PARAMS, true, project_devices),
         crate::spec!("studcraft.project.gameType", "Game type for this project", PROJECT_GAME_TYPE_PARAMS, true, project_game_type),
         crate::spec!("studcraft.project.iconPacks", "Icon packs for this project", PROJECT_ICON_PACKS_PARAMS, true, project_icon_packs),
+        crate::spec!("studcraft.project.iconSource", "Icon source for this project", PROJECT_ICON_SOURCE_PARAMS, true, project_icon_source),
+        crate::spec!("studcraft.icons.search", "Search icons", ICONS_SEARCH_PARAMS, false, icons_search),
         crate::spec!("studcraft.icons.list", "List icons", ICONS_LIST_PARAMS, false, icons_list),
         crate::spec!("studcraft.icons.get", "Get an icon", ICONS_GET_PARAMS, false, icons_get),
         crate::spec!("studcraft.icons.place", "Place an icon", ICONS_PLACE_PARAMS, true, icons_place),
@@ -112,21 +117,40 @@ This project designs for: {names}. Design and check only for these devices (`stu
             ));
         }
     }
-    // The person's icon packs this file uses: real icons instead of emoji.
-    if let Some(root) = icons::root() {
-        let off = packs_off(s);
-        let packs: Vec<icons::Pack> = icons::packs(&root).into_iter().filter(|k| !off.contains(&k.id)).collect();
-        let count: usize = packs.iter().map(|k| k.icons.len()).sum();
-        if count > 0
-            && let Some(text) = out.get("text").and_then(Value::as_str)
+    // Where this file's icons come from: real icons instead of emoji.
+    if s.doc().is_ok()
+        && let Some(text) = out.get("text").and_then(Value::as_str)
+    {
+        let (source, _) = icon_source(s);
+        let mine: Vec<icons::Pack> = if source.uses_mine() { packs_on(s) } else { Vec::new() };
+        let mut from = Vec::new();
+        if !mine.is_empty() {
+            let names = mine.iter().map(|k| k.name.as_str()).collect::<Vec<_>>().join(", ");
+            from.push(format!("the person's icon packs ({names}, {} icons)", mine.iter().map(|k| k.icons.len()).sum::<usize>()));
+        }
+        if source.uses_builtin()
+            && let Some(lib) = icon_library::library()
         {
-            let names = packs.iter().map(|k| k.name.as_str()).collect::<Vec<_>>().join(", ");
-            out["text"] = json!(format!(
-                "{text}
-
-Icons: {count} icons in the person's icon packs ({names}). Use them instead of emoji: `studcraft.icons.list` finds them by name, `studcraft.icons.place` puts one on the page."
+            from.push(format!(
+                "StudCraft's built-in icons ({} icons: game items, coins and money, cursors, keyboard and mouse keys)",
+                lib.icons.len()
             ));
         }
+        let from = if from.is_empty() { "no icons yet (the person's packs are empty or off)".to_owned() } else { from.join(", then ") };
+        let mut text = format!(
+            "{text}
+
+Icons: this project uses {from}. Before building, search with `studcraft.icons.search {{query}}` (a few words: coin, settings, close) for every icon the GUI needs and place each with `studcraft.icons.place {{id, parent, width, height}}`. Never use emoji and never leave an empty icon box."
+        );
+        if let Some(ask) = ask_icon_choice(s) {
+            text = format!(
+                "FIRST, before you build anything: this project has no icon choice yet. Ask the person exactly: \"{ask}\" If they want their own pack, tell them to click Upload my icon pack in StudCraft (it is asking them too). Save their answer with `studcraft.project.iconSource {{source: mine|builtin|both}}`, or read it there once they clicked.
+
+{text}"
+            );
+            out["iconChoice"] = json!({ "chosen": false, "ask": ask });
+        }
+        out["text"] = json!(text);
     }
     Ok(out)
 }
@@ -179,92 +203,269 @@ fn project_devices(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({ "devices": on.iter().map(|d| json!({ "id": d.id, "name": d.name })).collect::<Vec<_>>() }))
 }
 
-/// The packs folder, or an error saying there is none (the app sets it at start).
-fn icon_root(cmd: &str) -> Result<std::path::PathBuf> {
-    icons::root().ok_or_else(|| crate::bad(cmd, "this app keeps no icon packs"))
-}
-
 /// The packs this file turned off.
 fn packs_off(s: &Session) -> Vec<String> {
     s.doc().map(|d| icons::off(d.studcraft.get(icons::OFF_KEY).map(String::as_str))).unwrap_or_default()
 }
 
+/// The person's packs that are on in this file (none when the app keeps no packs).
+fn packs_on(s: &Session) -> Vec<icons::Pack> {
+    let off = packs_off(s);
+    icons::root().map(|root| icons::packs(&root).into_iter().filter(|k| !off.contains(&k.id)).collect()).unwrap_or_default()
+}
+
+/// Where this file's icons come from, and whether someone chose it.
+fn icon_source(s: &Session) -> (icons::Source, bool) {
+    let stored = s.doc().ok().and_then(|d| d.studcraft.get(icons::SOURCE_KEY).cloned());
+    (icons::Source::in_use(stored.as_deref()), icons::Source::stored(stored.as_deref()).is_some())
+}
+
+fn set_icon_source(s: &mut Session, source: icons::Source) -> Result<()> {
+    if s.doc()?.studcraft.get(icons::SOURCE_KEY).map(String::as_str) != Some(source.as_str()) {
+        s.doc_mut()?.studcraft.insert(icons::SOURCE_KEY.into(), source.as_str().into());
+    }
+    Ok(())
+}
+
+/// Nobody chose where this file's icons come from: the interface asks the person too (a small
+/// dialog), and the question for the agent to ask.
+fn ask_icon_choice(s: &mut Session) -> Option<&'static str> {
+    if s.doc().is_err() || icon_source(s).1 {
+        return None;
+    }
+    s.request_ui("studcraft.iconChoice", json!({ "ask": icons::ASK }));
+    Some(icons::ASK)
+}
+
+/// Add the icon question to an agent's answer while nobody chose.
+fn with_icon_question(s: &mut Session, mut out: Value) -> Value {
+    if let Some(ask) = ask_icon_choice(s)
+        && let Value::Object(m) = &mut out
+    {
+        m.insert("askUser".into(), json!(format!("Before building, ask the person: \"{ask}\" Then save it with studcraft.project.iconSource.")));
+    }
+    out
+}
+
+fn project_icon_source(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "studcraft.project.iconSource";
+    if let Some(v) = p.get("source") {
+        let source = v.as_str().and_then(icons::Source::parse).ok_or_else(|| crate::bad(cmd, "source: mine, builtin or both"))?;
+        set_icon_source(s, source)?;
+    }
+    let (source, chosen) = icon_source(s);
+    let mut out = json!({ "source": source, "chosen": chosen });
+    if !chosen {
+        out["ask"] = json!(icons::ASK);
+    }
+    Ok(out)
+}
+
 fn project_icon_packs(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "studcraft.project.iconPacks";
-    let root = icon_root(cmd)?;
+    let root = icons::root();
     if let Some(id) = p.get("pack").and_then(Value::as_str) {
         let on = p.get("on").and_then(Value::as_bool).ok_or_else(|| crate::bad(cmd, "on: true or false"))?;
-        icons::pack(&root, id).ok_or_else(|| crate::bad(cmd, format!("there is no icon pack `{id}`")))?;
-        let stored = s.doc()?.studcraft.get(icons::OFF_KEY).cloned();
-        let next = icons::store_off(stored.as_deref(), id, on);
-        if next != stored {
-            let doc = s.doc_mut()?;
-            match next {
-                Some(text) => doc.studcraft.insert(icons::OFF_KEY.into(), text),
-                None => doc.studcraft.remove(icons::OFF_KEY),
-            };
+        let (source, _) = icon_source(s);
+        if id == icon_library::ID {
+            set_icon_source(s, source.with_builtin(on))?;
+        } else {
+            root.as_deref().and_then(|r| icons::pack(r, id)).ok_or_else(|| crate::bad(cmd, format!("there is no icon pack `{id}`")))?;
+            let stored = s.doc()?.studcraft.get(icons::OFF_KEY).cloned();
+            let next = icons::store_off(stored.as_deref(), id, on);
+            if next != stored {
+                let doc = s.doc_mut()?;
+                match next {
+                    Some(text) => doc.studcraft.insert(icons::OFF_KEY.into(), text),
+                    None => doc.studcraft.remove(icons::OFF_KEY),
+                };
+            }
+            // Turning one of the person's packs on uses their packs again.
+            if on && !source.uses_mine() {
+                set_icon_source(s, source.with_mine())?;
+            }
         }
     }
+    let (source, _) = icon_source(s);
     let off = packs_off(s);
-    let packs: Vec<Value> =
-        icons::packs(&root).iter().map(|k| json!({ "id": k.id, "name": k.name, "count": k.icons.len(), "on": !off.contains(&k.id) })).collect();
-    Ok(json!({ "packs": packs }))
+    let mut packs = Vec::new();
+    if let Some(lib) = icon_library::library() {
+        packs.push(
+            json!({ "id": icon_library::ID, "name": icon_library::NAME, "count": lib.icons.len(), "on": source.uses_builtin(), "builtIn": true }),
+        );
+    }
+    for k in root.as_deref().map(icons::packs).unwrap_or_default() {
+        packs.push(json!({ "id": k.id, "name": k.name, "count": k.icons.len(), "on": source.uses_mine() && !off.contains(&k.id), "builtIn": false }));
+    }
+    Ok(json!({ "source": source, "packs": packs }))
+}
+
+/// An icon's id as agents see it: `builtin:<pack>/<icon>` or `<pack id>:<icon name>`.
+fn icon_id(pack: &str, name: &str) -> String {
+    format!("{pack}:{name}")
+}
+
+fn icons_search(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "studcraft.icons.search";
+    let query = p
+        .get("query")
+        .and_then(Value::as_str)
+        .filter(|q| !q.trim().is_empty())
+        .ok_or_else(|| crate::bad(cmd, "query: a few words, such as coin or close"))?;
+    let limit = p.get("limit").and_then(Value::as_u64).map_or(10, |n| n.clamp(1, 50) as usize);
+    let (source, _) = icon_source(s);
+    let mut found = Vec::new();
+    let mut total = 0;
+    if source.uses_mine() {
+        let packs = packs_on(s);
+        let mine = icons::search(&packs, query, usize::MAX);
+        total += mine.len();
+        found.extend(mine.into_iter().take(limit).map(|(k, name)| json!({ "id": icon_id(&k.id, name), "name": name })));
+    }
+    if source.uses_builtin()
+        && let Some(lib) = icon_library::library()
+    {
+        let (hits, count) = lib.search(query, limit);
+        total += count;
+        found.extend(hits.into_iter().map(|e| json!({ "id": icon_id(icon_library::ID, &e.id), "name": e.name })));
+    }
+    found.truncate(limit);
+    let out = json!({ "icons": found, "more": total.saturating_sub(found.len()), "source": source });
+    Ok(with_icon_question(s, out))
 }
 
 fn icons_list(s: &mut Session, p: &Value) -> Result<Value> {
-    let cmd = "studcraft.icons.list";
-    let root = icon_root(cmd)?;
-    let off = packs_off(s);
+    let (source, _) = icon_source(s);
     let wanted = p.get("pack").and_then(Value::as_str);
-    let packs: Vec<icons::Pack> = icons::packs(&root).into_iter().filter(|k| !off.contains(&k.id) && wanted.is_none_or(|w| w == k.id)).collect();
+    let packs: Vec<icons::Pack> =
+        if source.uses_mine() { packs_on(s).into_iter().filter(|k| wanted.is_none_or(|w| w == k.id)).collect() } else { Vec::new() };
     let limit = p.get("limit").and_then(Value::as_u64).map_or(200, |n| n.clamp(1, 2000) as usize);
     let query = p.get("query").and_then(Value::as_str).unwrap_or("");
-    let found = icons::search(&packs, query, limit + 1);
-    let more = found.len() > limit;
-    let list: Vec<Value> = found.into_iter().take(limit).map(|(k, name)| json!({ "pack": k.id, "name": name })).collect();
-    let summary: Vec<Value> = packs.iter().map(|k| json!({ "id": k.id, "name": k.name, "count": k.icons.len() })).collect();
-    Ok(json!({ "packs": summary, "icons": list, "more": more }))
+    let mut list: Vec<Value> = icons::search(&packs, query, limit + 1)
+        .into_iter()
+        .map(|(k, name)| json!({ "id": icon_id(&k.id, name), "pack": k.id, "name": name }))
+        .collect();
+    let mut summary: Vec<Value> = packs.iter().map(|k| json!({ "id": k.id, "name": k.name, "count": k.icons.len() })).collect();
+    if source.uses_builtin()
+        && wanted.is_none_or(|w| w == icon_library::ID)
+        && let Some(lib) = icon_library::library()
+    {
+        summary.insert(0, json!({ "id": icon_library::ID, "name": icon_library::NAME, "count": lib.icons.len() }));
+        let hits: Vec<&icon_library::Entry> = if query.trim().is_empty() {
+            if wanted.is_some() { lib.icons.iter().take(limit + 1).collect() } else { Vec::new() }
+        } else {
+            lib.search(query, limit + 1).0
+        };
+        list.extend(hits.into_iter().map(|e| json!({ "id": icon_id(icon_library::ID, &e.id), "pack": icon_library::ID, "name": e.name })));
+    }
+    let more = list.len() > limit;
+    list.truncate(limit);
+    let out = json!({ "packs": summary, "icons": list, "more": more });
+    Ok(with_icon_question(s, out))
 }
 
-/// An icon of a pack this file uses: its bytes and kind.
-fn icon_bytes(s: &Session, cmd: &str, p: &Value) -> Result<(String, String, icons::Kind, Vec<u8>)> {
-    let root = icon_root(cmd)?;
-    let pack = p.get("pack").and_then(Value::as_str).ok_or_else(|| crate::bad(cmd, "pack: a pack id"))?;
-    let name = p.get("name").and_then(Value::as_str).ok_or_else(|| crate::bad(cmd, "name: an icon name"))?;
-    if packs_off(s).iter().any(|o| o == pack) {
-        return Err(crate::bad(cmd, format!("the icon pack `{pack}` is turned off for this project")));
-    }
-    let (path, kind) = icons::file(&root, pack, name).map_err(|e| crate::bad(cmd, e))?;
-    // STUDCRAFT: the icon library is the app's own folder (the path comes from `icons::file`, not
-    // from the command), so an agent confined to its folders may still use the person's icons.
+/// The icon `p` names (`id`, or `pack` and `name`), from a source this file uses: its pack, its
+/// name for a layer, its kind and bytes.
+fn icon_bytes(s: &Session, cmd: &str, p: &Value) -> Result<(String, String, String, icons::Kind, Vec<u8>)> {
+    let (pack, name) = match p.get("id").and_then(Value::as_str) {
+        Some(id) => {
+            id.split_once(':').map(|(a, b)| (a.to_owned(), b.to_owned())).ok_or_else(|| crate::bad(cmd, "id: an id from studcraft.icons.search"))?
+        }
+        None => (
+            p.get("pack").and_then(Value::as_str).ok_or_else(|| crate::bad(cmd, "id (from studcraft.icons.search), or pack and name"))?.to_owned(),
+            p.get("name").and_then(Value::as_str).ok_or_else(|| crate::bad(cmd, "name: an icon name"))?.to_owned(),
+        ),
+    };
+    let (source, _) = icon_source(s);
+    let (path, kind, label) = if pack == icon_library::ID {
+        if !source.uses_builtin() {
+            return Err(crate::bad(cmd, "this project doesn't use StudCraft's built-in icons (studcraft.project.iconSource)"));
+        }
+        let lib = icon_library::library().ok_or_else(|| crate::bad(cmd, "StudCraft's built-in icons aren't installed"))?;
+        let label = lib.get(&name).map(|e| e.name.clone()).ok_or_else(|| crate::bad(cmd, format!("there is no built-in icon `{name}`")))?;
+        let (path, kind) = lib.file(&name).ok_or_else(|| crate::bad(cmd, format!("there is no built-in icon `{name}`")))?;
+        (path, kind, label)
+    } else {
+        if !source.uses_mine() {
+            return Err(crate::bad(cmd, "this project uses only StudCraft's built-in icons (studcraft.project.iconSource)"));
+        }
+        if packs_off(s).contains(&pack) {
+            return Err(crate::bad(cmd, format!("the icon pack `{pack}` is turned off for this project")));
+        }
+        let root = icons::root().ok_or_else(|| crate::bad(cmd, "this app keeps no icon packs"))?;
+        let (path, kind) = icons::file(&root, &pack, &name).map_err(|e| crate::bad(cmd, e))?;
+        (path, kind, name.clone())
+    };
+    // STUDCRAFT: the icon library and packs are the app's own folders (the path comes from the
+    // catalog or `icons::file`, not from the command), so an agent confined to its folders may
+    // still use them.
     let bytes = crate::automation::file_access::app_owned(|| crate::automation::file_access::read_capped(&path, icons::MAX_ICON_BYTES))
         .map_err(|e| crate::bad(cmd, format!("can't read the icon: {e}")))?;
-    Ok((pack.to_owned(), name.to_owned(), kind, bytes))
+    Ok((pack, name, label, kind, bytes))
 }
 
 fn icons_get(s: &mut Session, p: &Value) -> Result<Value> {
     use base64::Engine as _;
-    let (pack, name, kind, bytes) = icon_bytes(s, "studcraft.icons.get", p)?;
-    let mut out = json!({ "pack": pack, "name": name, "kind": kind, "data": base64::engine::general_purpose::STANDARD.encode(&bytes) });
+    let (pack, name, _, kind, bytes) = icon_bytes(s, "studcraft.icons.get", p)?;
+    let mut out = json!({ "id": icon_id(&pack, &name), "pack": pack, "name": name, "kind": kind, "data": base64::engine::general_purpose::STANDARD.encode(&bytes) });
     if kind == icons::Kind::Svg {
         out["svg"] = json!(String::from_utf8_lossy(&bytes));
     }
     Ok(out)
 }
 
+/// Put an icon on the page or inside `parent`, at `x`/`y` (relative to the parent) and the size
+/// asked for: a PNG as an image layer, an SVG as an editable frame scaled to fit `width`/`height`.
 fn icons_place(s: &mut Session, p: &Value) -> Result<Value> {
     use base64::Engine as _;
     let cmd = "studcraft.icons.place";
-    let (_, name, kind, bytes) = icon_bytes(s, cmd, p)?;
-    let ext = if kind == icons::Kind::Svg { "svg" } else { "png" };
-    let mut q = json!({ "data": base64::engine::general_purpose::STANDARD.encode(&bytes), "name": format!("{name}.{ext}") });
-    for key in ["x", "y", "parent", "width", "height"] {
-        if let Some(v) = p.get(key) {
-            q[key] = v.clone();
+    let (_, _, label, kind, bytes) = icon_bytes(s, cmd, p)?;
+    let num = |k: &str| p.get(k).and_then(Value::as_f64);
+    let out = match kind {
+        icons::Kind::Png => {
+            let mut q = json!({ "data": base64::engine::general_purpose::STANDARD.encode(&bytes), "name": label });
+            for key in ["x", "y", "parent", "width", "height"] {
+                if let Some(v) = p.get(key) {
+                    q[key] = v.clone();
+                }
+            }
+            crate::cmd::create::place_image(s, &q)?
         }
-    }
-    let import = crate::find_command("file.import").ok_or_else(|| crate::bad(cmd, "this engine can't import files"))?;
-    (import.run)(s, &q)
+        icons::Kind::Svg => {
+            let page = s.page()?;
+            let parent = match p.get("parent").and_then(Value::as_u64) {
+                Some(id) => {
+                    let id = figcraft_doc::NodeId(id);
+                    s.doc()?.node(id).ok_or_else(|| crate::bad(cmd, format!("there is no layer {}", id.0)))?;
+                    id
+                }
+                None => page,
+            };
+            let doc = s.doc_mut()?;
+            let imported = figcraft_svg::import_svg_with_notes(doc, &bytes, parent, num("x").unwrap_or(0.0), num("y").unwrap_or(0.0), &label)
+                .map_err(|e| crate::bad(cmd, e.to_string()))?;
+            let id = imported.frame;
+            if let Some((w, h)) = doc.node(id).map(|n| (n.width, n.height))
+                && w > 0.0
+                && h > 0.0
+            {
+                let k = match (num("width"), num("height")) {
+                    (Some(tw), Some(th)) => (tw / w).min(th / h),
+                    (Some(tw), None) => tw / w,
+                    (None, Some(th)) => th / h,
+                    (None, None) => 1.0,
+                };
+                crate::cmd::arrange::scale_node(doc, id, k)?;
+            }
+            s.set_selection(vec![id]);
+            let mut out = json!({ "id": id.0 });
+            if !imported.notes.is_empty() {
+                out["warnings"] = json!(imported.notes);
+            }
+            out
+        }
+    };
+    Ok(with_icon_question(s, out))
 }
 
 fn export_roblox(s: &mut Session, p: &Value) -> Result<Value> {
@@ -316,6 +517,10 @@ fn roblox_frame(s: &mut Session, p: &Value) -> Result<Value> {
     let mut out = crate::cmd::create::create(s, &Value::Object(q))?;
     if let Value::Object(m) = &mut out {
         m.insert("sizing".into(), json!(SIZING_HINT));
+    }
+    // An agent (kept to its folders) starting a GUI in a file without an icon choice asks first.
+    if crate::automation::file_access::current().is_some() {
+        out = with_icon_question(s, out);
     }
     Ok(out)
 }
@@ -674,8 +879,16 @@ mod tests {
         studcraft_core::icons::add(&root, &pack.id, "coin.svg", svg).expect("icon");
         studcraft_core::icons::set_root(root.clone());
         let mut s = Session::new();
+        s.execute("studcraft.project.iconSource", &json!({"source": "mine"})).expect("my packs only");
         let listed = s.execute("studcraft.icons.list", &json!({"query": "coin"})).expect("list");
-        assert_eq!(listed["icons"], json!([{"pack": pack.id, "name": "coin"}]));
+        assert_eq!(listed["icons"], json!([{"id": format!("{}:coin", pack.id), "pack": pack.id, "name": "coin"}]));
+        let found = s.execute("studcraft.icons.search", &json!({"query": "coin"})).expect("search");
+        assert_eq!(found["icons"], json!([{"id": format!("{}:coin", pack.id), "name": "coin"}]), "only the person's packs: {found}");
+        assert!(found.get("askUser").is_none(), "chosen already");
+        assert!(
+            s.execute("studcraft.icons.place", &json!({"id": "builtin:coins-and-money/1-coin-gold"})).is_err(),
+            "built-in is off for this project"
+        );
         assert!(
             s.execute("studcraft.icons.get", &json!({"pack": pack.id, "name": "coin"})).expect("get")["svg"]
                 .as_str()
@@ -695,5 +908,73 @@ mod tests {
         assert_eq!(s.execute("studcraft.icons.list", &json!({})).expect("list")["icons"], json!([]), "a pack turned off isn't offered");
         assert!(s.execute("studcraft.icons.place", &json!({"pack": pack.id, "name": "coin"})).is_err());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_first_gui_asks_about_icons_and_the_builtin_library_is_searched_and_placed() {
+        let mut s = Session::new();
+        // Nobody chose: the agent is told to ask first, and the interface is asked to show the choice.
+        let told = s.execute("studcraft.agent.instructions", &json!({})).expect("instructions");
+        assert!(told["text"].as_str().is_some_and(|t| t.starts_with("FIRST") && t.contains(studcraft_core::icons::ASK)), "{told}");
+        assert_eq!(told["iconChoice"]["chosen"], json!(false));
+        assert!(s.ui_requests.iter().any(|r| r.kind == "studcraft.iconChoice"), "the app shows the dialog too");
+        s.ui_requests.clear();
+        let agent = std::env::temp_dir().join(format!("studcraft-engine-frame-agent-{}", std::process::id()));
+        std::fs::create_dir_all(&agent).expect("agent folder");
+        let roots = std::sync::Arc::new(crate::automation::file_access::Roots::new(&[], &[agent.to_string_lossy().into_owned()]).expect("roots"));
+        let frame =
+            crate::automation::file_access::confined(Some(&roots), || s.execute("studcraft.roblox.frame", &json!({"device": "pc"}))).expect("frame");
+        let _ = std::fs::remove_dir_all(&agent);
+        assert!(frame["askUser"].as_str().is_some_and(|t| t.contains("own icon pack")), "an agent's first screen asks: {frame}");
+        let asked = s.execute("studcraft.project.iconSource", &json!({})).expect("source");
+        assert_eq!((asked["chosen"].clone(), asked["source"].clone()), (json!(false), json!("both")));
+
+        // The person picks the built-in icons: saved in the file, asked no more.
+        s.execute("studcraft.project.iconSource", &json!({"source": "builtin"})).expect("choose");
+        assert_eq!(s.doc().expect("doc").studcraft.get(studcraft_core::icons::SOURCE_KEY).map(String::as_str), Some("builtin"));
+        s.ui_requests.clear();
+        let told = s.execute("studcraft.agent.instructions", &json!({})).expect("instructions");
+        assert!(told.get("iconChoice").is_none() && told["text"].as_str().is_some_and(|t| !t.starts_with("FIRST") && t.contains("built-in icons")));
+        assert!(s.ui_requests.iter().all(|r| r.kind != "studcraft.iconChoice"));
+
+        // A short answer: names and ids only, the rest counted.
+        let found = s.execute("studcraft.icons.search", &json!({"query": "gold coin", "limit": 5})).expect("search");
+        let list = found["icons"].as_array().expect("icons");
+        assert!(!list.is_empty() && list.len() <= 5, "{found}");
+        assert!(list.iter().all(|i| i["id"].as_str().is_some_and(|id| id.starts_with("builtin:")) && i.as_object().is_some_and(|o| o.len() == 2)));
+        assert!(found["more"].as_u64().is_some_and(|n| n > 0));
+        assert!(s.execute("studcraft.icons.search", &json!({})).is_err(), "a query is needed");
+
+        // Used: only then the file is read and placed on the page.
+        let id = list[0]["id"].as_str().expect("id").to_owned();
+        let placed = s.execute("studcraft.icons.place", &json!({"id": id, "x": 10, "y": 10, "width": 48, "height": 48})).expect("place");
+        assert!(placed.get("id").is_some() || placed.get("ids").is_some(), "a layer on the page: {placed}");
+        assert!(s.execute("studcraft.icons.get", &json!({"id": id})).expect("get")["data"].as_str().is_some_and(|d| !d.is_empty()));
+        assert!(s.execute("studcraft.icons.get", &json!({"id": "builtin:../../secret"})).is_err());
+
+        // Inside the card, at the size asked for: a PNG as an image, an SVG as a frame scaled to fit.
+        let card = s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 200, "height": 200})).expect("card")["id"].as_u64().expect("id");
+        let png = s.execute("studcraft.icons.search", &json!({"query": "gold coin", "limit": 1})).expect("png")["icons"][0]["id"].clone();
+        let svg = s.execute("studcraft.icons.search", &json!({"query": "cursor pointer", "limit": 1})).expect("svg")["icons"][0]["id"].clone();
+        for (icon, size) in [(png, 48.0), (svg, 32.0)] {
+            let placed = s
+                .execute("studcraft.icons.place", &json!({"id": icon, "parent": card, "x": 10, "y": 20, "width": size, "height": size}))
+                .expect("place");
+            let id = figcraft_doc::NodeId(placed["id"].as_u64().expect("id"));
+            let doc = s.doc().expect("doc");
+            let n = doc.node(id).expect("node");
+            assert_eq!(n.parent, Some(figcraft_doc::NodeId(card)), "{icon} goes inside the card");
+            assert!((n.width.max(n.height) - size).abs() < 0.5, "{icon} is {}x{}, asked {size}", n.width, n.height);
+            let at = figcraft_geom::translation(n.transform);
+            assert!((at.x - 10.0).abs() < 0.5 && (at.y - 20.0).abs() < 0.5, "{icon} at its place: {at:?}");
+        }
+
+        // Settings shows the library like a pack; turning it off leaves the person's packs.
+        let packs = s.execute("studcraft.project.iconPacks", &json!({"pack": "builtin", "on": false})).expect("off");
+        assert_eq!(packs["source"], json!("mine"));
+        assert_eq!(packs["packs"][0]["id"], json!("builtin"));
+        assert_eq!(packs["packs"][0]["on"], json!(false));
+        assert!(s.execute("studcraft.icons.place", &json!({"id": id})).is_err());
+        assert!(s.execute("studcraft.project.iconSource", &json!({"source": "emoji"})).is_err());
     }
 }

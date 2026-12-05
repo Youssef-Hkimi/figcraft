@@ -1,5 +1,6 @@
 //! StudCraft's core: Roblox screens and checks (`roblox`), icons, user settings, and hiding through settings.
 
+mod icon_library;
 mod icons;
 mod roblox;
 mod user;

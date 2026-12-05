@@ -720,7 +720,7 @@ export interface Engine {
   iconImport(how: "folder" | "zip" | "files", name: string | null, rights: boolean): Promise<IconPackCard | null>
   iconRename(id: string, name: string): Promise<IconPackCard>
   iconDelete(id: string): Promise<void>
-  /** Icons whose names match every word of `query` (all packs, or `pack`). */
+  /** Icons whose names match every word of `query` (all packs and the built-in library, or `pack`). */
   iconSearch(query: string, pack?: string | null, limit?: number): Promise<IconRef[]>
   /** Home: the recent files with their last change. */
   recentCards(): Promise<RecentCard[]>
@@ -741,7 +741,10 @@ export interface Engine {
 /** One icon, with a picture to show (`url`). */
 export interface IconRef {
   pack: string
+  /** The icon's name in its pack (the built-in library: its catalog id). */
   name: string
+  /** What the person reads. */
+  title: string
   url: string
 }
 
@@ -750,7 +753,14 @@ export interface IconPackCard {
   name: string
   count: number
   preview: IconRef[]
+  /** StudCraft's own library: always there, can't be renamed or deleted. */
+  builtIn: boolean
+  /** The packs inside the built-in library. */
+  parts: { name: string; category: string; count: number }[]
 }
+
+/** Where a project's icons come from (`studcraft.project.iconSource`). */
+export type IconSource = "mine" | "builtin" | "both"
 
 /** What the Settings window keeps (`crates/studcraft-core/src/user.rs`). */
 export interface UserSettings {

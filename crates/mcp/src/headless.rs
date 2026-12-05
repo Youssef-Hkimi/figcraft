@@ -66,7 +66,15 @@ impl Headless {
         let r = self.session.execute_as(agent, cmd, params).map_err(|e| e.to_string());
         self.session.live_sync();
         // No UI: dialogs and panels requested by commands are dropped.
-        self.session.ui_requests.clear();
+        // STUDCRAFT: except StudCraft's own (`studcraft.*`, e.g. the icon choice an agent's first GUI
+        // asks the person about), kept for the window that hosts this session, one of each kind.
+        let mut kept: Vec<figcraft_engine::UiRequest> = Vec::new();
+        for req in std::mem::take(&mut self.session.ui_requests) {
+            if req.kind.starts_with("studcraft.") && !kept.iter().any(|k| k.kind == req.kind) {
+                kept.push(req);
+            }
+        }
+        self.session.ui_requests = kept;
         r
     }
 
@@ -406,5 +414,18 @@ mod document_tests {
             backend.call("engine.execute", json!({"document": back, "command": "command.batch", "params": params})).unwrap();
             assert_eq!(backend.session.active, expected);
         }
+    }
+
+    // STUDCRAFT: an agent's command may ask the hosting window to show StudCraft's own choice.
+    #[test]
+    fn studcraft_requests_are_kept_for_the_window_once_and_others_dropped() {
+        let mut backend = Headless::default();
+        for _ in 0..3 {
+            backend.call("engine.execute", json!({"command": "studcraft.agent.instructions", "params": {}})).unwrap();
+        }
+        backend.session.request_ui("dialog.saveAs", json!({}));
+        backend.call("engine.execute", json!({"command": "frame.create", "params": {"width": 10, "height": 10}})).unwrap();
+        let kinds: Vec<&str> = backend.session.ui_requests.iter().map(|r| r.kind.as_str()).collect();
+        assert_eq!(kinds, ["studcraft.iconChoice"]);
     }
 }

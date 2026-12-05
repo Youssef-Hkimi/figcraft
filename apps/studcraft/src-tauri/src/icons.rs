@@ -1,13 +1,16 @@
 //! Icon packs for the Settings window: import (a folder, a zip, or SVG and PNG files), rename,
 //! delete, previews and search. The packs live in `<settings folder>/icon-packs`
-//! (`studcraft_core::icons`); each project turns packs on or off through the engine
-//! (`studcraft.project.iconPacks`), and agents reach them through `studcraft.icons.*`.
+//! (`studcraft_core::icons`); StudCraft's built-in library (`studcraft_core::icon_library`, shipped
+//! beside the app) shows as one more pack that can't be renamed or deleted. Each project turns packs
+//! on or off through the engine (`studcraft.project.iconPacks`, `.iconSource`), and agents reach
+//! them through `studcraft.icons.*`.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use base64::Engine as _;
 use serde::Serialize;
+use studcraft_core::icon_library::{self, Library};
 use studcraft_core::icons::{self, Kind, MAX_ICON_BYTES, MAX_ICONS, Pack};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
@@ -31,39 +34,73 @@ fn root() -> Result<PathBuf, String> {
 #[derive(Serialize)]
 pub struct Icon {
     pack: String,
+    /// The icon's name in its pack (the built-in library: its catalog id).
     name: String,
+    /// What the person reads.
+    title: String,
     /// A data URL the interface shows as a picture.
     url: String,
 }
 
+/// One pack inside the built-in library.
 #[derive(Serialize)]
+pub struct Part {
+    name: String,
+    category: String,
+    count: usize,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PackCard {
     id: String,
     name: String,
     count: usize,
     preview: Vec<Icon>,
+    /// StudCraft's own library: always there, can't be renamed or deleted.
+    built_in: bool,
+    parts: Vec<Part>,
 }
 
-fn icon(root: &Path, pack: &str, name: &str) -> Option<Icon> {
-    let (path, kind) = icons::file(root, pack, name).ok()?;
+fn data_url(path: &Path, kind: Kind) -> Option<String> {
     let bytes = std::fs::read(path).ok()?;
     let mime = match kind {
         Kind::Svg => "image/svg+xml",
         Kind::Png => "image/png",
     };
-    let url = format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes));
-    Some(Icon { pack: pack.to_owned(), name: name.to_owned(), url })
+    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+}
+
+fn icon(root: &Path, pack: &str, name: &str) -> Option<Icon> {
+    let (path, kind) = icons::file(root, pack, name).ok()?;
+    Some(Icon { pack: pack.to_owned(), name: name.to_owned(), title: name.to_owned(), url: data_url(&path, kind)? })
+}
+
+fn builtin_icon(lib: &Library, e: &icon_library::Entry) -> Option<Icon> {
+    let (path, kind) = lib.file(&e.id)?;
+    Some(Icon { pack: icon_library::ID.to_owned(), name: e.id.clone(), title: e.name.clone(), url: data_url(&path, kind)? })
 }
 
 fn card(root: &Path, p: &Pack) -> PackCard {
     let preview = p.icons.iter().take(PREVIEW).filter_map(|n| icon(root, &p.id, n)).collect();
-    PackCard { id: p.id.clone(), name: p.name.clone(), count: p.icons.len(), preview }
+    PackCard { id: p.id.clone(), name: p.name.clone(), count: p.icons.len(), preview, built_in: false, parts: Vec::new() }
 }
 
+/// The built-in library as a pack: a few icons of each of its packs.
+fn builtin_card(lib: &Library) -> PackCard {
+    let per = PREVIEW.div_ceil(lib.packs.len().max(1));
+    let preview = lib.sample(per, PREVIEW).into_iter().filter_map(|e| builtin_icon(lib, e)).collect();
+    let parts = lib.packs.iter().map(|p| Part { name: p.name.clone(), category: p.category.clone(), count: p.count }).collect();
+    PackCard { id: icon_library::ID.to_owned(), name: icon_library::NAME.to_owned(), count: lib.icons.len(), preview, built_in: true, parts }
+}
+
+/// The built-in library first, then the person's packs.
 #[tauri::command(async)]
 pub fn icon_packs() -> Result<Vec<PackCard>, String> {
     let root = root()?;
-    Ok(icons::packs(&root).iter().map(|p| card(&root, p)).collect())
+    let mut cards: Vec<PackCard> = icon_library::library().iter().map(|lib| builtin_card(lib)).collect();
+    cards.extend(icons::packs(&root).iter().map(|p| card(&root, p)));
+    Ok(cards)
 }
 
 /// Import a pack: `how` is `folder`, `zip` or `files` (the system's picker opens). Refused unless
@@ -141,8 +178,18 @@ fn import_zip(root: &Path, name: &str, zip: &Path) -> Result<Pack, String> {
     icons::pack(root, &pack.id).ok_or_else(|| "the pack couldn't be read back".into())
 }
 
+/// The built-in library stays as it is.
+fn not_builtin(id: &str) -> Result<(), String> {
+    if id == icon_library::ID {
+        Err("StudCraft's built-in icons can't be renamed or deleted; turn them off for a project instead".into())
+    } else {
+        Ok(())
+    }
+}
+
 #[tauri::command(async)]
 pub fn icon_rename(id: String, name: String) -> Result<PackCard, String> {
+    not_builtin(&id)?;
     let root = root()?;
     let pack = icons::rename(&root, &id, &name)?;
     Ok(card(&root, &pack))
@@ -150,16 +197,25 @@ pub fn icon_rename(id: String, name: String) -> Result<PackCard, String> {
 
 #[tauri::command(async)]
 pub fn icon_delete(id: String) -> Result<(), String> {
+    not_builtin(&id)?;
     icons::delete(&root()?, &id)
 }
 
-/// Icons whose names match `query` (every word), in every pack or in `pack`, at most `limit`.
+/// Icons whose names match `query` (every word), in every pack or in `pack` (`builtin`: the
+/// built-in library, searched by name and tags), the person's packs first, at most `limit`.
 #[tauri::command(async)]
 pub fn icon_search(query: String, pack: Option<String>, limit: Option<usize>) -> Result<Vec<Icon>, String> {
     let root = root()?;
     let packs: Vec<Pack> = icons::packs(&root).into_iter().filter(|p| pack.as_ref().is_none_or(|id| *id == p.id)).collect();
     let limit = limit.unwrap_or(120).clamp(1, 600);
-    Ok(icons::search(&packs, &query, limit).into_iter().filter_map(|(p, n)| icon(&root, &p.id, n)).collect())
+    let mut out: Vec<Icon> = icons::search(&packs, &query, limit).into_iter().filter_map(|(p, n)| icon(&root, &p.id, n)).collect();
+    if pack.as_deref().is_none_or(|id| id == icon_library::ID)
+        && let Some(lib) = icon_library::library()
+    {
+        let left = limit.saturating_sub(out.len());
+        out.extend(lib.search(&query, left).0.into_iter().filter_map(|e| builtin_icon(&lib, e)));
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -191,5 +247,21 @@ mod tests {
         assert!(import_zip(&root, "Nothing", &empty).is_err());
         assert_eq!(icons::packs(&root).len(), 1, "no empty pack is left behind");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_builtin_library_shows_as_a_pack_that_stays() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../icon-library");
+        let lib = Library::load(&dir).unwrap();
+        let card = builtin_card(&lib);
+        assert!(card.built_in && card.id == icon_library::ID && card.name == "StudCraft built-in");
+        assert_eq!(card.count, lib.icons.len());
+        assert_eq!(card.preview.len(), PREVIEW, "a full preview grid");
+        assert!(card.preview.iter().all(|i| i.url.starts_with("data:image/")));
+        let mut packs: Vec<&str> = card.preview.iter().filter_map(|i| lib.get(&i.name)).map(|e| e.pack.as_str()).collect();
+        packs.dedup();
+        assert_eq!(packs.len(), lib.packs.len(), "the preview shows every pack of the library");
+        assert!(icon_rename(icon_library::ID.into(), "Mine".into()).is_err());
+        assert!(icon_delete(icon_library::ID.into()).is_err());
     }
 }

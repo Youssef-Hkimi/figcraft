@@ -3,7 +3,7 @@ name: gui-from-reference
 description: How to build a Roblox GUI that matches a reference image
 kind: skill
 applies_to: [gui]
-version: 2
+version: 3
 enabled: true
 ---
 
@@ -41,7 +41,7 @@ Effects not on this list for this reference are not built. Write the list first,
 2. Build the tree top-down: root frame → panels → rows → controls. Child positions are relative to their parent.
 3. Name every layer for Roblox (`ShopFrame`, `BuyButton`, `Content`, `Label`, `Icon`). Names become Instance names.
 4. Plan z-order: background → texture → face → icon → text. Text is always on top of icons.
-5. Pick icons from the creator's icon packs first. Match the subject and the color of the reference icon. If no icon fits, draw a simple vector shape. Never leave an empty box.
+5. Pick icons from the project's icon source only (`studcraft.project.iconSource`: the creator's packs, StudCraft's built-in icons, or both with their packs first). If StudCraft says no choice was made yet, ask the creator its question before building and save the answer. List every icon the GUI needs (prices → coin, close → close, settings → settings), search each with `studcraft.icons.search {query}` before building, and place the best match with `studcraft.icons.place {id, parent, width, height}`. Match the subject and the color of the reference icon. Never use emoji. Never leave an empty icon box: search again with other words, and only if nothing fits draw a simple vector shape and tell the creator.
 6. Pick the font: the closest heavy rounded or geometric font available. Tell the creator which font you used.
 
 ## 4. Build
@@ -83,7 +83,7 @@ For Roblox output: size and position with Scale (budgets and recipes in `gui-pos
 - [ ] Every button has the reference's 3D edge, border and corner radius.
 - [ ] All text is outlined where the background is busy, centered in its box, not wrapping by accident.
 - [ ] Text is above icons. Icons are not cut off by their parent.
-- [ ] No emoji used as icons. No empty placeholder boxes.
+- [ ] Every icon comes from the project's icon source, found with `studcraft.icons.search`. No emoji. No empty icon or placeholder boxes.
 - [ ] Tap targets are at least 44×44 points on mobile.
 - [ ] Every item in the `gui-position-and-size` checklist passes.
 - [ ] Nothing in the Roblox top bar area or outside safe insets.

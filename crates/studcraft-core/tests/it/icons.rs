@@ -18,6 +18,7 @@ fn a_folder_import_keeps_only_icons_and_finds_nested_ones() {
     let source = scratch("source").unwrap();
     std::fs::write(source.join("coin.svg"), SVG).unwrap();
     std::fs::write(source.join("readme.txt"), "not an icon").unwrap();
+    std::fs::write(source.join("._coin.svg"), "mac junk").unwrap();
     std::fs::create_dir_all(source.join("ui")).unwrap();
     std::fs::write(source.join("ui").join("shop-cart.svg"), SVG).unwrap();
     std::fs::write(source.join("ui").join("coin.svg"), SVG).unwrap();
