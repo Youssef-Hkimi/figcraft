@@ -151,12 +151,13 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 `ATTRIBUTION.md` are identical to the frozen base.
 
 ## Current step
-**App experience pack** (`docs/plan-app-experience.md`): Part A (StudCraft branding and the
-`.studcraft` format) built on branch `app-experience-a`, waiting for the owner's review; Part B
-(B1-B6) later, one task per session. Build plan v2 is done (installer: `npm run installer` in
-`apps/studcraft`).
+**UI fixes pack** (branch `ui-fixes`, from `app-experience-a`; neither merged): standing rules, light
+theme and size tokens, StudCraft-only About, canvas fit on open, real agent setup (Claude desktop
+app included) are done. Waiting on the owner: a Central Icons licence key (all icons already go
+through `ui/src/components/icons.ts`), and a yes to `docs/plan-google-sign-in.md` (Part 6).
 
 ## Progress log (last 10; full log in [`docs/progress-archive.md`](docs/progress-archive.md))
+- 2026-12-05: UI fixes: standing rules; no simulated pages; icons in one module, colour brand logos; light theme and sizes from tokens; About StudCraft only; fit on open (`studcraft.view.fitOpened`); real agent setup and tests.
 - 2026-12-04: step 2: app shell from prototype v4, file flows, recent files, layers panel.
 - 2026-12-04: step 3: FigCraft's canvas overlay rules ported (`overlay.rs`), modifiers, edge pan; 8 bridge tests.
 - 2026-12-04: step 4: toolbar, Actions palette, canvas keys (`toolbar.rs`, `actions.rs`, `keys.rs`); 17 bridge tests.
@@ -166,4 +167,3 @@ MCP resources: `studcraft://skills`, `studcraft://skill/{name}`, `studcraft://ru
 - 2026-12-04: step 8: Roblox mode, devices, View/Edit, Send to Studio, agents, Gallery, Style, Home.
 - 2026-12-04: step 9: Windows installer (`npm run installer`), `docs/beta-checklist.md`; plan v2 done.
 - 2026-12-04: token cut: short `CLAUDE.md`, FigCraft's guide to `docs/`, Feature map, `docs/how-to-change.md`.
-- 2026-12-04: app experience Part A: `.studcraft` files with a header, StudCraft wording for engine text, About page with open-source licenses, Import dialog.
