@@ -52,6 +52,15 @@ under Git tag `egui-attempt`; don't bring it back without asking.
   `D:\Rust\cargo\bin` to PATH in each shell), MSVC Build Tools 2022 in `D:\BuildTools`.
   Run ci with `CARGO_BUILD_JOBS=6 CARGO_INCREMENTAL=0` (16 jobs: Windows error 1450; incremental fills D:).
 
+## Mac build (private test build)
+- Repo `Youssef-Hkimi/studcraft-mac` (private; local `D:\StudCraft\studcraft-mac`) holds only the
+  build: Actions → Build StudCraft for Mac → Run workflow (branch or commit; optional Mac-only
+  tests) gives a universal, ad-hoc-signed `.dmg` as an artifact. It fetches this repo read-only from
+  GitHub, so only pushed code is built. Its Mac settings sit on top of `tauri.installer.conf.json`.
+- Rule: Mac fixes go only in macOS-only code (`#[cfg(target_os = "macos")]`, Mac files such as
+  `connect/mac.rs`), one "macOS only" commit each, so the Windows app is built exactly as before;
+  after each: Windows tests and build, then the Mac workflow. Mac-only tests have "mac" in their name.
+
 ## Where things live
 FigCraft (summary of its guide, `docs/figcraft-agent-guide.md`, and `docs/architecture.md`)
 - Layers (`cargo xtask layers`): geom, color L0; doc L1; layout, text, pathops, collab, plugin L2;
