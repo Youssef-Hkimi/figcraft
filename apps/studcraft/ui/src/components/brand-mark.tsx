@@ -1,7 +1,6 @@
-// StudCraft's logo (the owner's design, `apps/studcraft/brand/`): a hexagon with a B cut out, on a
-// square tile. Light theme: white tile, black mark; dark theme: black tile, white mark (colours
-// `--logo-tile` and `--logo-mark` in index.css). A thin border keeps the tile's edge visible on
-// cards of the same colour. Size it with a `size-*` class.
+// StudCraft's logo (the owner's design, `apps/studcraft/brand/`): a hexagon with a B cut out, the
+// shape alone with no background. Black in the light theme, white in the dark theme (`--logo-mark`
+// in index.css). Size it with a `size-*` class; the shape keeps its proportions inside.
 
 import { cn } from "@/lib/utils"
 
@@ -10,10 +9,8 @@ const MARK =
 
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={cn("inline-grid shrink-0 place-items-center rounded-[7%] border border-border bg-(--logo-tile) text-(--logo-mark)", className)}>
-      <svg viewBox="0 0 816.941 887.482" className="h-[78%] w-auto" fill="currentColor">
-        <path fillRule="evenodd" d={MARK} />
-      </svg>
-    </span>
+    <svg viewBox="0 0 816.941 887.482" aria-hidden="true" className={cn("shrink-0 text-(--logo-mark)", className)} fill="currentColor">
+      <path fillRule="evenodd" d={MARK} />
+    </svg>
   )
 }
