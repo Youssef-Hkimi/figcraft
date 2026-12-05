@@ -25,6 +25,12 @@ use tauri::State;
 use crate::Engine;
 use crate::agents::{Agents, TEST_AGENT};
 
+// macOS only: where the agent apps live on a Mac (`connect/mac.rs`).
+#[cfg(target_os = "macos")]
+mod mac;
+#[cfg(target_os = "macos")]
+use mac::{claude_code_settings, codex_settings, cursor_config, desktop_config, find_claude, find_codex};
+
 /// The name StudCraft gets in an agent's list of MCP servers.
 const NAME: &str = "studcraft";
 /// How long an agent's command may take.
@@ -55,13 +61,20 @@ struct Kind {
     after: &'static str,
 }
 
+/// What to do after setting up the Claude app.
+#[cfg(not(target_os = "macos"))]
+const CLAUDE_AFTER: &str = "Quit Claude completely (right-click its icon next to the clock, then Quit) and open it again.";
+/// macOS only: the same, as a Mac quits an app.
+#[cfg(target_os = "macos")]
+const CLAUDE_AFTER: &str = "Quit Claude completely (Claude menu, then Quit Claude, or Cmd+Q) and open it again.";
+
 const KINDS: [Kind; 4] = [
     Kind {
         id: "claude-desktop",
         name: "Claude",
         how: How::File(desktop_config),
         get_it: "Install the Claude app from claude.ai/download",
-        after: "Quit Claude completely (right-click its icon next to the clock, then Quit) and open it again.",
+        after: CLAUDE_AFTER,
     },
     Kind {
         id: "claude",
@@ -138,6 +151,7 @@ fn dirs_starting(dir: &Path, prefix: &str) -> Vec<PathBuf> {
 }
 
 /// `program` on the PATH or in `more`, as a program Windows runs.
+#[cfg(not(target_os = "macos"))]
 fn find(program: &str, more: &[PathBuf]) -> Option<PathBuf> {
     let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
     dirs.extend(more.iter().cloned());
@@ -145,6 +159,7 @@ fn find(program: &str, more: &[PathBuf]) -> Option<PathBuf> {
 }
 
 /// The Claude app's own data folders (`%LOCALAPPDATA%\Claude-Data\claude_<id>`), newest first.
+#[cfg(not(target_os = "macos"))]
 fn claude_data() -> Vec<PathBuf> {
     env_dir("LOCALAPPDATA").map(|l| dirs_starting(&l.join("Claude-Data"), "claude_")).unwrap_or_default()
 }
@@ -153,6 +168,7 @@ fn claude_data() -> Vec<PathBuf> {
 /// Microsoft Store version in its package's `LocalCache`, the classic installer in
 /// `%APPDATA%\Claude`. The first that exists wins; when none exists yet, the one for the version
 /// installed. `None`: the Claude app isn't on this computer.
+#[cfg(not(target_os = "macos"))]
 fn desktop_config() -> Option<PathBuf> {
     const FILE: &str = "claude_desktop_config.json";
     let local = env_dir("LOCALAPPDATA");
@@ -178,6 +194,7 @@ fn desktop_config() -> Option<PathBuf> {
 
 /// Cursor keeps its MCP servers in `%USERPROFILE%\.cursor\mcp.json`; `None` when Cursor isn't
 /// installed.
+#[cfg(not(target_os = "macos"))]
 fn cursor_config() -> Option<PathBuf> {
     let file = env_dir("USERPROFILE")?.join(".cursor").join("mcp.json");
     let program = env_dir("LOCALAPPDATA").map(|d| d.join("Programs").join("cursor").join("Cursor.exe"));
@@ -186,6 +203,7 @@ fn cursor_config() -> Option<PathBuf> {
 
 /// The `claude` command: on the PATH, where Claude Code's installer puts it, or the Claude app's
 /// built-in copy (`Claude-Data\claude_<id>\claude-code\<version>\...\claude.exe`, newest).
+#[cfg(not(target_os = "macos"))]
 fn find_claude() -> Option<PathBuf> {
     let home = env_dir("USERPROFILE").map(|h| h.join(".local").join("bin"));
     find("claude", home.as_slice()).or_else(|| {
@@ -197,15 +215,18 @@ fn find_claude() -> Option<PathBuf> {
 }
 
 /// Claude Code's user settings, which `claude mcp add --scope user` changes.
+#[cfg(not(target_os = "macos"))]
 fn claude_code_settings() -> Option<PathBuf> {
     Some(env_dir("USERPROFILE")?.join(".claude.json"))
 }
 
+#[cfg(not(target_os = "macos"))]
 fn find_codex() -> Option<PathBuf> {
     let npm = env_dir("APPDATA").map(|a| a.join("npm"));
     find("codex", npm.as_slice())
 }
 
+#[cfg(not(target_os = "macos"))]
 fn codex_settings() -> Option<PathBuf> {
     Some(env_dir("CODEX_HOME").unwrap_or(env_dir("USERPROFILE")?.join(".codex")).join("config.toml"))
 }
@@ -233,7 +254,11 @@ fn no_window(cmd: &mut Command) {
         // CREATE_NO_WINDOW
         cmd.creation_flags(0x0800_0000);
     }
-    #[cfg(not(windows))]
+    // macOS only: the agent commands find Node and the other tools an app opened from the Finder
+    // doesn't have on its PATH.
+    #[cfg(target_os = "macos")]
+    mac::full_path(cmd);
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = cmd;
 }
 
