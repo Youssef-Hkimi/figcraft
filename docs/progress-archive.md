@@ -84,3 +84,4 @@ Studio and the plugin install, agents through `studcraft-app.exe mcp` with the C
 the Gallery, the Style page and Home's agent strip, each a registered feature. Step 9 is the plan's last step; Settings are still in no step (asked,
 not decided).
 - 2026-12-04: app experience Part A: `.studcraft` files with a header (`studcraft_core::format`, engine `app_format`), StudCraft wording for engine text (`studcraft_core::brand`), About page with open-source licenses, Import dialog; 3 bridge tests (`branding.rs`).
+- 2026-12-04: step 2: app shell from prototype v4, file flows, recent files, layers panel.
