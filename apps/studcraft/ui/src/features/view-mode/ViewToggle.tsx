@@ -28,7 +28,7 @@ export function ViewToggle() {
         view === on ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
       )}
     >
-      <Icon className="size-4" />
+      <Icon className="size-(--icon)" />
       {label}
     </button>
   )

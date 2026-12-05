@@ -52,10 +52,10 @@ export function Typography({ d }: { d: Design }) {
       buttons={
         <>
           <Greyed label="Apply variable to text" why="Applying a variable to text is not in StudCraft yet" className="grid size-6 place-items-center rounded-[5px]">
-            <Variable className="size-3.5" strokeWidth={1.5} />
+            <Variable className="size-(--icon-dense)" strokeWidth={1.5} />
           </Greyed>
           <Greyed label="Text styles" why="Text styles are not in StudCraft yet" className="grid size-6 place-items-center rounded-[5px]">
-            <Grip className="size-3.5" strokeWidth={1.5} />
+            <Grip className="size-(--icon-dense)" strokeWidth={1.5} />
           </Greyed>
         </>
       }
@@ -84,8 +84,8 @@ function StyleChipRow({ ids, chip }: { ids: string[]; chip: StyleChip }) {
   return (
     <div className="flex h-8 items-center gap-1 pr-2 pl-4">
       <Tip tip={tip}>
-        <span tabIndex={0} aria-label={`Text style ${chip.name}`} className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-[5px] px-1.5 text-[11px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
-          <Type className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+        <span tabIndex={0} aria-label={`Text style ${chip.name}`} className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-[5px] px-1.5 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+          <Type className="size-(--icon-dense) shrink-0 text-muted-foreground" strokeWidth={1.5} />
           <span className={cn("truncate", chip.mixed && "text-muted-foreground")}>{chip.name}</span>
           {chip.changes > 0 && <span className="text-muted-foreground">+{chip.changes}</span>}
         </span>
@@ -169,7 +169,7 @@ function StyleMenu({ ids, f }: { ids: string[]; f: FontRows }) {
         }
       >
         <span className={cn("truncate", f.style === null && "text-muted-foreground")}>{f.style ?? "Mixed"}</span>
-        <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+        <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-80 w-50">
         <Tip tip="Applying a variable is not in StudCraft yet">
@@ -218,7 +218,7 @@ function SizeMenu({ ids, size }: { ids: string[]; size: number | null }) {
             />
           }
         >
-          <ChevronDown className="size-3" />
+          <ChevronDown className="size-(--icon-dense)" />
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent align="end" className="max-h-90 w-24">

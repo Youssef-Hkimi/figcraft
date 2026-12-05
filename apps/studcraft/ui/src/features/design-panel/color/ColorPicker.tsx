@@ -165,7 +165,7 @@ function ColorArea({ color, hsb, onHsb, onAlpha }: { color: ColorView; hsb: Hsb3
             aria-disabled
             className="grid size-6 shrink-0 place-items-center rounded-[5px] text-muted-foreground/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Pipette className="size-3.5" strokeWidth={1.5} />
+            <Pipette className="size-(--icon-dense)" strokeWidth={1.5} />
           </button>
         </Tip>
         <div className="flex flex-1 flex-col gap-2 py-1">
@@ -213,12 +213,12 @@ function ColorArea({ color, hsb, onHsb, onAlpha }: { color: ColorView; hsb: Hsb3
 /** The contrast of one layer's own fill against what's behind it (FigCraft's `contrast_row`). */
 function ContrastRow({ c }: { c: NonNullable<Picker["contrast"]> }) {
   return (
-    <div className="flex h-6 items-center gap-1 px-4 text-[11px]">
+    <div className="flex h-6 items-center gap-1 px-4 text-xs">
       <Tip tip={`${c.name}\n${c.why}`}>
         <span role="status" aria-label={c.name} aria-description={c.why} className={cn("flex items-center gap-1", c.pass === null && "text-muted-foreground")}>
           {c.shown}
-          {c.pass === true && <Check className="size-3.5" strokeWidth={1.5} />}
-          {c.pass === false && <X className="size-3.5 text-destructive" strokeWidth={1.5} />}
+          {c.pass === true && <Check className="size-(--icon-dense)" strokeWidth={1.5} />}
+          {c.pass === false && <X className="size-(--icon-dense) text-destructive" strokeWidth={1.5} />}
         </span>
       </Tip>
       {c.pass !== null && (
@@ -229,7 +229,7 @@ function ContrastRow({ c }: { c: NonNullable<Picker["contrast"]> }) {
               type="button"
               aria-pressed={(l === "AAA") === c.aaa}
               onClick={() => void act("paints", "contrastLevel", { aaa: l === "AAA" })}
-              className={cn("flex-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring", (l === "AAA") === c.aaa ? "bg-accent" : "hover:bg-accent/60")}
+              className={cn("flex-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring", (l === "AAA") === c.aaa ? "bg-accent" : "hover:bg-accent/60")}
             >
               {l}
             </button>
@@ -245,7 +245,7 @@ function Swatches({ title, list, onPick }: { title: string; list: Picker["recent
   if (!list.length) return null
   return (
     <div className="flex flex-col gap-1">
-      <span className="px-4 text-[11px] text-muted-foreground">{title}</span>
+      <span className="px-4 text-xs text-muted-foreground">{title}</span>
       <div className="flex flex-wrap gap-1.5 px-4">
         {list.map((c) => (
           <Tip key={c.key} tip={c.hex}>
@@ -344,8 +344,8 @@ export function ColorPicker({ picker, ids, onEdit, image }: ColorPickerProps) {
           <ModelFields color={color} spec={spec} onColor={once} />
           {color.outsideSrgb && (
             <Tip tip="sRGB screens and files can't show this Display P3 color: the canvas shows the nearest sRGB color, P3 exports keep it">
-              <div className="flex items-center gap-1.5 px-4 text-[11px] text-muted-foreground">
-                <TriangleAlert className="size-3.5" strokeWidth={1.5} />
+              <div className="flex items-center gap-1.5 px-4 text-xs text-muted-foreground">
+                <TriangleAlert className="size-(--icon-dense)" strokeWidth={1.5} />
                 Outside sRGB
               </div>
             </Tip>

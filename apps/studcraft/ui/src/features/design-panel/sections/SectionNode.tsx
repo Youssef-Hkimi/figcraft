@@ -92,7 +92,7 @@ export function SectionNode({ d }: { d: Design }) {
               className="flex items-center gap-2 rounded-[5px] text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className={cn("grid size-3.5 place-items-center rounded-[3px] border", s.hidden && "border-primary bg-primary text-primary-foreground")}>
-                {s.hidden && <Check className="size-3" strokeWidth={2} />}
+                {s.hidden && <Check className="size-(--icon-dense)" strokeWidth={2} />}
               </span>
               Hide contents
             </button>
@@ -113,9 +113,9 @@ export function SectionNode({ d }: { d: Design }) {
                   />
                 }
               >
-                <Code className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+                <Code className="size-(--icon-dense) shrink-0 text-muted-foreground" strokeWidth={1.5} />
                 <span className={cn("truncate", s.status.current === null && "text-muted-foreground")}>{s.status.label}</span>
-                <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+                <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-44">
                 <StatusItems ids={ids} status={s.status} />

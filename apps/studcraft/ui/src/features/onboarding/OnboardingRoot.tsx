@@ -68,7 +68,7 @@ function FirstTimeTip() {
         >
           <div className="flex items-start gap-3">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
-              <Lightbulb className="size-4" />
+              <Lightbulb className="size-(--icon)" />
             </span>
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-sm font-semibold">{tip.title}</p>

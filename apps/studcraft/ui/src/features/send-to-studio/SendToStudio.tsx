@@ -84,7 +84,7 @@ function PluginRow() {
   const state = plugin.installed ? (plugin.current ? "Installed" : "An older version is installed") : "Not installed"
   return (
     <div className="flex items-center gap-3 rounded-xl border px-3 py-2 text-sm">
-      <Puzzle className="size-4 text-muted-foreground" />
+      <Puzzle className="size-(--icon) text-muted-foreground" />
       <div className="min-w-0 flex-1">
         <p className="font-medium">StudCraft's Studio plugin</p>
         <p className="text-xs text-muted-foreground">{state}. In Studio: Plugins, StudCraft, Import GUI, then pick the saved file.</p>

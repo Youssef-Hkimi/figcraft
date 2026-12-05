@@ -85,7 +85,7 @@ export function IconPacksSection() {
 
       {loaded.state === "ready" && loaded.packs.length > 0 && (
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-(--icon) -translate-y-1/2 text-muted-foreground" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search icons by name" aria-label="Search icons" className="h-10 pl-9" />
           {query && (
             <Button variant="ghost" size="icon-sm" aria-label="Clear the search" className="absolute top-1/2 right-1.5 -translate-y-1/2" onClick={() => setQuery("")}>
@@ -310,7 +310,7 @@ function SearchResults({ query }: { query: string }) {
   return (
     <div className="space-y-3">
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        {placing && <Loader2 className="size-4 animate-spin" />}
+        {placing && <Loader2 className="size-(--icon) animate-spin" />}
         {found.length} {found.length === 1 ? "icon" : "icons"}
         {hasFile ? ": click one to put it on the canvas." : ". Open a file to put one on the canvas."}
       </p>

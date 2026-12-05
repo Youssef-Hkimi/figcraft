@@ -121,7 +121,7 @@ function StylesButton({
           aria-label="Styles"
           className="grid size-6 place-items-center rounded-[5px] text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Grip className="size-3.5" strokeWidth={1.5} />
+          <Grip className="size-(--icon-dense)" strokeWidth={1.5} />
         </button>
       }
     />
@@ -157,7 +157,7 @@ function StyleChip({
             className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-[5px] px-1.5 text-left text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Grip
-              className="size-3.5 shrink-0 text-muted-foreground"
+              className="size-(--icon-dense) shrink-0 text-muted-foreground"
               strokeWidth={1.5}
             />
             <span className="truncate">{name}</span>
@@ -228,7 +228,7 @@ function BoundChip({
           }
           className="grid size-5 shrink-0 place-items-center rounded-[3px] text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <LinkOff className="size-3" strokeWidth={1.5} />
+          <LinkOff className="size-(--icon-dense)" strokeWidth={1.5} />
         </button>
       </Tip>
     </span>
@@ -344,7 +344,7 @@ function PaintRowView({
                   aria-disabled
                   className="grid size-5 shrink-0 cursor-default place-items-center rounded-[3px] text-muted-foreground/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <Crop className="size-3.5" strokeWidth={1.5} />
+                  <Crop className="size-(--icon-dense)" strokeWidth={1.5} />
                 </button>
               </Tip>
             )}
@@ -513,7 +513,7 @@ export function PaintList({
             />
           )}
           {rows === null ? (
-            <p className="flex h-8 items-center pr-2 pl-4 text-[11px] text-muted-foreground">
+            <p className="flex h-8 items-center pr-2 pl-4 text-xs text-muted-foreground">
               Click + to replace mixed content
             </p>
           ) : (

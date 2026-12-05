@@ -231,12 +231,12 @@ export function LayersPanel() {
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r bg-background" aria-label="Layers">
       <div className="flex items-center gap-2 border-b px-3 py-2.5">
-        <Layers className="size-4 text-muted-foreground" />
+        <Layers className="size-(--icon-dense) text-muted-foreground" />
         <h2 className="text-sm font-medium">Layers</h2>
       </div>
       {uid !== undefined && <PagesSection />}
       <div className="relative border-b p-2">
-        <Search className="pointer-events-none absolute top-1/2 left-4.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Search className="pointer-events-none absolute top-1/2 left-4.5 size-(--icon-dense) -translate-y-1/2 text-muted-foreground" />
         <Input
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
@@ -381,7 +381,7 @@ function Row({ row, prev, next, drop, renaming, onToggleOpen, onEye, onLock, onR
         title="Alt-click: everything inside"
         tabIndex={-1}
       >
-        <ChevronRight className={cn("size-3.5 transition-transform duration-200", row.open && "rotate-90")} />
+        <ChevronRight className={cn("size-(--icon-dense) transition-transform duration-200", row.open && "rotate-90")} />
       </button>
       {createElement(layerIcon(row.icon), {
         className: cn("size-3.5 shrink-0", tint && shown ? "text-component" : "text-muted-foreground"),
@@ -429,7 +429,7 @@ function Row({ row, prev, next, drop, renaming, onToggleOpen, onEye, onLock, onR
             onClick={onEye}
             aria-label={row.visible ? `Hide ${row.name}` : `Show ${row.name}`}
           >
-            {row.visible ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+            {row.visible ? <Eye className="size-(--icon-dense)" /> : <EyeOff className="size-(--icon-dense)" />}
           </button>
           <button
             type="button"
@@ -442,7 +442,7 @@ function Row({ row, prev, next, drop, renaming, onToggleOpen, onEye, onLock, onR
             onClick={onLock}
             aria-label={row.locked ? `Unlock ${row.name}` : `Lock ${row.name}`}
           >
-            {row.locked || row.locked_above ? <Lock className="size-3.5" /> : <LockOpen className="size-3.5" />}
+            {row.locked || row.locked_above ? <Lock className="size-(--icon-dense)" /> : <LockOpen className="size-(--icon-dense)" />}
           </button>
         </span>
       )}

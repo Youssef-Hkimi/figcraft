@@ -84,7 +84,7 @@ function SelectLayer({ rows, onPick }: { rows: SelectLayerRow[]; onPick: (id: st
             onClick={() => onPick(r.id)}
           >
             <span aria-hidden className="absolute left-2 grid size-3 place-items-center">
-              {r.checked ? <Check className="size-3" /> : r.locked ? <Lock className="size-3" /> : null}
+              {r.checked ? <Check className="size-(--icon-dense)" /> : r.locked ? <Lock className="size-(--icon-dense)" /> : null}
             </span>
             <span className="truncate">{r.name}</span>
           </DropdownMenuItem>

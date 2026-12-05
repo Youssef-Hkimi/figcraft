@@ -109,7 +109,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
   return (
     <div className="flex flex-col items-center py-6 text-center">
       <BrandMark className="size-16" />
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight">Welcome to StudCraft</h1>
+      <h1 className="mt-6 text-2xl font-semibold tracking-tight">Welcome to StudCraft</h1>
       <p className="mt-3 max-w-md text-[15px] text-muted-foreground">Design Roblox game screens on a real canvas, with an AI agent that builds them for you.</p>
       <Button size="lg" className="mt-8 min-w-40" onClick={onStart} autoFocus>
         Start
@@ -198,7 +198,7 @@ function ConnectAgent() {
       <div className="mt-6 divide-y rounded-2xl border bg-background">
         {apps === null ? (
           <div className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
+            <Loader2 className="size-(--icon) animate-spin" />
             Looking for agent apps…
           </div>
         ) : apps.length === 0 ? (
@@ -213,7 +213,7 @@ function ConnectAgent() {
               </div>
               {a.setUp ? (
                 <Badge variant="secondary" className="gap-1">
-                  <CheckCircle2 className="size-3.5" />
+                  <CheckCircle2 className="size-(--icon)" />
                   Set up
                 </Badge>
               ) : (
@@ -316,7 +316,7 @@ function FirstProject({ onDone }: { onDone: () => void }) {
                     on ? "border-primary bg-accent" : "text-muted-foreground hover:bg-accent/50",
                   )}
                 >
-                  <d.icon className="size-4" />
+                  <d.icon className="size-(--icon)" />
                   {d.name}
                 </button>
               )

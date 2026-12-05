@@ -16,7 +16,7 @@ import { TypedField } from "./controls"
 export function VariableTab({ ids, v }: { ids: string[]; v: VariableFace }) {
   return (
     <div>
-      <div className="truncate py-1 text-[11px] text-muted-foreground">{v.family}</div>
+      <div className="truncate py-1 text-xs text-muted-foreground">{v.family}</div>
       <Instances ids={ids} v={v} />
       {v.axes.map((a) => (
         <Axis key={a.tag} ids={ids} a={a} />
@@ -26,7 +26,7 @@ export function VariableTab({ ids, v }: { ids: string[]; v: VariableFace }) {
           <button
             type="button"
             onClick={() => void run("text.setVariations", { ids, variations: {}, replace: true })}
-            className="mt-2 rounded-[4px] text-[11px] text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-2 rounded-[4px] text-xs text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             Reset to style
           </button>
@@ -57,7 +57,7 @@ function Instances({ ids, v }: { ids: string[]; v: VariableFace }) {
           className="flex h-6 w-full min-w-0 items-center rounded-[5px] bg-muted px-2 text-left text-xs outline-none hover:ring-1 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className={v.instance === null ? "truncate text-muted-foreground" : "truncate"}>{label}</span>
-          <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+          <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
         </button>
       </Tip>
       {open && (
@@ -81,7 +81,7 @@ function Instances({ ids, v }: { ids: string[]; v: VariableFace }) {
                 }}
                 className="flex h-6 w-full items-center gap-1.5 rounded-[4px] px-1 text-left text-xs outline-none hover:bg-accent focus-visible:bg-accent"
               >
-                <span className="grid w-4 shrink-0 place-items-center">{label === name && <CheckIcon className="size-3" strokeWidth={2} />}</span>
+                <span className="grid w-4 shrink-0 place-items-center">{label === name && <CheckIcon className="size-(--icon-dense)" strokeWidth={2} />}</span>
                 <span className="truncate">{name}</span>
               </button>
             )
@@ -124,7 +124,7 @@ function Axis({ ids, a }: { ids: string[]; a: AxisRow }) {
   return (
     <div className="flex h-7 items-center gap-1.5 pt-0.5">
       <Tip tip={a.tip}>
-        <span tabIndex={0} className="w-[84px] shrink-0 truncate rounded-[3px] text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span tabIndex={0} className="w-[84px] shrink-0 truncate rounded-[3px] text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {a.name}
         </span>
       </Tip>

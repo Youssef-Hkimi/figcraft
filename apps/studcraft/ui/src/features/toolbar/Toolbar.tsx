@@ -145,7 +145,7 @@ function Group({ g, tool, places }: { g: ToolGroup; tool: string; places: boolea
               />
             }
           >
-            <ChevronDown className="size-3.5" strokeWidth={1.75} />
+            <ChevronDown className="size-(--icon-dense)" strokeWidth={1.75} />
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" alignOffset={-34} sideOffset={16} className="w-[220px] rounded-[13px] p-2">
             {g.tools.map((t) => {
@@ -156,7 +156,7 @@ function Group({ g, tool, places }: { g: ToolGroup; tool: string; places: boolea
                   className={cn("h-8 gap-0 rounded-[5px] px-0 text-xs", t.off && "text-muted-foreground")}
                   onClick={() => (t.off ? toast(t.off) : pick(t.id, g.key))}
                 >
-                  <span className="grid w-5 place-items-center">{t.id === tool && <Check className="size-3" />}</span>
+                  <span className="grid w-5 place-items-center">{t.id === tool && <Check className="size-(--icon-dense)" />}</span>
                   <ToolIcon className="ml-1 size-4" strokeWidth={1.75} />
                   <span className="ml-2 truncate">{t.label}</span>
                   <DropdownMenuShortcut className="pr-2 text-xs tracking-normal">{t.off ? "" : t.keys}</DropdownMenuShortcut>
@@ -197,7 +197,7 @@ function Modes({ mode }: { mode: "draw" | "design" }) {
               )}
             >
               <span className={cn("grid size-7 place-items-center rounded-[3px]", on && "bg-background")}>
-                <Icon className="size-3.5" strokeWidth={1.75} />
+                <Icon className="size-(--icon-dense)" strokeWidth={1.75} />
               </span>
             </button>
           </Tip>

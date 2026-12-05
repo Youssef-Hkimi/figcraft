@@ -58,12 +58,12 @@ function ZoomMenu() {
           <button
             type="button"
             aria-label="Zoom"
-            className="ml-auto flex h-6 w-14 items-center rounded-[5px] px-1.5 text-[11px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            className="ml-auto flex h-6 w-14 items-center rounded-[5px] px-1.5 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
           />
         }
       >
         {Math.round(zoom * 100)}%
-        <ChevronDown className="ml-auto size-3 text-muted-foreground" />
+        <ChevronDown className="ml-auto size-(--icon-dense) text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         {ZOOMS.map(([label, cmd, keys], i) => (
@@ -115,7 +115,7 @@ export function DesignPanel() {
         <span
           role="tab"
           aria-selected
-          className="rounded-[5px] bg-accent px-2 py-1 text-[11px] font-semibold"
+          className="rounded-[5px] bg-accent px-2 py-1 text-xs font-semibold"
         >
           Design
         </span>
@@ -125,7 +125,7 @@ export function DesignPanel() {
               role="tab"
               aria-selected={false}
               aria-disabled
-              className="rounded-[5px] px-2 py-1 text-[11px] font-semibold text-muted-foreground/50"
+              className="rounded-[5px] px-2 py-1 text-xs font-semibold text-muted-foreground/50"
             >
               Prototype
             </span>

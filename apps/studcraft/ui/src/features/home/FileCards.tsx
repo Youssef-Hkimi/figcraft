@@ -139,7 +139,7 @@ export function FileCard({ file, pinned }: { file: RecentCard; pinned: boolean }
           <button type="button" onClick={() => void openRecent(file.path)} title={file.path} className="block w-full text-left outline-none" aria-label={`Open ${file.name}`}>
             <Picture path={file.path} exists={file.exists} />
             <span className="flex items-center gap-1.5 px-1.5 pt-2.5">
-              {pinned && <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-label="Pinned" />}
+              {pinned && <Pin className="size-(--icon) shrink-0 text-muted-foreground" aria-label="Pinned" />}
               <span className="truncate text-sm font-medium">{file.name}</span>
             </span>
             <span className="block truncate px-1.5 pb-1 text-[13px] text-muted-foreground">{file.exists ? edited(file.modified) : "File not found"}</span>

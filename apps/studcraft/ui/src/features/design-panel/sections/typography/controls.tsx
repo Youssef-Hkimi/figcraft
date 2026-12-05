@@ -55,7 +55,7 @@ export function Seg<T extends string>({ items, active, onPick, label }: { items:
               active === value && "bg-background text-foreground ring-1 ring-border hover:bg-background",
             )}
           >
-            {Icon ? <Icon className="size-3.5" strokeWidth={1.5} /> : sample}
+            {Icon ? <Icon className="size-(--icon-dense)" strokeWidth={1.5} /> : sample}
           </button>
         </Tip>
       ))}
@@ -72,7 +72,7 @@ export function Caption({ children }: { children: ReactNode }) {
 export function FieldRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex h-7 items-center gap-2">
-      <span className="w-[110px] shrink-0 truncate text-[11px]">{label}</span>
+      <span className="w-[110px] shrink-0 truncate text-xs">{label}</span>
       <div className="flex min-w-0 flex-1 items-center gap-1.5">{children}</div>
     </div>
   )
@@ -88,14 +88,14 @@ export function Check({ on, label, onToggle, disabled, tag, why }: { on: boolean
       aria-label={label}
       aria-description={why}
       onClick={onToggle}
-      className="flex h-6 w-full items-center gap-2 rounded-[4px] px-1 text-left text-[11px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex h-6 w-full items-center gap-2 rounded-[4px] px-1 text-left text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span className={cn("grid size-3.5 shrink-0 place-items-center rounded-[3px]", on === false ? "border border-input" : "bg-primary text-primary-foreground")}>
-        {on === true && <CheckIcon className="size-3" strokeWidth={2} />}
-        {on === null && <Minus className="size-3" strokeWidth={2} />}
+        {on === true && <CheckIcon className="size-(--icon-dense)" strokeWidth={2} />}
+        {on === null && <Minus className="size-(--icon-dense)" strokeWidth={2} />}
       </span>
       <span className={cn("min-w-0 flex-1 truncate", disabled && "text-muted-foreground")}>{label}</span>
-      {tag && <span className="text-[10px] text-muted-foreground">{tag}</span>}
+      {tag && <span className="text-xs text-muted-foreground">{tag}</span>}
     </button>
   )
   return why ? <Tip tip={why}>{row}</Tip> : row
@@ -120,7 +120,7 @@ export function BoundChip({ ids, field, name, lead }: { ids: string[]; field: st
           onClick={() => void run("variable.bind", { ids, field, variable: null })}
           className="grid size-5 shrink-0 place-items-center rounded-[4px] text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Unlink className="size-3" strokeWidth={1.5} />
+          <Unlink className="size-(--icon-dense)" strokeWidth={1.5} />
         </button>
       </Tip>
     </div>

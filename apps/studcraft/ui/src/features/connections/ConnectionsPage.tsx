@@ -87,7 +87,7 @@ function Expander({ label, children }: { label: string; children: ReactNode }) {
         onClick={() => setOpen(!open)}
         className="flex items-center gap-1.5 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
       >
-        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+        <ChevronDown className={cn("size-(--icon) transition-transform", open && "rotate-180")} />
         {label}
       </button>
       <AnimatePresence initial={false}>
@@ -226,12 +226,12 @@ function AppCard({ app, status, onChange }: { app: AgentApp; status: AgentsStatu
       </div>
       {error ? (
         <p className="flex gap-2 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          <TriangleAlert className="mt-0.5 size-(--icon) shrink-0" />
           <span className="min-w-0 break-words">{error}</span>
         </p>
       ) : tested ? (
         <p className="flex gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm">
-          <Check className="mt-0.5 size-4 shrink-0 text-success" />
+          <Check className="mt-0.5 size-(--icon) shrink-0 text-success" />
           {tested}
         </p>
       ) : !app.installed && !app.setUp ? (
@@ -348,7 +348,7 @@ function Knows() {
             return (
               <li key={key} className="flex items-center gap-4 px-5 py-4">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
-                  <ScrollText className="size-4" />
+                  <ScrollText className="size-(--icon)" />
                 </span>
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
@@ -358,7 +358,7 @@ function Knows() {
                   </p>
                   <p className="text-sm text-muted-foreground">{s.description}</p>
                 </div>
-                {busy === key && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+                {busy === key && <Loader2 className="size-(--icon) animate-spin text-muted-foreground" />}
                 <Switch checked={s.enabled} disabled={busy !== null} aria-label={`${s.name} on`} onCheckedChange={(on) => void toggle(s, on)} />
               </li>
             )

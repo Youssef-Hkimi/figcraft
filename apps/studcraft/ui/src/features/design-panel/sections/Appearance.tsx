@@ -117,7 +117,7 @@ export function BoundField({
           }
           className="ml-0.5 grid size-[18px] shrink-0 place-items-center rounded-[4px] text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Unlink className="size-3" strokeWidth={1.5} />
+          <Unlink className="size-(--icon-dense)" strokeWidth={1.5} />
         </button>
       </Tip>
     </div>
@@ -150,7 +150,7 @@ function Dropdown({
         }
       >
         <Icon
-          className="size-3.5 shrink-0 text-muted-foreground"
+          className="size-(--icon-dense) shrink-0 text-muted-foreground"
           strokeWidth={1.5}
         />
         <span
@@ -161,7 +161,7 @@ function Dropdown({
         >
           {pick.label}
         </span>
-        <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+        <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-48">
         {pick.options.map((o) =>
@@ -225,7 +225,7 @@ function BlendRow({
             }
           >
             <Blend
-              className="size-3.5 shrink-0 text-muted-foreground"
+              className="size-(--icon-dense) shrink-0 text-muted-foreground"
               strokeWidth={1.5}
             />
             <span
@@ -236,7 +236,7 @@ function BlendRow({
             >
               {blend ?? "Mixed"}
             </span>
-            <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+            <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-52">
             {blends.map((b) => (
@@ -286,7 +286,7 @@ export function Appearance({ d }: { d: Design }) {
               aria-disabled
               className="grid size-6 place-items-center rounded-[5px] text-muted-foreground/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Variable className="size-3.5" strokeWidth={1.5} />
+              <Variable className="size-(--icon-dense)" strokeWidth={1.5} />
             </button>
           </Tip>
           {a.blends.length > 0 && (

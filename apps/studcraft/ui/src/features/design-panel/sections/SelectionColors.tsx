@@ -63,7 +63,7 @@ function ColorRowView({
               type="button"
               aria-label={`${row.name}: Edit colour`}
               onClick={() => setOpen(true)}
-              className="h-6 min-w-0 flex-1 truncate text-left text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-6 min-w-0 flex-1 truncate text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {row.name}
             </button>
@@ -87,7 +87,7 @@ function ColorRowView({
               aria-label="Color styles"
               className="grid size-6 place-items-center rounded-[5px] text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Grip className="size-3.5" strokeWidth={1.5} />
+              <Grip className="size-(--icon-dense)" strokeWidth={1.5} />
             </button>
           }
           load={async () => ((await act("paints", "styles")) as StyleRow[] | undefined) ?? []}

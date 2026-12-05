@@ -19,7 +19,7 @@ import { spring } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { closeFile, openRecent, switchTo, useFiles } from "@/app/files"
 
-const LABEL = "text-[11px] font-semibold tracking-wider uppercase"
+const LABEL = "text-xs font-semibold tracking-wider uppercase"
 
 export function FilesList() {
   const { open, recent } = useFiles()
@@ -37,7 +37,7 @@ export function FilesList() {
         className={cn(LABEL, "cursor-pointer gap-1.5 hover:text-sidebar-foreground")}
         render={<button type="button" aria-expanded={listOpen} onClick={() => setListOpen((o) => !o)} />}
       >
-        <ChevronRight className={cn("size-3.5! transition-transform duration-200", listOpen && "rotate-90")} />
+        <ChevronRight className={cn("size-(--icon)! transition-transform duration-200", listOpen && "rotate-90")} />
         Files
         <span className="ml-auto font-medium tabular-nums">{total}</span>
       </SidebarGroupLabel>
@@ -53,7 +53,7 @@ export function FilesList() {
           >
             <SidebarGroupContent className="space-y-1 pt-1">
               <div className="relative px-0.5 pb-1">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-[calc(50%+2px)] text-muted-foreground" />
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-(--icon) -translate-y-[calc(50%+2px)] text-muted-foreground" />
                 <SidebarInput
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}

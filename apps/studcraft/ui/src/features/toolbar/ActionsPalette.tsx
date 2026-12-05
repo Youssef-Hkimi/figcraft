@@ -171,7 +171,7 @@ export function ActionsPalette({
                       )}
                     >
                       <span className="truncate">{row.label}</span>
-                      <span className="ml-auto pl-3 text-[11px] whitespace-nowrap text-muted-foreground">
+                      <span className="ml-auto pl-3 text-xs whitespace-nowrap text-muted-foreground">
                         {row.hint}
                       </span>
                     </button>

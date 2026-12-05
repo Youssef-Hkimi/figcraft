@@ -169,7 +169,7 @@ export function FontPicker({ ids, family }: { ids: string[]; family: string | nu
         }
       >
         <span className={cn("truncate", family === null && "text-muted-foreground")}>{family ?? "Mixed"}</span>
-        <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+        <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="isolate z-50 outline-none" side="bottom" align="start" sideOffset={4}>
@@ -237,7 +237,7 @@ export function FontPicker({ ids, family }: { ids: string[]; family: string | nu
                         )}
                         style={{ top: i * ROW, height: ROW }}
                       >
-                        <span className="grid w-4 shrink-0 place-items-center">{same(family, r.family) && <Check className="size-3" strokeWidth={2} />}</span>
+                        <span className="grid w-4 shrink-0 place-items-center">{same(family, r.family) && <Check className="size-(--icon-dense)" strokeWidth={2} />}</span>
                         <span className="flex min-w-0 flex-1 items-center overflow-hidden">
                           <FamilyName family={r.family} preview={r.source === null ? previews.get(r.family) : null} />
                         </span>

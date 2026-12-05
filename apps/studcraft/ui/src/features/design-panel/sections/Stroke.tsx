@@ -54,7 +54,7 @@ function Dropdown({ text, options, value, label, onPick }: { text: string; optio
         }
       >
         <span className={cn("truncate", text === "Mixed" && "text-muted-foreground")}>{text}</span>
-        <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+        <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-44">
         {options.map(([v, l]) => (
@@ -82,7 +82,7 @@ function SidesMenu({ ids }: { ids: string[] }) {
             />
           }
         >
-          <Scan className="size-3.5" strokeWidth={1.5} />
+          <Scan className="size-(--icon-dense)" strokeWidth={1.5} />
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent className="w-36">

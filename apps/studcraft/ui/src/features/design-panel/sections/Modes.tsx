@@ -27,7 +27,7 @@ function Picker({ ids, r }: { ids: string[]; r: ModeRow }) {
         }
       >
         <span className={cn("truncate", mixed && "text-muted-foreground")}>{r.label}</span>
-        <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+        <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-[180px]">
         <DropdownMenuCheckboxItem closeOnClick className="text-xs" checked={r.isAuto} onClick={() => set(null)}>
@@ -52,7 +52,7 @@ export function Modes({ d }: { d: Design }) {
       {m.rows.map((r, i) => {
         // Library collections under their library's name.
         const heading = r.libraryId !== null && r.libraryId !== (m.rows[i - 1]?.libraryId ?? null)
-        const name = <span className="truncate text-[11px]">{r.name}</span>
+        const name = <span className="truncate text-xs">{r.name}</span>
         return (
           <div key={`${r.libraryId ?? ""}/${r.key ?? ""}/${r.local ?? ""}`}>
             {heading && r.library && <Sublabels a={r.library} />}
@@ -60,7 +60,7 @@ export function Modes({ d }: { d: Design }) {
             <div className="grid h-8 grid-cols-[7fr_13fr_24px] items-center gap-2 pr-2 pl-4">
               {r.hover !== r.name ? (
                 <Tip tip={r.hover}>
-                  <span tabIndex={0} className="min-w-0 truncate text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <span tabIndex={0} className="min-w-0 truncate text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     {r.name}
                   </span>
                 </Tip>

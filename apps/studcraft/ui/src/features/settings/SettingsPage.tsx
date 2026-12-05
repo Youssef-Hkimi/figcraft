@@ -56,7 +56,7 @@ export function SettingsPage() {
   return (
     <div className="flex min-h-0 flex-1">
       <nav aria-label="Settings sections" className="w-60 shrink-0 space-y-1 overflow-y-auto border-r px-3 py-6">
-        <h1 className="px-3 pb-3 text-lg font-semibold tracking-tight">Settings</h1>
+        <h1 className="px-3 pb-3 text-2xl font-semibold tracking-tight">Settings</h1>
         {list.map((s) => (
           <button
             key={s.id}
@@ -64,11 +64,11 @@ export function SettingsPage() {
             aria-current={s.id === active.id ? "page" : undefined}
             onClick={() => setParams({ s: s.id }, { replace: true })}
             className={cn(
-              "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/30",
+              "flex h-9 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/30",
               s.id === active.id ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground"
             )}
           >
-            <s.icon className="size-4 shrink-0" />
+            <s.icon className="size-(--icon) shrink-0" />
             <span className="flex-1 truncate">{s.label}</span>
           </button>
         ))}

@@ -44,16 +44,16 @@ export function Settings({ ids, a, instanceWhy }: { ids: string[]; a: Auto; inst
             />
           }
         >
-          <Ellipsis className="size-3.5" strokeWidth={1.5} />
+          <Ellipsis className="size-(--icon-dense)" strokeWidth={1.5} />
         </Popover.Trigger>
       </Tip>
       <Popover.Portal>
         <Popover.Positioner side="left" align="start" sideOffset={12} className="isolate z-50">
           <Popover.Popup className="w-64 rounded-xl bg-popover p-3 text-popover-foreground shadow-lg ring-1 ring-foreground/5 outline-none dark:ring-foreground/10">
             <div className="mb-2 flex items-center">
-              <Popover.Title className="text-[11px] font-semibold">Auto layout</Popover.Title>
+              <Popover.Title className="text-xs font-semibold">Auto layout</Popover.Title>
               <Popover.Close aria-label="Close" className="ml-auto grid size-6 place-items-center rounded-[5px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
-                <X className="size-3.5" strokeWidth={1.5} />
+                <X className="size-(--icon-dense)" strokeWidth={1.5} />
               </Popover.Close>
             </div>
             <Greyed why={instanceWhy}>

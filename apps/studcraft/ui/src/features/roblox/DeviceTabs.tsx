@@ -41,7 +41,7 @@ function Marks({ m }: { m: DeviceMarks }) {
       {m.controls.map((z) => (
         <g key={z.label}>
           <rect x={z.rect[0]} y={z.rect[1]} width={z.rect[2]} height={z.rect[3]} rx={Math.min(z.rect[2], z.rect[3]) / 2} className="fill-warning/15 stroke-warning" />
-          <text x={z.rect[0] + z.rect[2] / 2} y={z.rect[1] - 4} textAnchor="middle" className="fill-warning text-[10px] font-medium">
+          <text x={z.rect[0] + z.rect[2] / 2} y={z.rect[1] - 4} textAnchor="middle" className="fill-warning text-xs font-medium">
             {z.label}
           </text>
         </g>
@@ -49,7 +49,7 @@ function Marks({ m }: { m: DeviceMarks }) {
       {m.problems.map((p, i) => (
         <Rect key={`p${i}`} b={p.rect} className={cn("fill-none stroke-2", p.fail ? "stroke-destructive" : "stroke-warning")} />
       ))}
-      <text x={x} y={y - 6} className="fill-muted-foreground text-[11px] font-medium">
+      <text x={x} y={y - 6} className="fill-muted-foreground text-xs font-medium">
         {m.label}
       </text>
     </svg>
@@ -85,7 +85,7 @@ export function DeviceTabs() {
                     />
                   }
                 >
-                  <Icon className="size-4" />
+                  <Icon className="size-(--icon)" />
                   <span>{t.name}</span>
                   <StatusDot state={t.dot} />
                 </TooltipTrigger>

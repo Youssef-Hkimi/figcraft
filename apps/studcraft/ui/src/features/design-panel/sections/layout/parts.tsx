@@ -53,12 +53,12 @@ export function Dropdown({
       >
         {Icon && (
           <span className="relative grid size-3.5 shrink-0 place-items-center text-muted-foreground">
-            <Icon className="size-3.5" strokeWidth={1.5} />
+            <Icon className="size-(--icon-dense)" strokeWidth={1.5} />
             {mark}
           </span>
         )}
         <span className={cn("truncate", muted && "text-muted-foreground")}>{text}</span>
-        <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+        <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-52">
         {entries.map((e, i) =>
@@ -69,7 +69,7 @@ export function Dropdown({
               {e.label}
               {e.checked && (
                 <DropdownMenuShortcut>
-                  <Check className="size-3" />
+                  <Check className="size-(--icon-dense)" />
                 </DropdownMenuShortcut>
               )}
             </DropdownMenuItem>
@@ -93,7 +93,7 @@ export function Checkbox({ checked, label, disabled, onToggle }: { checked: bool
       className="flex h-6 items-center gap-2 rounded-[5px] text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
     >
       <span className={cn("grid size-3.5 place-items-center rounded-[3px] border border-muted-foreground/60", checked && "border-primary bg-primary text-primary-foreground")}>
-        {checked && <Check className="size-3" strokeWidth={2} />}
+        {checked && <Check className="size-(--icon-dense)" strokeWidth={2} />}
       </span>
       {label}
     </button>
@@ -117,7 +117,7 @@ export function Switcher({ items, active, disabled, className }: { items: { icon
               i === active && "bg-background text-foreground shadow-xs",
             )}
           >
-            <Icon className="size-3.5" strokeWidth={1.5} />
+            <Icon className="size-(--icon-dense)" strokeWidth={1.5} />
           </button>
         </Tip>
       ))}
@@ -133,7 +133,7 @@ export function AddSlot({ label, tip, onClick }: { label: string; tip: string; o
         type="button"
         aria-label={tip}
         onClick={onClick}
-        className="flex h-6 min-w-0 items-center gap-1 rounded-[5px] border px-2 text-[11px] text-muted-foreground outline-none hover:border-ring/60 focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-6 min-w-0 items-center gap-1 rounded-[5px] border px-2 text-xs text-muted-foreground outline-none hover:border-ring/60 focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Plus className="size-2.5 shrink-0" strokeWidth={1.5} />
         <span className="truncate">{label}</span>

@@ -56,7 +56,7 @@ export function RobloxSection() {
                 onClick={() => setOpen(expanded ? "" : d.id)}
                 className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-xs hover:bg-accent"
               >
-                {d.findings.length > 0 ? (expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />) : <span className="size-3" />}
+                {d.findings.length > 0 ? (expanded ? <ChevronDown className="size-(--icon)" /> : <ChevronRight className="size-(--icon)" />) : <span className="size-3" />}
                 <StatusDot state={d.passed ? (d.findings.length ? "warn" : "pass") : "fail"} />
                 <span className="font-medium">{d.name}</span>
                 <span className="ml-auto text-muted-foreground">
@@ -90,7 +90,7 @@ export function RobloxSection() {
       </ul>
       {r.warnings.length > 0 && (
         <div className="px-4 pt-2">
-          <p className="text-[11px] font-semibold">Export notes</p>
+          <p className="text-xs font-semibold">Export notes</p>
           <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {r.warnings.map((w, i) => (
               <li key={i}>{w}</li>

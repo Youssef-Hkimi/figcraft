@@ -33,7 +33,7 @@ function TextButton({ label, tip, disabled, onClick }: { label: string; tip?: st
       aria-disabled={disabled || undefined}
       onClick={() => !disabled && onClick()}
       className={cn(
-        "h-6 shrink-0 rounded-[5px] bg-muted px-2 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "h-6 shrink-0 rounded-[5px] bg-muted px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
         disabled ? "text-muted-foreground/50" : "hover:bg-accent",
       )}
     >
@@ -45,8 +45,8 @@ function TextButton({ label, tip, disabled, onClick }: { label: string; tip?: st
 
 /** A gradient kind's little picture, in the text colour (no user colour). */
 function KindArt({ kind }: { kind: PaintKind }) {
-  if (kind === "image") return <Image className="size-3.5" strokeWidth={1.5} />
-  if (kind === "pattern") return <Grid2x2 className="size-3.5" strokeWidth={1.5} />
+  if (kind === "image") return <Image className="size-(--icon-dense)" strokeWidth={1.5} />
+  if (kind === "pattern") return <Grid2x2 className="size-(--icon-dense)" strokeWidth={1.5} />
   const art: Record<string, CSSProperties> = {
     solid: { background: "currentColor" },
     linear: { backgroundImage: "linear-gradient(90deg, currentColor, transparent)" },
@@ -107,9 +107,9 @@ export function BlendRow({ blend, blends, onBlend }: { blend: string; blends: st
               />
             }
           >
-            <Blend className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+            <Blend className="size-(--icon-dense) shrink-0 text-muted-foreground" strokeWidth={1.5} />
             <span className="truncate">{blend}</span>
-            <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+            <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
           </DropdownMenuTrigger>
         </Tip>
         <DropdownMenuContent className="max-h-80 w-52">
@@ -206,7 +206,7 @@ export function GradientControls({ paint, stop, onStop, onEdit }: { paint: Paint
         <TextButton label="Rotate 90°" onClick={() => void onEdit({ t: "rotate" }, "done")} />
       </div>
       {sel && (
-        <div className="flex h-6 items-center gap-2 px-4 text-[11px]">
+        <div className="flex h-6 items-center gap-2 px-4 text-xs">
           <span aria-hidden className="relative size-3.5 overflow-hidden rounded-[2px] ring-1 ring-border ring-inset" style={checker(3.5)}>
             <span className="absolute inset-0" style={{ backgroundColor: sel.color.css }} />
           </span>
@@ -303,7 +303,7 @@ function Presets({ info, actions }: { info: ImageInfo; actions?: ImageActions })
               }
             >
               <span className="truncate">{info.preset}</span>
-              <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+              <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
             </DropdownMenuTrigger>
           </Tip>
           <DropdownMenuContent className="w-48">
@@ -325,7 +325,7 @@ function Presets({ info, actions }: { info: ImageInfo; actions?: ImageActions })
                     actions?.deletePreset(name)
                   }}
                 >
-                  <X className="size-3" />
+                  <X className="size-(--icon-dense)" />
                 </button>
               </DropdownMenuItem>
             ))}
@@ -355,7 +355,7 @@ function Presets({ info, actions }: { info: ImageInfo; actions?: ImageActions })
             onKeyDown={(e) => e.key === "Escape" && setNaming(null)}
             className="h-6 min-w-0 flex-1 rounded-[5px] bg-muted px-2 text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
-          <button type="submit" disabled={!naming.trim()} className="h-6 rounded-[5px] bg-primary px-2 text-[11px] text-primary-foreground disabled:opacity-50">
+          <button type="submit" disabled={!naming.trim()} className="h-6 rounded-[5px] bg-primary px-2 text-xs text-primary-foreground disabled:opacity-50">
             Save
           </button>
         </form>
@@ -380,14 +380,14 @@ export function ImageControls({ info, image, actions, onEdit }: { info: ImageInf
             onClick={() => void onEdit({ t: "rotateImage" }, "done")}
             className="grid size-6 place-items-center rounded-[5px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <RotateCw className="size-3.5" strokeWidth={1.5} />
+            <RotateCw className="size-(--icon-dense)" strokeWidth={1.5} />
           </button>
         </Tip>
       </div>
-      <p className="truncate px-4 text-[11px] text-muted-foreground">{info.profile}</p>
+      <p className="truncate px-4 text-xs text-muted-foreground">{info.profile}</p>
       <Presets info={info} actions={actions} />
       {FILTERS.map(([name, label], k) => (
-        <label key={name} className="flex h-5 items-center gap-2 px-4 text-[11px]">
+        <label key={name} className="flex h-5 items-center gap-2 px-4 text-xs">
           <span className="w-[72px] shrink-0">{label}</span>
           <input
             type="range"

@@ -22,7 +22,7 @@ import type { Points as P } from "@/design-model/points"
 import { act, Choice, NumberField, Row, run, Section, Segmented, Sublabels, Tip, useDraft } from "../fields"
 
 function Note({ text }: { text: string }) {
-  return <p className="px-4 pb-2 text-[11px] text-muted-foreground">{text}</p>
+  return <p className="px-4 pb-2 text-xs text-muted-foreground">{text}</p>
 }
 
 /**
@@ -127,7 +127,7 @@ function AlignRow({ count }: { count: number }) {
                   />
                 }
               >
-                <AlignHorizontalDistributeCenter className="size-3.5" strokeWidth={1.5} />
+                <AlignHorizontalDistributeCenter className="size-(--icon-dense)" strokeWidth={1.5} />
               </DropdownMenuTrigger>
             </Tip>
             <DropdownMenuContent className="w-60">

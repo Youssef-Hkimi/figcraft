@@ -24,7 +24,7 @@ import { newFile, openFile } from "@/app/files"
 import { useApp } from "@/app/store"
 import { cn } from "@/lib/utils"
 
-const LABEL = "text-[11px] font-semibold tracking-wider uppercase"
+const LABEL = "text-xs font-semibold tracking-wider uppercase"
 
 export function AppSidebar() {
   const { pathname } = useLocation()

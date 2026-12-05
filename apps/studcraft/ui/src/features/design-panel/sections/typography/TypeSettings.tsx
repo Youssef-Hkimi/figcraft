@@ -77,7 +77,7 @@ export function TypeSettings({ t }: { t: Typography }) {
             />
           }
         >
-          <Ellipsis className="size-3.5" strokeWidth={1.5} />
+          <Ellipsis className="size-(--icon-dense)" strokeWidth={1.5} />
         </Popover.Trigger>
       </Tip>
       <Popover.Portal>
@@ -249,7 +249,7 @@ function DecorationDetails({ ids, look }: { ids: string[]; look: NonNullable<S["
                 type="button"
                 aria-label={`${label}: Auto`}
                 onClick={() => void setStyle(ids, { [key]: "auto" })}
-                className="shrink-0 rounded-[4px] px-1 text-[11px] text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                className="shrink-0 rounded-[4px] px-1 text-xs text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Auto
               </button>
@@ -275,7 +275,7 @@ function DecorationDetails({ ids, look }: { ids: string[]; look: NonNullable<S["
 function Details({ ids, s, face }: { ids: string[]; s: S; face: FaceInfo | null }) {
   return (
     <div>
-      <div className="truncate py-1 text-[11px] text-muted-foreground">{face?.name ?? ""}</div>
+      <div className="truncate py-1 text-xs text-muted-foreground">{face?.name ?? ""}</div>
       <Caption>Position</Caption>
       <Seg
         label="Position"

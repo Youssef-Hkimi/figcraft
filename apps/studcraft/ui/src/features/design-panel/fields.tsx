@@ -82,7 +82,7 @@ export function Section({
   return (
     <section aria-label={title} className="border-b pb-2 last:border-b-0">
       <div className="flex h-10 items-center pr-2 pl-4" onClick={onAdd ? (e) => e.target === e.currentTarget && onAdd() : undefined}>
-        <h3 className={cn("text-[11px] font-semibold", dim && "text-muted-foreground")}>{title}</h3>
+        <h3 className={cn("text-xs font-semibold", dim && "text-muted-foreground")}>{title}</h3>
         <div className="ml-auto flex gap-1">{buttons}</div>
       </div>
       {children}
@@ -93,7 +93,7 @@ export function Section({
 /** The small labels over a row: one, or one per column. */
 export function Sublabels({ a, b }: { a: string; b?: string }) {
   return (
-    <div className="grid h-3 grid-cols-[1fr_1fr_24px] gap-2 pr-2 pl-4 text-[10px] leading-3 text-muted-foreground">
+    <div className="grid h-3 grid-cols-[1fr_1fr_24px] gap-2 pr-2 pl-4 text-xs leading-3 text-muted-foreground">
       <span className={cn("truncate", !b && "col-span-3")}>{a}</span>
       {b && <span className="truncate">{b}</span>}
     </div>
@@ -129,7 +129,7 @@ export function IconButton({ icon: Icon, tip, on, disabled, onClick }: { icon: L
           on && "bg-accent",
         )}
       >
-        <Icon className="size-3.5" strokeWidth={1.5} />
+        <Icon className="size-(--icon-dense)" strokeWidth={1.5} />
       </button>
     </Tip>
   )
@@ -148,7 +148,7 @@ export function Segmented({ items, disabled, why }: { items: { icon: LucideIcon;
             onClick={onClick}
             className="grid h-6 flex-1 place-items-center text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:hover:bg-transparent"
           >
-            <Icon className="size-3.5" strokeWidth={1.5} />
+            <Icon className="size-(--icon-dense)" strokeWidth={1.5} />
           </button>
         </Tip>
       ))}
@@ -306,7 +306,7 @@ export function Choice({ value, options, label, onPick }: { value: string | null
         }
       >
         <span className={cn("truncate", value === null && "text-muted-foreground")}>{shown}</span>
-        <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+        <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-44">
         {options.map(([v, l]) => (

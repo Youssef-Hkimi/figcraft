@@ -44,7 +44,7 @@ function AgentStrip() {
   return (
     <section aria-label="Agents" className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3">
       <span className="grid size-9 place-items-center rounded-xl border bg-background">
-        <Bot className="size-4" />
+        <Bot className="size-(--icon)" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 text-sm font-medium">
@@ -249,7 +249,7 @@ export function HomePage() {
         <section aria-labelledby="home-files" className="space-y-4">
           <SectionHead id="home-files" title="Your files" count={recent === null ? undefined : pinned.length + rest.length}>
             <div className="relative ml-auto w-full max-w-xs">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-(--icon) -translate-y-1/2 text-muted-foreground" />
               <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search files" aria-label="Search files" className="h-9 pl-9" />
               {query && (
                 <Button variant="ghost" size="icon-sm" aria-label="Clear the search" className="absolute top-1/2 right-1 -translate-y-1/2" onClick={() => setQuery("")}>

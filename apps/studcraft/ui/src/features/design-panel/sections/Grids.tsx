@@ -191,7 +191,7 @@ function GridList({ ids, g }: { ids: string[]; g: G }) {
           aria-disabled
           className="grid size-6 place-items-center rounded-[5px] text-muted-foreground/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Grip className="size-3.5" strokeWidth={1.5} />
+          <Grip className="size-(--icon-dense)" strokeWidth={1.5} />
         </button>
       </Tip>
       <IconButton icon={Plus} tip="Add layout grid" onClick={() => void run("grid.add", { ids })} />
@@ -210,7 +210,7 @@ function GridList({ ids, g }: { ids: string[]; g: G }) {
         <div className="flex h-8 items-center gap-1 pr-2 pl-4">
           <Tip tip="Changing a grid style is not in StudCraft yet">
             <span aria-disabled className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-[5px] px-1.5 text-xs">
-              <Grip className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+              <Grip className="size-(--icon-dense) shrink-0 text-muted-foreground" strokeWidth={1.5} />
               <span className="truncate">{g.style}</span>
             </span>
           </Tip>

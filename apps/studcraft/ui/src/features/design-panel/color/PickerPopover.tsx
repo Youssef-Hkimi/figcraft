@@ -87,12 +87,12 @@ export function PickerPopover({ paint, label, open, onOpenChange, load, revision
             className="max-h-(--available-height) w-60 overflow-y-auto rounded-xl bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none"
           >
             <div className="flex h-10 items-center pr-2 pl-4">
-              <Popover.Title className="text-[11px] font-semibold">Custom</Popover.Title>
+              <Popover.Title className="text-xs font-semibold">Custom</Popover.Title>
               <Popover.Close
                 aria-label="Close"
                 className="ml-auto grid size-6 place-items-center rounded-[5px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <X className="size-3.5" strokeWidth={1.5} />
+                <X className="size-(--icon-dense)" strokeWidth={1.5} />
               </Popover.Close>
             </div>
             {model && <ColorPicker picker={model} ids={ids} onEdit={onEdit} image={image} />}

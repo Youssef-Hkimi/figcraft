@@ -45,7 +45,7 @@ export function General() {
               <RadioGroupItem value={t.id} className="mt-0.5" />
               <span className="space-y-1">
                 <span className="flex items-center gap-2 text-sm font-medium">
-                  <t.icon className="size-4 text-muted-foreground" />
+                  <t.icon className="size-(--icon) text-muted-foreground" />
                   {t.label}
                 </span>
                 <span className="block text-sm text-muted-foreground">{t.text}</span>

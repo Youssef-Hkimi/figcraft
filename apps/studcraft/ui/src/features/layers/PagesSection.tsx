@@ -52,7 +52,7 @@ export function PagesSection() {
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
-          <ChevronRight className={cn("size-3.5 transition-transform duration-200", open && "rotate-90")} />
+          <ChevronRight className={cn("size-(--icon-dense) transition-transform duration-200", open && "rotate-90")} />
           Pages
         </button>
         <Button variant="ghost" size="icon-sm" aria-label="Add page" title="Add page" onClick={() => void act("page.add", {})}>

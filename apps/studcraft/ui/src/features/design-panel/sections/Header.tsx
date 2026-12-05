@@ -105,7 +105,7 @@ function TypeMenu({ ids, h }: { ids: string[]; h: H }) {
         byCategory(h.presets).map(([cat, list]) => (
           <DropdownMenuGroup key={cat}>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-[11px] font-semibold">
+            <DropdownMenuLabel className="text-xs font-semibold">
               {cat}
             </DropdownMenuLabel>
             {list.map((p) => (
@@ -141,7 +141,7 @@ function Label({ ids, h }: { ids: string[]; h: H }) {
   const body = (
     <>
       {h.icon && (
-        <Icon className="size-3.5 shrink-0 text-component" strokeWidth={1.5} />
+        <Icon className="size-(--icon-dense) shrink-0 text-component" strokeWidth={1.5} />
       )}
       <span
         className="truncate"
@@ -217,7 +217,7 @@ function StatusButton({ ids, h }: { ids: string[]; h: H }) {
         >
           <Code
             className={cn(
-              "size-3.5",
+              "size-(--icon-dense)",
               s.tone === "changed" && "text-canvas-dev-changed",
               s.tone === "ready" && "text-canvas-accent"
             )}
@@ -253,7 +253,7 @@ function QuickActions({ h }: { h: H }) {
                 />
               }
             >
-              <Component className="size-3.5" strokeWidth={1.5} />
+              <Component className="size-(--icon-dense)" strokeWidth={1.5} />
               <ChevronDown className="size-2 text-muted-foreground" />
             </DropdownMenuTrigger>
           </Tip>
@@ -303,7 +303,7 @@ function QuickActions({ h }: { h: H }) {
             const Icon = BOOL_ICONS[b.op] ?? SquaresUnite
             const row = (
               <>
-                <Icon className="size-3.5" strokeWidth={1.5} />
+                <Icon className="size-(--icon-dense)" strokeWidth={1.5} />
                 {b.command.label}
                 {b.command.keys && (
                   <DropdownMenuShortcut>{b.command.keys}</DropdownMenuShortcut>
@@ -380,7 +380,7 @@ export function Header({ d }: { d: Design }) {
             className="flex h-6 w-40 items-center gap-1.5 rounded-[5px] bg-muted px-1.5 text-xs outline-none hover:ring-1 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Boxes
-              className="size-3.5 text-muted-foreground"
+              className="size-(--icon-dense) text-muted-foreground"
               strokeWidth={1.5}
             />
             <span className="truncate">{combine.label}</span>
@@ -394,7 +394,7 @@ export function Header({ d }: { d: Design }) {
               tabIndex={0}
               aria-disabled
               aria-label={`${part} (not in StudCraft yet)`}
-              className="text-[11px] font-semibold text-muted-foreground/60 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="text-xs font-semibold text-muted-foreground/60 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {part}
             </span>
@@ -429,7 +429,7 @@ export function FrameToolPanel() {
   return (
     <section aria-label="Frame" className="pb-2">
       <div className="flex h-10 items-center pr-2 pl-4">
-        <h3 className="text-[11px] font-semibold">Frame</h3>
+        <h3 className="text-xs font-semibold">Frame</h3>
       </div>
       <div className="pr-2 pb-1 pl-4">
         <button
@@ -449,7 +449,7 @@ export function FrameToolPanel() {
               type="button"
               aria-expanded={shown}
               onClick={() => setOpen({ ...open, [cat]: !shown })}
-              className="mx-2 flex h-8 w-[calc(100%-16px)] items-center gap-1.5 rounded-[5px] px-2 text-[11px] font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              className="mx-2 flex h-8 w-[calc(100%-16px)] items-center gap-1.5 rounded-[5px] px-2 text-xs font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >
               {shown ? (
                 <ChevronDown className="size-2.5 text-muted-foreground" />
@@ -465,7 +465,7 @@ export function FrameToolPanel() {
                   type="button"
                   aria-label={`${p.name}, ${p.size}`}
                   onClick={() => void act("header", "preset", { name: p.name, device: p.device })}
-                  className="mx-2 flex h-7 w-[calc(100%-16px)] items-center rounded-[5px] pr-2 pl-6 text-[11px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                  className="mx-2 flex h-7 w-[calc(100%-16px)] items-center rounded-[5px] pr-2 pl-6 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {p.name}
                   <span className="ml-auto text-muted-foreground">

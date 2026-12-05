@@ -44,7 +44,7 @@ function Background({ p }: { p: P }) {
         </span>
         {p.bound ? (
           <Tip tip="Variables are not in StudCraft yet">
-            <span aria-label={`Background colour variable ${p.bound}`} className="mx-2 min-w-0 flex-1 truncate rounded-[4px] bg-accent px-1.5 text-[11px] text-muted-foreground">
+            <span aria-label={`Background colour variable ${p.bound}`} className="mx-2 min-w-0 flex-1 truncate rounded-[4px] bg-accent px-1.5 text-xs text-muted-foreground">
               {p.bound}
             </span>
           </Tip>
@@ -69,7 +69,7 @@ function Background({ p }: { p: P }) {
                 e.currentTarget.blur()
               }
             }}
-            className="h-6 min-w-0 flex-1 bg-transparent px-2 text-[11px] outline-none"
+            className="h-6 min-w-0 flex-1 bg-transparent px-2 text-xs outline-none"
           />
         )}
         <span aria-hidden className="h-4 w-px shrink-0 bg-background" />
@@ -94,7 +94,7 @@ function ProfileDialog({ p, chosen, setChosen }: { p: P; chosen: string | null; 
       <DialogContent className="sm:max-w-[380px]">
         <DialogHeader>
           <DialogTitle>Color profile</DialogTitle>
-          <DialogDescription className="text-[11px]">Color values in this file are in this color space.</DialogDescription>
+          <DialogDescription className="text-xs">Color values in this file are in this color space.</DialogDescription>
         </DialogHeader>
         <div role="radiogroup" aria-label="Color profile" className="grid gap-1">
           {p.profiles.map((x: PageProfile) => {
@@ -118,14 +118,14 @@ function ProfileDialog({ p, chosen, setChosen }: { p: P; chosen: string | null; 
           })}
         </div>
         {chosen === p.profile || !pick ? (
-          <p className="text-[11px] text-muted-foreground">Choose another profile to change it.</p>
+          <p className="text-xs text-muted-foreground">Choose another profile to change it.</p>
         ) : (
           <>
-            <p className="text-[11px]">
+            <p className="text-xs">
               Keep appearance converts every color value to {pick.label} so colors look the same. Keep values leaves the numbers as they are, so colors shift.
             </p>
             {!pick.srgb && (
-              <p className="text-[11px] text-muted-foreground">The canvas previews colors in sRGB; PNG, JPG and WebP exports that use the file&apos;s profile are tagged Display P3.</p>
+              <p className="text-xs text-muted-foreground">The canvas previews colors in sRGB; PNG, JPG and WebP exports that use the file&apos;s profile are tagged Display P3.</p>
             )}
             <DialogFooter>
               <Button size="sm" onClick={() => apply(true)}>
@@ -160,7 +160,7 @@ function ColorProfile({ p }: { p: P }) {
             }
           >
             <span className="truncate">{current?.label}</span>
-            <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+            <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-40">
             {p.profiles.map((x) => (
@@ -188,15 +188,15 @@ function StyleRow({ s, indent }: { s: PageStyleRow; indent: boolean }) {
         type="button"
         aria-label={s.name}
         aria-disabled
-        className={cn("flex h-7 w-full items-center gap-2 pr-2 text-left text-[11px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring", indent ? "pl-7" : "pl-4")}
+        className={cn("flex h-7 w-full items-center gap-2 pr-2 text-left text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring", indent ? "pl-7" : "pl-4")}
       >
         {s.swatch ? (
           <span className="size-4 shrink-0 rounded-[3px] ring-1 ring-foreground/15" style={{ background: s.swatch }} />
         ) : (
-          <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+          <Icon className="size-(--icon-dense) shrink-0 text-muted-foreground" strokeWidth={1.5} />
         )}
         <span className="min-w-0 flex-1 truncate">{s.name}</span>
-        {s.meta && <span className="shrink-0 text-[10px] text-muted-foreground">{s.meta}</span>}
+        {s.meta && <span className="shrink-0 text-xs text-muted-foreground">{s.meta}</span>}
       </button>
     </Tip>
   )
@@ -221,7 +221,7 @@ export function Page({ d }: { d: Design }) {
               aria-disabled
               className="col-span-2 flex h-6 w-[200px] items-center gap-2 rounded-[5px] bg-muted px-2 text-left text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Library className="size-3.5 shrink-0" strokeWidth={1.5} />
+              <Library className="size-(--icon-dense) shrink-0" strokeWidth={1.5} />
               Open variables ({p.variables})
             </button>
           </Tip>
@@ -231,11 +231,11 @@ export function Page({ d }: { d: Design }) {
       <Section title="Local styles" dim={!styles}>
         {p.styles.map((g) => (
           <div key={g.title} role="group" aria-label={g.title}>
-            <div className="flex h-6 items-center px-4 text-[11px] text-muted-foreground">{g.title}</div>
+            <div className="flex h-6 items-center px-4 text-xs text-muted-foreground">{g.title}</div>
             {g.folders.map((f) => (
               <div key={f.name}>
                 {f.name && (
-                  <div className="flex h-6 items-center px-4 text-[11px] font-semibold">
+                  <div className="flex h-6 items-center px-4 text-xs font-semibold">
                     <span className="truncate">{f.name}</span>
                   </div>
                 )}

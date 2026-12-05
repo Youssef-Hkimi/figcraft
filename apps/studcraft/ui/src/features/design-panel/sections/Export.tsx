@@ -39,7 +39,7 @@ export function WideButton({ label, onClick }: { label: string; onClick: () => v
           type="button"
           aria-label={label}
           onClick={onClick}
-          className="h-6 w-full truncate rounded-[5px] border px-2 text-[11px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-6 w-full truncate rounded-[5px] border px-2 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           {label}
         </button>
@@ -60,7 +60,7 @@ export function CheckRow({ label, on, onClick }: { label: string; on: boolean; o
       className="flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-left text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span className={cn("grid size-3.5 shrink-0 place-items-center rounded-[3px] border", on && "border-primary bg-primary text-primary-foreground")}>
-        {on && <Check className="size-3" strokeWidth={2} />}
+        {on && <Check className="size-(--icon-dense)" strokeWidth={2} />}
       </span>
       {label}
     </button>
@@ -144,7 +144,7 @@ function SizeField({ value, presets, onSet }: { value: string; presets: string[]
         <DropdownMenuTrigger
           render={<button type="button" aria-label="Size presets" className="grid h-6 w-3.5 shrink-0 place-items-center text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />}
         >
-          <ChevronDown className="size-3" />
+          <ChevronDown className="size-(--icon-dense)" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-24">
           {presets.map((p) => (
@@ -173,7 +173,7 @@ function FormatMenu({ e, row, onPick }: { e: E; row: ExportRow; onPick: (ext: st
       }
     >
       {current?.label}
-      <ChevronDown className="ml-auto size-3 text-muted-foreground" />
+      <ChevronDown className="ml-auto size-(--icon-dense) text-muted-foreground" />
     </DropdownMenuTrigger>
   )
   return (
@@ -201,7 +201,7 @@ function FormatMenu({ e, row, onPick }: { e: E; row: ExportRow; onPick: (ext: st
 }
 
 function Label({ children }: { children: ReactNode }) {
-  return <div className="px-2 pt-2 pb-1 text-[11px] text-muted-foreground">{children}</div>
+  return <div className="px-2 pt-2 pb-1 text-xs text-muted-foreground">{children}</div>
 }
 
 /** A setting's advanced options (FigCraft: `advanced_options`): its checkboxes, then XML's
@@ -246,21 +246,21 @@ function PrintRow({ ids, index, row }: { ids: string[]; index: number; row: Expo
           <button
             type="button"
             aria-label={`PDF print settings: ${p.summary}`}
-            className="flex h-6 w-full min-w-0 items-center rounded-[5px] pr-1 pl-2 text-[11px] text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-accent"
+            className="flex h-6 w-full min-w-0 items-center rounded-[5px] pr-1 pl-2 text-xs text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-accent"
           >
             <span className="truncate">{p.summary}</span>
-            <Ellipsis className="ml-auto size-3.5 shrink-0" strokeWidth={1.5} />
+            <Ellipsis className="ml-auto size-(--icon-dense) shrink-0" strokeWidth={1.5} />
           </button>
         }
       >
         <div className="flex items-center gap-2 px-2 py-1">
-          <span className="text-[11px] text-muted-foreground">Bleed</span>
+          <span className="text-xs text-muted-foreground">Bleed</span>
           <TextField value={p.bleed} label="Bleed" placeholder="0 mm" className="flex-1" onCommit={(bleed) => print({ bleed })} />
         </div>
         <CheckRow label="Crop marks" on={p.cropMarks} onClick={() => print({ cropMarks: !p.cropMarks })} />
         <CheckRow label="Bleed marks" on={p.bleedMarks} onClick={() => print({ bleedMarks: !p.bleedMarks })} />
         <CheckRow label="CMYK colour" on={p.cmyk} onClick={() => print({ cmyk: !p.cmyk })} />
-        {p.needsBleed && <div className="px-2 py-1 text-[11px] text-muted-foreground">Bleed marks need a bleed</div>}
+        {p.needsBleed && <div className="px-2 py-1 text-xs text-muted-foreground">Bleed marks need a bleed</div>}
       </Pop>
     </div>
   )
@@ -297,7 +297,7 @@ function SettingRow({ e, ids, index, row, focus }: { e: E; ids: string[]; index:
               aria-label="Export settings"
               className="grid size-[22px] shrink-0 place-items-center rounded-[5px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-accent"
             >
-              <Ellipsis className="size-3.5" strokeWidth={1.5} />
+              <Ellipsis className="size-(--icon-dense)" strokeWidth={1.5} />
             </button>
           }
         >
@@ -370,9 +370,9 @@ function Preview({ d, e, index, setIndex }: { d: Design; e: E; index: number; se
           aria-expanded={open}
           aria-label="Preview"
           onClick={toggle}
-          className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-[5px] px-1 text-[11px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-[5px] px-1 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Icon className="size-3 text-muted-foreground" />
+          <Icon className="size-(--icon-dense) text-muted-foreground" />
           Preview
         </button>
         {e.rows.length > 1 && row && (
@@ -387,7 +387,7 @@ function Preview({ d, e, index, setIndex }: { d: Design; e: E; index: number; se
               }
             >
               <span className="truncate">{row.short}</span>
-              <ChevronDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
+              <ChevronDown className="ml-auto size-(--icon-dense) shrink-0 text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-32">
               {e.rows.map((r, i) => (
@@ -434,7 +434,7 @@ export function Export({ d }: { d: Design }) {
   const tip = e.mixed ? "Replace mixed export settings" : "Add export setting"
   return (
     <Section title="Export" dim={e.rows.length === 0} buttons={<IconButton icon={Plus} tip={tip} onClick={() => void act("export", "add", { ids })} />}>
-      {e.mixed && <p className="px-4 pb-2 text-[11px] text-muted-foreground">Click + to replace mixed content</p>}
+      {e.mixed && <p className="px-4 pb-2 text-xs text-muted-foreground">Click + to replace mixed content</p>}
       {e.rows.map((row, i) => (
         <SettingRow key={i} e={e} ids={ids} index={i} row={row} focus={() => setIndex(i)} />
       ))}

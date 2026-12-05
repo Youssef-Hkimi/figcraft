@@ -67,7 +67,7 @@ export function Position({ ids, p }: { ids: string[]; p: P }) {
               <DropdownMenuTrigger
                 render={<button type="button" aria-label="Distribute and tidy" className="grid size-6 place-items-center rounded-[5px] outline-none hover:bg-accent" />}
               >
-                <AlignHorizontalDistributeCenter className="size-3.5" strokeWidth={1.5} />
+                <AlignHorizontalDistributeCenter className="size-(--icon-dense)" strokeWidth={1.5} />
               </DropdownMenuTrigger>
             </Tip>
             <DropdownMenuContent className="w-60">

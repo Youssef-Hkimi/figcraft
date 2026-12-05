@@ -151,14 +151,14 @@ export function GalleryPage() {
                 filter === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Icon className="size-4" />
+              <Icon className="size-(--icon)" />
               {label}
               <span className="text-xs text-muted-foreground tabular-nums">{count(k)}</span>
             </button>
           ))}
         </div>
         <div className="relative ml-auto w-full max-w-64">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-(--icon) -translate-y-1/2 text-muted-foreground" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name" aria-label="Search by name" className="pl-8" />
         </div>
         <DropdownMenu>

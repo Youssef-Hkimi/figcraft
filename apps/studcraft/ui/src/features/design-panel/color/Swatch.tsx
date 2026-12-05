@@ -29,7 +29,7 @@ export function Swatch({ paint, color, size = 16, className }: { paint?: PaintVi
       {css && <span className="absolute inset-0" style={{ backgroundImage: css }} />}
       {Icon && (
         <span className="absolute inset-0 grid place-items-center bg-muted-foreground text-background">
-          <Icon className="size-3" strokeWidth={1.5} />
+          <Icon className="size-(--icon-dense)" strokeWidth={1.5} />
         </span>
       )}
     </span>
