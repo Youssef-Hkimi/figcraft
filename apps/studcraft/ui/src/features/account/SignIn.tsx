@@ -3,18 +3,18 @@
 // nobody is signed in, over the whole app (AccountGate).
 
 import { useState } from "react"
-import { AnimatePresence, motion } from "motion/react"
 
 import { auth } from "@/bridge"
 import { BrandLogo } from "@/components/brand-logo"
 import { BrandMark } from "@/components/brand-mark"
-import { CircleAlert, Loader2 } from "@/components/icons"
+import { CircleAlert } from "@/components/icons"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { Spinner } from "@/components/ui/spinner"
 import { LINKS } from "@/app/links"
 import { getState } from "@/app/store"
-import { spring } from "@/lib/motion"
 import { setAccount, useAuth } from "./auth"
 
 export function SignIn() {
@@ -42,49 +42,39 @@ export function SignIn() {
       <h1 className="mt-5 text-2xl font-semibold tracking-tight">Sign in to StudCraft</h1>
       <p className="mt-2 max-w-sm text-[15px] text-muted-foreground">Use your Google account. Your browser opens to sign in, then you come back here.</p>
 
-      <div className="mt-8 w-full max-w-xs space-y-4">
+      <div className="mt-8 flex w-full max-w-xs flex-col gap-4">
         {waiting ? (
-          <div className="space-y-3" role="status">
-            <div className="flex h-10 items-center justify-center gap-2 rounded-lg border bg-card text-sm">
-              <Loader2 className="size-(--icon) animate-spin" />
+          <>
+            <Button size="lg" variant="outline" className="w-full" disabled>
+              <Spinner data-icon="inline-start" />
               Waiting for your browser…
-            </div>
+            </Button>
             <p className="text-sm text-muted-foreground">Finish signing in on the page that opened. If no page opened, cancel and try again.</p>
-            <div className="flex justify-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => void auth.cancel()}>
-                Cancel
-              </Button>
-            </div>
-          </div>
+            <Button variant="ghost" className="self-center" onClick={() => void auth.cancel()}>
+              Cancel
+            </Button>
+          </>
         ) : (
-          <Button size="lg" variant="outline" className="w-full gap-3" onClick={() => void start()} autoFocus>
+          <Button size="lg" variant="outline" className="w-full" onClick={() => void start()} autoFocus>
             <BrandLogo id="google" size={18} />
             Continue with Google
           </Button>
         )}
-        <div className="flex items-start gap-3 text-left">
-          <Checkbox id="news" checked={news} disabled={waiting} onCheckedChange={(on) => setNews(on === true)} className="mt-0.5" />
-          <Label htmlFor="news" className="text-sm leading-snug font-normal text-muted-foreground">
+        <Field orientation="horizontal" data-disabled={waiting || undefined}>
+          <Checkbox id="news" checked={news} disabled={waiting} onCheckedChange={(on) => setNews(on === true)} />
+          <FieldLabel htmlFor="news" className="font-normal text-muted-foreground">
             Send me StudCraft news and updates
-          </Label>
-        </div>
+          </FieldLabel>
+        </Field>
       </div>
 
-      <AnimatePresence>
-        {error && (
-          <motion.p
-            role="alert"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={spring}
-            className="mt-6 flex max-w-sm items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-left text-sm text-destructive"
-          >
-            <CircleAlert className="mt-0.5 size-(--icon) shrink-0" />
-            {error}
-          </motion.p>
-        )}
-      </AnimatePresence>
+      {error && (
+        <Alert variant="destructive" className="mt-6 max-w-sm">
+          <CircleAlert />
+          <AlertTitle>Sign-in didn't finish</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
       <p className="mt-8 max-w-sm text-[13px] text-muted-foreground">
         StudCraft keeps your email, your sign-up date and your news choice. See the{" "}

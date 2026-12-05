@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 export function SectionTitle({ title, text }: { title: string; text?: string }) {
   return (
-    <header className="space-y-1">
+    <header className="flex flex-col gap-1">
       <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
       {text && <p className="text-sm text-muted-foreground">{text}</p>}
     </header>
@@ -16,7 +16,7 @@ export function SectionTitle({ title, text }: { title: string; text?: string }) 
 /** Rows in one rounded box, divided by lines; `title` above it. */
 export function Group({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
   return (
-    <section className="space-y-2.5">
+    <section className="flex flex-col gap-2.5">
       {title && <h3 className="px-1 text-sm font-medium text-muted-foreground">{title}</h3>}
       <div className={cn("divide-y rounded-2xl border bg-card", className)}>{children}</div>
     </section>
@@ -27,7 +27,7 @@ export function Group({ title, children, className }: { title?: string; children
 export function Row({ title, text, children, htmlFor }: { title: string; text?: ReactNode; children?: ReactNode; htmlFor?: string }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
-      <div className="min-w-0 flex-1 basis-64 space-y-1">
+      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
         <label htmlFor={htmlFor} className="block text-sm font-medium">
           {title}
         </label>

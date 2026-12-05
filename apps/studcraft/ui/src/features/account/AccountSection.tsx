@@ -16,8 +16,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Group, Row, SectionTitle } from "@/features/settings/parts"
 import { setAccount, useAuth } from "./auth"
@@ -75,20 +77,20 @@ export function AccountSection() {
 
   const since = joined(account.createdAt)
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-8">
       <SectionTitle title="Account" text="The Google account you signed in with." />
       {state.offline && (
-        <p role="status" className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
-          <WifiOff className="size-(--icon) shrink-0" />
-          You're offline. StudCraft still works; account changes need the internet.
-        </p>
+        <Alert>
+          <WifiOff />
+          <AlertDescription>You're offline. StudCraft still works; account changes need the internet.</AlertDescription>
+        </Alert>
       )}
       <section className="flex items-center gap-4 rounded-2xl border bg-card p-6">
         <Avatar className="size-14">
           {account.picture && <AvatarImage src={account.picture} alt="" referrerPolicy="no-referrer" />}
           <AvatarFallback className="text-base">{initials(account.name, account.email)}</AvatarFallback>
         </Avatar>
-        <div className="min-w-0 space-y-0.5">
+        <div className="flex min-w-0 flex-col gap-0.5">
           {account.name && <h3 className="truncate text-base font-semibold">{account.name}</h3>}
           <p className="truncate text-sm">{account.email}</p>
           {since && <p className="text-sm text-muted-foreground">Member since {since}</p>}
@@ -100,13 +102,13 @@ export function AccountSection() {
         </Row>
         <Row title="Sign out" text="StudCraft asks you to sign in again next time.">
           <Button variant="outline" disabled={busy !== null} onClick={() => void signOut()}>
-            <LogOut />
+            {busy === "out" ? <Spinner data-icon="inline-start" /> : <LogOut data-icon="inline-start" />}
             Sign out
           </Button>
         </Row>
         <Row title="Delete my account" text="Removes your account and everything StudCraft keeps about you. Your design files stay on this computer.">
           <Button variant="destructive" disabled={busy !== null || state.offline} onClick={() => setConfirm(true)}>
-            <Trash2 />
+            <Trash2 data-icon="inline-start" />
             Delete my account
           </Button>
         </Row>
@@ -123,6 +125,7 @@ export function AccountSection() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy === "delete"}>Keep my account</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={busy === "delete"} onClick={() => void remove()}>
+              {busy === "delete" && <Spinner data-icon="inline-start" />}
               {busy === "delete" ? "Deleting…" : "Delete my account"}
             </AlertDialogAction>
           </AlertDialogFooter>
