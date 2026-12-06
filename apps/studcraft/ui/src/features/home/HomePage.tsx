@@ -1,29 +1,29 @@
-// Home: start a file (blank or from a template), the agent strip, the open file's newest screens,
-// and a file browser of pinned and recent files with the pictures saved in them, plus templates.
+// Home: start a file, the agent strip, the open file's newest screens, and a file browser of
+// pinned and recent files with the pictures saved in them. Starter templates are hidden until
+// StudCraft has real ones to ship (the engine side and `TemplateCard` stay for then).
 // Everything opens through the engine (`app/files.ts`).
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { ArrowRight, Bot, ChevronDown, File, FilePlus2, FolderOpen, Frame, Plus, ScrollText, Search, Sparkles, X } from "@/components/icons"
+import { ArrowRight, Bot, File, FolderOpen, Frame, Plus, ScrollText, Search, Sparkles, X } from "@/components/icons"
 
-import { examples, type Example, type RecentCard } from "@/bridge"
+import { type RecentCard } from "@/bridge"
 import { BrandMark } from "@/components/brand-mark"
 import { CardPicture } from "@/components/card-picture"
 import { StatusDot } from "@/components/status-dot"
 import { PageMotion } from "@/components/page-motion"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ago, copyInstructions, useAgentsStatus } from "@/app/agents"
 import { useCards } from "@/app/cards"
-import { newFile, openFile, openTemplate, switchTo, useFiles } from "@/app/files"
+import { newFile, openFile, switchTo, useFiles } from "@/app/files"
 import { go } from "@/app/nav"
 import { useSettings } from "@/app/settings"
 import { getState, loop, useApp } from "@/app/store"
-import { CardGrid, FileCard, TemplateCard } from "./FileCards"
+import { CardGrid, FileCard } from "./FileCards"
 
 function SectionHead({ id, title, count, children }: { id: string; title: string; count?: number; children?: ReactNode }) {
   return (
@@ -100,43 +100,6 @@ function NewestScreens() {
   )
 }
 
-/** New file: blank, or from a starter template. */
-function NewFileButton({ templates }: { templates: Example[] }) {
-  return (
-    <div className="flex">
-      <Button onClick={() => void newFile()} className="rounded-r-none">
-        <Plus data-icon="inline-start" />
-        New file
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button aria-label="New file from a template" className="rounded-l-none border-l border-primary-foreground/20 px-2" />}>
-          <ChevronDown />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuItem onClick={() => void newFile()}>
-            <FilePlus2 />
-            Blank file
-          </DropdownMenuItem>
-          {templates.length > 0 && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Start from a template</DropdownMenuLabel>
-                {templates.map((t) => (
-                  <DropdownMenuItem key={t.path} onClick={() => void openTemplate(t)}>
-                    <Sparkles />
-                    {t.name.replace(/\s*\(example\)$/i, "")}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  )
-}
-
 /** The recent files with their last change (`null` while reading). */
 function useRecent(): RecentCard[] | null {
   const engine = useApp((s) => s.engine)
@@ -161,13 +124,7 @@ export function HomePage() {
   const { open } = useFiles()
   const recent = useRecent()
   const pinnedPaths = useSettings((s) => s.pinned)
-  const [templates, setTemplates] = useState<Example[]>([])
   const [query, setQuery] = useState("")
-  useEffect(() => {
-    examples()
-      .then(setTemplates)
-      .catch(() => setTemplates([]))
-  }, [])
 
   const { pinned, rest } = useMemo(() => {
     const pins = pinnedPaths ?? []
@@ -192,7 +149,10 @@ export function HomePage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <NewFileButton templates={templates} />
+          <Button onClick={() => void newFile()}>
+            <Plus data-icon="inline-start" />
+            New file
+          </Button>
           <Button variant="outline" onClick={() => void openFile()}>
             <FolderOpen data-icon="inline-start" />
             Open…
@@ -233,7 +193,7 @@ export function HomePage() {
               <Sparkles />
             </EmptyMedia>
             <EmptyTitle>Start your first game screen</EmptyTitle>
-            <EmptyDescription>Start with a blank file or a template. Files you open or save show up here with a picture of their canvas.</EmptyDescription>
+            <EmptyDescription>Start with a blank file. Files you open or save show up here with a picture of their canvas.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent className="flex-row flex-wrap justify-center">
             <Button onClick={() => void newFile()}>
@@ -298,16 +258,6 @@ export function HomePage() {
         </section>
       )}
 
-      {templates.length > 0 && (
-        <section aria-labelledby="home-templates" className="flex flex-col gap-4">
-          <SectionHead id="home-templates" title="Start from a template" />
-          <CardGrid>
-            {templates.map((t) => (
-              <TemplateCard key={t.path} template={t} />
-            ))}
-          </CardGrid>
-        </section>
-      )}
     </PageMotion>
   )
 }

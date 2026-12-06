@@ -102,7 +102,7 @@ Interface folders are under `apps/studcraft/ui/src/features/`; registration is t
 `run` is an engine command id). Tests: bridge = `crates/studcraft-bridge/tests/it/`, app = `apps/studcraft/src-tauri/src/`.
 | Feature | Folder | Registration | Engine commands it uses | Tests |
 |---|---|---|---|---|
-| Home | `home` | `home` | `recent_cards`, `file_thumbnail` (the file's own `thumbnail.png`, cached), `file_rename`, `file_duplicate`, `file_show`, `open_template` (app `home.rs`), `file.openRecent` (`remove`), settings `pinned`, `gallery`, `thumbnail`, `agents_status`, `reveal` | app `prefs.rs`, `library.rs` |
+| Home | `home` | `home` | `recent_cards`, `file_thumbnail` (the file's own `thumbnail.png`, cached), `file_rename`, `file_duplicate`, `file_show`, `open_template` (app `home.rs`; templates hidden on Home until there are real ones), `file.openRecent` (`remove`), settings `pinned`, `gallery`, `thumbnail`, `agents_status`, `reveal` | app `prefs.rs`, `library.rs` |
 | Canvas | `canvas` | `canvas` | `tick` (`pointer`, `key`, `mods`, `pan`, `zoom`, `fit`, `resize`, `labels`); bridge `overlay.rs` | bridge `canvas.rs`, `interactions.rs`, `previews.rs` |
 | Gallery | `gallery` | `gallery` | `gallery`, `thumbnail` (`src/app/cards.ts`), `reveal`; bridge `library.rs` | bridge `studcraft.rs`; app `library.rs` |
 | Style | `style` | `style` | `styles`, `style_description`, `style_save`; bridge `library.rs` | bridge `studcraft.rs`; app `library.rs` |
